@@ -8,14 +8,19 @@ For implementation work:
 2. Read the active milestone in `docs/milestones/`.
 3. Read only the project-authority documents explicitly listed by that milestone.
 4. Inspect relevant source and test files.
-5. Decompose the milestone into bounded work packages and maintain `.execution/<milestone-id>.md` while executing.
+5. For a substantive milestone, use its planner-seeded obligation ledger `.execution/<milestone-id>.md`: preserve every seeded obligation ID, update statuses as work proceeds, and reconcile every obligation before declaring completion. Work-package decomposition is yours.
 
-Do not require the external guide repository to implement YADG.
+Ordinary implementation does not read `.guide/system/` or the external guide repository.
+
+## Planning and other non-implementation work
+
+For milestone planning, implementation review, guide updates, documentation synchronization, release-readiness planning, or research curation, start at `.guide/system/README.md`. It routes to the applicable workflow of the pinned shared planning methodology. Do not modify files under `.guide/system/`; upgrade the whole snapshot together with `.guide-profile.json`.
 
 ## Coordination metadata
 
 During ordinary implementation, ignore unless explicitly in scope:
 
+- `.guide/system/`;
 - `.guide-profile.json`;
 - `.guide-sync/`.
 
