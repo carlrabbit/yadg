@@ -7,15 +7,30 @@ public sealed record Diagnostic(
     string? Location = null
 )
 {
-    public bool IsDegradation { get; init; }
-    public DocxLocation? StructuredLocation { get; init; }
+    public bool IsDegradation
+    {
+        get; init;
+    }
+    public DocxLocation? StructuredLocation
+    {
+        get; init;
+    }
+
     public Diagnostic(
         string code,
         string message,
         bool isError,
         DocxLocation location
     ) : this(code, message, isError, location.FilePath) => StructuredLocation = location;
-    public override string ToString() => Location is null ? $"{(IsError ? "error" : "warning")} {Code}: {Message}" : $"{(IsError ? "error" : "warning")} {Code} {StructuredLocation?.Format() ?? Location}: {Message}";
+
+    public override string ToString() =>
+        Location is null
+            ? $"{(IsError
+                ? "error"
+                : "warning")} {Code}: {Message}"
+            : $"{(IsError
+                ? "error"
+                : "warning")} {Code} {StructuredLocation?.Format() ?? Location}: {Message}";
 }
 
 public sealed record DocxLocation(
@@ -30,8 +45,14 @@ public sealed record DocxLocation(
 {
     public string Format(string? displayPath = null)
     {
-        var context = HeadingContext.Count == 0 ? "" : " > " + string.Join(" > ", HeadingContext.Select(heading => $"\"{heading.Replace("\"", "\\\"", StringComparison.Ordinal)}\""));
+        var context = HeadingContext.Count == 0
+            ? ""
+            : " > " + string.Join(
+                " > ",
+                HeadingContext.Select(heading => $"\"{heading.Replace("\"", "\\\"", StringComparison.Ordinal)}\"")
+            );
         var ordinal = Ordinal is int value ? $" > paragraph {value}" : "";
+
         return $"{displayPath ?? FilePath}\n{Story}{context}{ordinal}\nnear: \"{Excerpt}\"";
     }
 }
@@ -60,9 +81,18 @@ public sealed record YadgTable(
     string? Caption = null
 ) : YadgBlock
 {
-    public IReadOnlyList<YadgTableCell>? GridHeader { get; init; }
-    public IReadOnlyList<IReadOnlyList<YadgTableCell>>? GridRows { get; init; }
-    public bool IsGridTable { get; init; }
+    public IReadOnlyList<YadgTableCell>? GridHeader
+    {
+        get; init;
+    }
+    public IReadOnlyList<IReadOnlyList<YadgTableCell>>? GridRows
+    {
+        get; init;
+    }
+    public bool IsGridTable
+    {
+        get; init;
+    }
 }
 public sealed record YadgTableCell(
     IReadOnlyList<IReadOnlyList<YadgInline>> Paragraphs,
@@ -81,7 +111,10 @@ public sealed record YadgFigure(
     string? GeneratedSource = null
 ) : YadgBlock
 {
-    public string? GeneratedSvg { get; init; }
+    public string? GeneratedSvg
+    {
+        get; init;
+    }
 }
 public sealed record YadgDiagram(string SvgContent, string SourcePath) : YadgBlock;
 
@@ -115,6 +148,7 @@ public sealed record ReferenceFormatting(
 )
 {
     public static ReferenceFormatting Default { get; } = new();
+
     public string For(object? target) => target switch
     {
         YadgSection => Headings,
@@ -130,9 +164,10 @@ public sealed record YadgSection(
     IReadOnlyList<YadgBlock> Body
 )
 {
-    public IReadOnlyList<YadgBlock> Select(SectionSelection selection) => selection == SectionSelection.Section
-        ? new[] { Heading }.Concat(Body).ToArray()
-        : Body;
+    public IReadOnlyList<YadgBlock> Select(SectionSelection selection) =>
+        selection == SectionSelection.Section
+            ? new[] { Heading }.Concat(Body).ToArray()
+            : Body;
 }
 
 public sealed record YadgDocument(
@@ -143,13 +178,20 @@ public sealed record YadgDocument(
 )
 {
     public ReferenceFormatting ReferenceFormatting { get; init; } = ReferenceFormatting.Default;
+
     public YadgSection? FindSection(string id) => References.TryGetValue(id, out var section) ? section : null;
+
     public YadgTable? FindTable(string id) => Tables.TryGetValue(id, out var table) ? table : null;
+
     public YadgFigure? FindFigure(string id) => Figures.TryGetValue(id, out var figure) ? figure : null;
+
     public object? FindObject(string id) => FindSection(id) ?? (object?)FindTable(id) ?? FindFigure(id);
 }
 
-public enum SectionSelection { Section, Content }
+public enum SectionSelection
+{
+    Section, Content
+}
 
 public sealed record SectionReference(string Id, SectionSelection Selection)
 {
@@ -161,14 +203,25 @@ public sealed record SectionReference(string Id, SectionSelection Selection)
     {
         reference = null;
         diagnostic = null;
-        var match = System.Text.RegularExpressions.Regex.Match(value, @"^\{\{(content|section):([A-Za-z][A-Za-z0-9_-]*)\}\}$");
+
+        var match = System.Text.RegularExpressions.Regex.Match(
+            value,
+            @"^\{\{(content|section):([A-Za-z][A-Za-z0-9_-]*)\}\}$"
+        );
+
         if (!match.Success)
         {
-            diagnostic = new("YADG-TAG-001",
-                    $"Malformed or unsupported tag '{value}'. Expected {{content:<stable-id>}} or {{section:<stable-id>}}.");
+            diagnostic = new(
+                "YADG-TAG-001",
+                $"Malformed or unsupported tag '{value}'. Expected {{content:<stable-id>}} or {{section:<stable-id>}}."
+            );
             return false;
         }
-        reference = new(match.Groups[2].Value, match.Groups[1].Value == "section" ? SectionSelection.Section : SectionSelection.Content);
+
+        reference = new(
+            match.Groups[2].Value,
+            match.Groups[1].Value == "section" ? SectionSelection.Section : SectionSelection.Content
+        );
         return true;
     }
 }

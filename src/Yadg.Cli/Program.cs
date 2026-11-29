@@ -21,8 +21,10 @@ public static class Program
             Console.WriteLine(ProductVersion());
             return 0;
         }
+
         int handlerExitCode = 0;
         RootCommand root = new("YADG — template-first document authoring");
+
         root.Add(CreateInitCommand(() => handlerExitCode = 2));
         root.Add(CreateCheckCommand(() => handlerExitCode = 2));
         root.Add(CreateInspectCommand(() => handlerExitCode = 2));
@@ -31,7 +33,9 @@ public static class Program
         root.Add(CreatePublishCommand(() => handlerExitCode = 2));
         root.Add(CreateDocumentCommand(() => handlerExitCode = 2));
         root.Add(CreatePresentationCommand(() => handlerExitCode = 2));
+
         var commandExitCode = root.Parse(args).Invoke();
+
         return handlerExitCode == 0 ? commandExitCode : handlerExitCode;
     }
 
@@ -42,390 +46,983 @@ public static class Program
 
     private static Command CreateCheckCommand(Action fail)
     {
-        Command command = new("check", "Validate one YADG workspace; --yolo enables explicit best-effort recoveries.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<bool> list = new("--list") { Description = "List discovered sources, templates, and references." };
-        Option<bool> yolo = new("--yolo") { Description = "Explicit best-effort authoring with visible, deterministic degradations." };
-        command.Add(workspace); command.Add(list); command.Add(yolo);
-        command.SetAction(parseResult =>
+        Command command = new(
+            "check",
+            "Validate one YADG workspace; --yolo enables explicit best-effort recoveries."
+        );
+        Option<DirectoryInfo?> workspace = new(
+            "--workspace"
+        )
         {
-            var path = parseResult.GetValue(workspace);
-            var useYolo = parseResult.GetValue(yolo); var loaded = WorkspaceLoader.Load(path?.FullName, useYolo);
-            try
-            {
-                var validation = ValidateTemplates(loaded, useYolo);
-                var diagnostics = validation.Diagnostics.Concat(ValidatePresentations(loaded, useYolo)).ToArray();
-                if (parseResult.GetValue(list))
-                {
-                    PrintInventory(loaded);
-                }
+            Description = "Workspace root; defaults to the current directory."
+        };
+        Option<bool> list = new(
+            "--list"
+        )
+        {
+            Description = "List discovered sources, templates, and references."
+        };
+        Option<bool> yolo = new(
+            "--yolo"
+        )
+        {
+            Description = "Explicit best-effort authoring with visible, deterministic degradations."
+        };
 
-                PrintDiagnostics(diagnostics, loaded.Root);
-                var refs = loaded.Document.References.Count + loaded.Document.Tables.Count + loaded.Document.Figures.Count;
-                if (diagnostics.Any(d => d.IsError)) { Console.WriteLine($"check: invalid ({loaded.Sources.Count} source(s), {loaded.Templates.Count} template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s))"); fail(); return; }
-                if (useYolo && validation.UsableTemplates == 0 && loaded.Presentations.Count == 0) { Console.Error.WriteLine("error YADG-YOLO-OUTPUT-001: No usable template remains for a useful build."); fail(); return; }
-                var degradeCount = diagnostics.Count(d => d.IsDegradation);
-                Console.WriteLine($"check: valid ({loaded.Sources.Count} DOCX source(s), {loaded.Templates.Count} DOCX template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s)){(useYolo ? $"; degradations={degradeCount}" : "")}");
+        command.Add(workspace);
+        command.Add(list);
+        command.Add(yolo);
+        command.SetAction(
+            parseResult =>
+            {
+                var path = parseResult.GetValue(workspace);
+                var useYolo = parseResult.GetValue(yolo);
+                var loaded = WorkspaceLoader.Load(path?.FullName, useYolo);
+
+                try
+                {
+                    var validation = ValidateTemplates(loaded, useYolo);
+                    var diagnostics = validation.Diagnostics.Concat(ValidatePresentations(loaded, useYolo)).ToArray();
+
+                    if (parseResult.GetValue(list))
+                    {
+                        PrintInventory(loaded);
+                    }
+
+                    PrintDiagnostics(diagnostics, loaded.Root);
+
+                    var refs = loaded.Document.References.Count + loaded.Document.Tables.Count + loaded.Document.Figures.Count;
+
+                    if (diagnostics.Any(d => d.IsError))
+                    {
+                        Console.WriteLine(
+                            $"check: invalid ({loaded.Sources.Count} source(s), {loaded.Templates.Count} template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s))"
+                        );
+                        fail();
+                        return;
+                    }
+                    if (useYolo && validation.UsableTemplates == 0 && loaded.Presentations.Count == 0)
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-YOLO-OUTPUT-001: No usable template remains for a useful build."
+                        );
+                        fail();
+                        return;
+                    }
+
+                    var degradeCount = diagnostics.Count(d => d.IsDegradation);
+
+                    Console.WriteLine(
+                        $"check: valid ({loaded.Sources.Count} DOCX source(s), {loaded.Templates.Count} DOCX template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s)){(useYolo
+                            ? $"; degradations={degradeCount}"
+                            : "")}"
+                    );
+                }
+                finally
+                {
+                    loaded.CleanupTemporaryProducerFiles();
+                }
             }
-            finally { loaded.CleanupTemporaryProducerFiles(); }
-        });
+        );
         return command;
     }
 
     private static Command CreateBuildCommand(Action fail)
     {
-        Command command = new("build", "Build authored DOCX templates; --yolo enables explicit best-effort presentation recoveries.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<bool> yolo = new("--yolo") { Description = "Explicit best-effort authoring with visible, deterministic degradations." };
-        command.Add(workspace); command.Add(yolo);
-        command.SetAction(parseResult =>
+        Command command = new(
+            "build",
+            "Build authored DOCX templates; --yolo enables explicit best-effort presentation recoveries."
+        );
+        Option<DirectoryInfo?> workspace = new(
+            "--workspace"
+        )
         {
-            var path = parseResult.GetValue(workspace);
-            var useYolo = parseResult.GetValue(yolo); var loaded = WorkspaceLoader.Load(path?.FullName, useYolo);
-            string? stageRoot = null;
-            try
+            Description = "Workspace root; defaults to the current directory."
+        };
+        Option<bool> yolo = new(
+            "--yolo"
+        )
+        {
+            Description = "Explicit best-effort authoring with visible, deterministic degradations."
+        };
+
+        command.Add(workspace);
+        command.Add(yolo);
+        command.SetAction(
+            parseResult =>
             {
-                PrintDiagnostics(loaded.Diagnostics, loaded.Root);
-                if (loaded.Diagnostics.Any(d => d.IsError)) { fail(); return; }
-                stageRoot = Path.Combine(loaded.Root, ".yadg-build-stage-" + Guid.NewGuid().ToString("N"));
-                var stageOutput = Path.Combine(stageRoot, "YadgPreWords");
-                var output = Path.Combine(loaded.Root, "YadgPreWords");
-                int written = 0; var degradationCount = loaded.Diagnostics.Count(d => d.IsDegradation);
-                if (loaded.Sources.Count > 0)
+                var path = parseResult.GetValue(workspace);
+                var useYolo = parseResult.GetValue(yolo);
+                var loaded = WorkspaceLoader.Load(path?.FullName, useYolo);
+                string? stageRoot = null;
+
+                try
                 {
-                    Directory.CreateDirectory(stageOutput);
-                    foreach (var template in loaded.Templates)
+                    PrintDiagnostics(loaded.Diagnostics, loaded.Root);
+
+                    if (loaded.Diagnostics.Any(d => d.IsError))
                     {
-                        TemplateAnalysis analysis;
-                        try { analysis = WordAuthoring.Analyze(template, loaded.Document, loaded.Values.Values, useYolo); }
-                        catch (Exception ex)
+                        fail();
+                        return;
+                    }
+
+                    stageRoot = Path.Combine(loaded.Root, ".yadg-build-stage-" + Guid.NewGuid().ToString("N"));
+
+                    var stageOutput = Path.Combine(stageRoot, "YadgPreWords");
+                    var output = Path.Combine(loaded.Root, "YadgPreWords");
+                    int written = 0;
+                    var degradationCount = loaded.Diagnostics.Count(d => d.IsDegradation);
+
+                    if (loaded.Sources.Count > 0)
+                    {
+                        Directory.CreateDirectory(stageOutput);
+
+                        foreach (var template in loaded.Templates)
                         {
-                            var recoverable = IsRecoverableTemplateFailure(ex);
-                            if (useYolo && recoverable)
+                            TemplateAnalysis analysis;
+
+                            try
                             {
-                                Console.Error.WriteLine($"degradation YADG-YOLO-TEMPLATE-001 {Path.GetRelativePath(loaded.Root, template)}: file-local access failure; fallback: skip this template. Reason: {ex.Message}");
-                                degradationCount++;
-                                continue;
+                                analysis = WordAuthoring.Analyze(
+                                    template,
+                                    loaded.Document,
+                                    loaded.Values.Values,
+                                    useYolo
+                                );
                             }
-                            PrintDiagnostics(new[] { new Diagnostic("YADG-WORD-OPEN", $"Template inspection failed; no template skip was applied. Reason: {ex.Message}", true, template) },
-                                    loaded.Root);
-                            fail(); return;
+                            catch (Exception ex)
+                            {
+                                var recoverable = IsRecoverableTemplateFailure(ex);
+
+                                if (useYolo && recoverable)
+                                {
+                                    Console.Error.WriteLine(
+                                        $"degradation YADG-YOLO-TEMPLATE-001 {Path.GetRelativePath(
+                                            loaded.Root,
+                                            template
+                                        )}: file-local access failure; fallback: skip this template. Reason: {ex.Message}"
+                                    );
+                                    degradationCount++;
+                                    continue;
+                                }
+
+                                PrintDiagnostics(
+                                    new[] {
+                                        new Diagnostic(
+                                            "YADG-WORD-OPEN",
+                                            $"Template inspection failed; no template skip was applied. Reason: {ex.Message}",
+                                            true,
+                                            template
+                                        )
+                                    },
+                                    loaded.Root
+                                );
+                                fail();
+                                return;
+                            }
+
+                            PrintDiagnostics(analysis.Diagnostics, loaded.Root);
+
+                            if (analysis.Diagnostics.Any(d => d.IsError))
+                            {
+                                fail();
+                                return;
+                            }
+
+                            degradationCount += analysis.Diagnostics.Count(d => d.IsDegradation);
+                            WordAuthoring.Author(
+                                template,
+                                Path.Combine(stageOutput, Path.GetFileName(template)),
+                                loaded.Document,
+                                loaded.Values.Values,
+                                useYolo
+                            );
+                            written++;
                         }
-                        PrintDiagnostics(analysis.Diagnostics, loaded.Root);
-                        if (analysis.Diagnostics.Any(d => d.IsError)) { fail(); return; }
-                        degradationCount += analysis.Diagnostics.Count(d => d.IsDegradation);
-                        WordAuthoring.Author(template, Path.Combine(stageOutput, Path.GetFileName(template)), loaded.Document, loaded.Values.Values, useYolo); written++;
+                        if (written == 0)
+                        {
+                            Console.Error.WriteLine(
+                                "error YADG-BUILD-001: No requested DOCX template produced an authored output."
+                            );
+                            fail();
+                            return;
+                        }
+
+                        CommitPreWordOutputs(stageOutput, output);
+                        Console.WriteLine(
+                            $"build: wrote {written} DOCX template output(s) to {output}{(useYolo
+                                ? $"; degradations={degradationCount}"
+                                : "")}"
+                        );
                     }
-                    if (written == 0) { Console.Error.WriteLine("error YADG-BUILD-001: No requested DOCX template produced an authored output."); fail(); return; }
-                    CommitPreWordOutputs(stageOutput, output);
-                    Console.WriteLine($"build: wrote {written} DOCX template output(s) to {output}{(useYolo ? $"; degradations={degradationCount}" : "")}");
-                }
-                if (loaded.Presentations.Count > 0)
-                {
-                    if (!BuildConfiguredPresentations(loaded, stageRoot, useYolo, out var presentationError))
+                    if (loaded.Presentations.Count > 0)
                     {
-                        PrintDiagnostics(presentationError, loaded.Root);
-                        fail(); return;
+                        if (!BuildConfiguredPresentations(loaded, stageRoot, useYolo, out var presentationError))
+                        {
+                            PrintDiagnostics(presentationError, loaded.Root);
+                            fail();
+                            return;
+                        }
+
+                        var degradations = presentationError.Count(diagnostic => diagnostic.IsDegradation);
+
+                        Console.WriteLine(
+                            $"build: wrote {loaded.Presentations.Count} presentation(s) to {Path.Combine(
+                                loaded.Root,
+                                "YadgPresentations"
+                            )}{(useYolo ? $"; degradations={degradations}" : "")}"
+                        );
                     }
-                    var degradations = presentationError.Count(diagnostic => diagnostic.IsDegradation);
-                    Console.WriteLine($"build: wrote {loaded.Presentations.Count} presentation(s) to {Path.Combine(loaded.Root, "YadgPresentations")}{(useYolo ? $"; degradations={degradations}" : "")}");
                 }
-            }
-            catch (Exception ex) { Console.Error.WriteLine(new Diagnostic("YADG-BUILD-001", $"Unable to author workspace output: {ex.Message}", true, loaded.Root)); fail(); }
-            finally
-            {
-                loaded.CleanupTemporaryProducerFiles();
-                if (stageRoot is not null && Directory.Exists(stageRoot))
+                catch (Exception ex)
                 {
-                    try { Directory.Delete(stageRoot, true); } catch { }
+                    Console.Error.WriteLine(
+                        new Diagnostic(
+                            "YADG-BUILD-001",
+                            $"Unable to author workspace output: {ex.Message}",
+                            true,
+                            loaded.Root
+                        )
+                    );
+                    fail();
+                }
+                finally
+                {
+                    loaded.CleanupTemporaryProducerFiles();
+
+                    if (stageRoot is not null && Directory.Exists(stageRoot))
+                    {
+                        try
+                        {
+                            Directory.Delete(stageRoot, true);
+                        }
+                        catch
+                        {
+                        }
+                    }
                 }
             }
-        });
+        );
         return command;
     }
 
     private static Command CreateRenderCommand(Action fail)
     {
-        Command command = new("render", "Finalize authored DOCX files; --yolo may use the alternate supported renderer.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<string> renderer = new("--renderer") { Description = "Renderer ID: libreoffice (default) or word.", DefaultValueFactory = _ => "libreoffice" };
-        Option<FileInfo?> rendererPath = new("--renderer-path") { Description = "Explicit LibreOffice soffice executable path." };
-        Option<bool> yolo = new("--yolo") { Description = "Explicit best-effort rendering; may use the alternate supported renderer." };
-        Option<bool> verbose = new("--verbose") { Description = "Write invocation-local renderer phase timings to stderr." };
-        command.Add(workspace); command.Add(renderer); command.Add(rendererPath); command.Add(yolo); command.Add(verbose);
-        command.SetAction(parseResult =>
+        Command command = new(
+            "render",
+            "Finalize authored DOCX files; --yolo may use the alternate supported renderer."
+        );
+        Option<DirectoryInfo?> workspace = new(
+            "--workspace"
+        )
         {
-            var path = parseResult.GetValue(workspace);
-            var rendererId = parseResult.GetValue(renderer)!;
-            var executable = parseResult.GetValue(rendererPath);
-            var useYolo = parseResult.GetValue(yolo);
-            var useVerbose = parseResult.GetValue(verbose);
-            RenderResult result;
-            if (!string.Equals(rendererId, "word", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(rendererId, "libreoffice", StringComparison.OrdinalIgnoreCase)) { Console.Error.WriteLine($"YADG-RENDER-020: Unsupported renderer ID '{rendererId}'. Supported renderers are 'libreoffice' and 'word'."); fail(); return; }
-            if (string.Equals(rendererId, "word", StringComparison.OrdinalIgnoreCase) && executable is not null) { Console.Error.WriteLine("YADG-RENDER-021: --renderer-path is valid only for LibreOffice."); fail(); return; }
-            var root = Path.GetFullPath(path?.FullName ?? Directory.GetCurrentDirectory());
-            if (useYolo)
+            Description = "Workspace root; defaults to the current directory."
+        };
+        Option<string> renderer = new(
+            "--renderer"
+        )
+        {
+            Description = "Renderer ID: libreoffice (default) or word.",
+            DefaultValueFactory = _ => "libreoffice"
+        };
+        Option<FileInfo?> rendererPath = new(
+            "--renderer-path"
+        )
+        {
+            Description = "Explicit LibreOffice soffice executable path."
+        };
+        Option<bool> yolo = new(
+            "--yolo"
+        )
+        {
+            Description = "Explicit best-effort rendering; may use the alternate supported renderer."
+        };
+        Option<bool> verbose = new(
+            "--verbose"
+        )
+        {
+            Description = "Write invocation-local renderer phase timings to stderr."
+        };
+
+        command.Add(workspace);
+        command.Add(renderer);
+        command.Add(rendererPath);
+        command.Add(yolo);
+        command.Add(verbose);
+        command.SetAction(
+            parseResult =>
             {
-                result = RunStagedRenderer(rendererId, root, executable?.FullName, useVerbose);
-                if (!result.Success)
+                var path = parseResult.GetValue(workspace);
+                var rendererId = parseResult.GetValue(renderer)!;
+                var executable = parseResult.GetValue(rendererPath);
+                var useYolo = parseResult.GetValue(yolo);
+                var useVerbose = parseResult.GetValue(verbose);
+                RenderResult result;
+
+                if (!string.Equals(rendererId, "word", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(rendererId, "libreoffice", StringComparison.OrdinalIgnoreCase))
                 {
-                    var alternate = rendererId.Equals("word", StringComparison.OrdinalIgnoreCase) ? "libreoffice" : "word";
-                    var second = RunStagedRenderer(alternate, root, null, useVerbose);
-                    if (!second.Success)
+                    Console.Error.WriteLine(
+                        $"YADG-RENDER-020: Unsupported renderer ID '{rendererId}'. Supported renderers are 'libreoffice' and 'word'."
+                    );
+                    fail();
+                    return;
+                }
+                if (string.Equals(rendererId, "word", StringComparison.OrdinalIgnoreCase) && executable is not null)
+                {
+                    Console.Error.WriteLine(
+                        "YADG-RENDER-021: --renderer-path is valid only for LibreOffice."
+                    );
+                    fail();
+                    return;
+                }
+
+                var root = Path.GetFullPath(path?.FullName ?? Directory.GetCurrentDirectory());
+
+                if (useYolo)
+                {
+                    result = RunStagedRenderer(rendererId, root, executable?.FullName, useVerbose);
+
+                    if (!result.Success)
                     {
-                        foreach (var d in second.Diagnostics)
+                        var alternate = rendererId.Equals("word", StringComparison.OrdinalIgnoreCase)
+                            ? "libreoffice"
+                            : "word";
+                        var second = RunStagedRenderer(alternate, root, null, useVerbose);
+
+                        if (!second.Success)
                         {
-                            Console.Error.WriteLine(d);
+                            foreach (var d in second.Diagnostics)
+                            {
+                                Console.Error.WriteLine(d);
+                            }
+
+                            fail();
+                            return;
                         }
 
-                        fail(); return;
-                    }
-                    Console.Error.WriteLine($"degradation YADG-YOLO-RENDER-001: requested renderer '{rendererId}' failed; fallback: '{second.ActualRenderer}' ({second.RuntimeVersion ?? "runtime version unavailable"}).");
-                    foreach (var d in result.Diagnostics)
-                    {
-                        Console.Error.WriteLine($"  detail {d}");
+                        Console.Error.WriteLine(
+                            $"degradation YADG-YOLO-RENDER-001: requested renderer '{rendererId}' failed; fallback: '{second.ActualRenderer}' ({second.RuntimeVersion ?? "runtime version unavailable"})."
+                        );
+
+                        foreach (var d in result.Diagnostics)
+                        {
+                            Console.Error.WriteLine($"  detail {d}");
+                        }
+
+                        result = second;
                     }
 
-                    result = second;
+                    var actual = result.ActualRenderer;
+
+                    foreach (var diagnostic in result.Diagnostics)
+                    {
+                        Console.Error.WriteLine(diagnostic);
+                    }
+
+                    var fallbackUsed = !actual.Equals(rendererId, StringComparison.OrdinalIgnoreCase);
+
+                    Console.WriteLine(
+                        $"render: finalized PreWords; requested={rendererId}; actual={actual}; runtime={result.RuntimeVersion ?? "runtime detected"}; yolo={(fallbackUsed
+                            ? "fallback used"
+                            : "no fallback")}; degradations={(fallbackUsed ? 1 : 0)}"
+                    );
+                    return;
                 }
-                var actual = result.ActualRenderer;
+                if (string.Equals(rendererId, "word", StringComparison.OrdinalIgnoreCase))
+                {
+                    var clock = Stopwatch.StartNew();
+
+                    if (useVerbose)
+                    {
+                        Console.Error.WriteLine("[renderer] phase started: Microsoft Word render");
+                    }
+
+                    result = new WordRendererEngine().Render(root);
+
+                    if (useVerbose)
+                    {
+                        Console.Error.WriteLine(
+                            $"[renderer] phase {(result.Success ? "complete" : "failed")}: Microsoft Word render; elapsed={clock.Elapsed.TotalMilliseconds:F0}ms"
+                        );
+                    }
+                }
+                else
+                {
+                    result = new LibreOfficeRenderer().Render(
+                        root,
+                        executable?.FullName,
+                        useVerbose ? Console.Error.WriteLine : null
+                    );
+                }
+
                 foreach (var diagnostic in result.Diagnostics)
                 {
                     Console.Error.WriteLine(diagnostic);
                 }
 
-                var fallbackUsed = !actual.Equals(rendererId, StringComparison.OrdinalIgnoreCase);
-                Console.WriteLine($"render: finalized PreWords; requested={rendererId}; actual={actual}; runtime={result.RuntimeVersion ?? "runtime detected"}; yolo={(fallbackUsed ? "fallback used" : "no fallback")}; degradations={(fallbackUsed ? 1 : 0)}");
-                return;
-            }
-            if (string.Equals(rendererId, "word", StringComparison.OrdinalIgnoreCase))
-            {
-                var clock = Stopwatch.StartNew();
-                if (useVerbose)
+                if (!result.Success)
                 {
-                    Console.Error.WriteLine("[renderer] phase started: Microsoft Word render");
+                    fail();
+                    return;
                 }
 
-                result = new WordRendererEngine().Render(root);
-                if (useVerbose)
-                {
-                    Console.Error.WriteLine($"[renderer] phase {(result.Success ? "complete" : "failed")}: Microsoft Word render; elapsed={clock.Elapsed.TotalMilliseconds:F0}ms");
-                }
+                Console.WriteLine(
+                    $"render: finalized PreWords through {rendererId} ({result.RuntimeVersion ?? "runtime detected"})"
+                );
             }
-            else
-            {
-                result = new LibreOfficeRenderer().Render(root, executable?.FullName, useVerbose ? Console.Error.WriteLine : null);
-            }
-
-            foreach (var diagnostic in result.Diagnostics)
-            {
-                Console.Error.WriteLine(diagnostic);
-            }
-
-            if (!result.Success) { fail(); return; }
-            Console.WriteLine($"render: finalized PreWords through {rendererId} ({result.RuntimeVersion ?? "runtime detected"})");
-        });
+        );
         return command;
     }
 
     private static Command CreatePublishCommand(Action fail)
     {
         Command command = new("publish", "Copy finalized DOCX files to an explicit delivery destination.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<DirectoryInfo?> publishPath = new("--publish-path") { Description = "Delivery directory; overrides YADG.md publish.path." };
-        command.Add(workspace); command.Add(publishPath);
-        command.SetAction(parseResult =>
+        Option<DirectoryInfo?> workspace = new(
+            "--workspace"
+        )
         {
-            var path = parseResult.GetValue(workspace);
-            var destination = parseResult.GetValue(publishPath);
-            var root = Path.GetFullPath(path?.FullName ?? Directory.GetCurrentDirectory());
-            List<Diagnostic> diagnostics = new();
-            string? configured = null;
-            if (destination is null)
+            Description = "Workspace root; defaults to the current directory."
+        };
+        Option<DirectoryInfo?> publishPath = new(
+            "--publish-path"
+        )
+        {
+            Description = "Delivery directory; overrides YADG.md publish.path."
+        };
+
+        command.Add(workspace);
+        command.Add(publishPath);
+        command.SetAction(
+            parseResult =>
             {
-                var marker = Path.Combine(root, "YADG.md");
-                if (File.Exists(marker))
+                var path = parseResult.GetValue(workspace);
+                var destination = parseResult.GetValue(publishPath);
+                var root = Path.GetFullPath(path?.FullName ?? Directory.GetCurrentDirectory());
+                List<Diagnostic> diagnostics = new();
+                string? configured = null;
+
+                if (destination is null)
                 {
-                    configured = WorkspaceValuesParser.ParsePublishPath(marker, diagnostics);
+                    var marker = Path.Combine(root, "YADG.md");
+
+                    if (File.Exists(marker))
+                    {
+                        configured = WorkspaceValuesParser.ParsePublishPath(marker, diagnostics);
+                    }
+                    else
+                    {
+                        diagnostics.Add(
+                            new(
+                                "YADG-PUBLISH-009",
+                                $"Missing YADG.md needed to read publish.path: '{marker}'.",
+                                true,
+                                marker
+                            )
+                        );
+                    }
                 }
-                else
+                if (diagnostics.Any(d => d.IsError))
                 {
-                    diagnostics.Add(new("YADG-PUBLISH-009", $"Missing YADG.md needed to read publish.path: '{marker}'.", true, marker));
+                    PrintDiagnostics(diagnostics, root);
+                    fail();
+                    return;
                 }
+
+                var result = Publisher.Publish(root, destination?.FullName, configured);
+
+                PrintDiagnostics(result.Diagnostics, root);
+
+                if (!result.Success)
+                {
+                    fail();
+                    return;
+                }
+
+                Console.WriteLine(
+                    $"publish: copied {result.PublishedCount} finalized DOCX file(s) to {result.Destination}"
+                );
             }
-            if (diagnostics.Any(d => d.IsError)) { PrintDiagnostics(diagnostics, root); fail(); return; }
-            var result = Publisher.Publish(root, destination?.FullName, configured);
-            PrintDiagnostics(result.Diagnostics, root);
-            if (!result.Success) { fail(); return; }
-            Console.WriteLine($"publish: copied {result.PublishedCount} finalized DOCX file(s) to {result.Destination}");
-        });
+        );
         return command;
     }
 
     private static Command CreatePresentationCommand(Action fail)
     {
-        Command command = new("presentation", "Validate or build an editable PowerPoint presentation without workspace configuration.");
+        Command command = new(
+            "presentation",
+            "Validate or build an editable PowerPoint presentation without workspace configuration."
+        );
         Command check = new("check", "Validate explicit Markdown sources against one PowerPoint template.");
         var checkTemplate = RepeatedOption("--template", "PowerPoint .pptx template path.");
         var checkSource = RepeatedOption("--source", "Markdown slide source path; repeat to preserve source order.");
         var checkOutput = RepeatedOption("--output", "Not valid with presentation check.");
-        Option<FileInfo?> checkConfig = new("--config") { Description = "Explicit schema-v1 direct authoring config; no config is read implicitly." };
-        Option<bool> checkYolo = new("--yolo") { Description = "Enable only the documented authoring recoveries for this invocation." };
-        Option<string?> checkId = new("--id") { Description = "Validate one configured presentation by ID." };
-        Option<DirectoryInfo?> checkWorkspace = new("--workspace") { Description = "Workspace root for --id mode; defaults to the current directory." };
-        check.Add(checkTemplate); check.Add(checkSource); check.Add(checkOutput); check.Add(checkConfig); check.Add(checkYolo); check.Add(checkId); check.Add(checkWorkspace);
-        check.SetAction(result =>
+        Option<FileInfo?> checkConfig = new(
+            "--config"
+        )
         {
-            var templates = result.GetValue(checkTemplate) ?? Array.Empty<string>();
-            var sources = result.GetValue(checkSource) ?? Array.Empty<string>();
-            var output = result.GetValue(checkOutput) ?? Array.Empty<string>();
-            var id = result.GetValue(checkId);
-            if (id is not null)
+            Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
+        };
+        Option<bool> checkYolo = new(
+            "--yolo"
+        )
+        {
+            Description = "Enable only the documented authoring recoveries for this invocation."
+        };
+        Option<string?> checkId = new(
+            "--id"
+        )
+        {
+            Description = "Validate one configured presentation by ID."
+        };
+        Option<DirectoryInfo?> checkWorkspace = new(
+            "--workspace"
+        )
+        {
+            Description = "Workspace root for --id mode; defaults to the current directory."
+        };
+
+        check.Add(checkTemplate);
+        check.Add(checkSource);
+        check.Add(checkOutput);
+        check.Add(checkConfig);
+        check.Add(checkYolo);
+        check.Add(checkId);
+        check.Add(checkWorkspace);
+        check.SetAction(
+            result =>
             {
-                if (templates.Length > 0 || sources.Length > 0 || output.Length > 0 || result.GetValue(checkConfig) is not null)
-                { Console.Error.WriteLine("error YADG-PPT-CLI-006: --id mode cannot be combined with direct --template, --source, --output, or --config options."); fail(); return; }
-                var selected = AnalyzeSelectedPresentation(id, result.GetValue(checkWorkspace)?.FullName, result.GetValue(checkYolo));
-                PrintDiagnostics(selected.Diagnostics);
-                if (!selected.IsValid) { Console.WriteLine("presentation check: invalid"); fail(); return; }
-                Console.WriteLine($"presentation check: valid ({selected.Document.Slides.Count} slide(s)){(result.GetValue(checkYolo) ? $"; degradations={selected.Diagnostics.Count(diagnostic => diagnostic.IsDegradation)}" : "")}");
-                return;
+                var templates = result.GetValue(checkTemplate) ?? Array.Empty<string>();
+                var sources = result.GetValue(checkSource) ?? Array.Empty<string>();
+                var output = result.GetValue(checkOutput) ?? Array.Empty<string>();
+                var id = result.GetValue(checkId);
+
+                if (id is not null)
+                {
+                    if (templates.Length > 0 ||
+                        sources.Length > 0 ||
+                        output.Length > 0 ||
+                        result.GetValue(checkConfig) is not null)
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: --id mode cannot be combined with direct --template, --source, --output, or --config options."
+                        );
+                        fail();
+                        return;
+                    }
+
+                    var selected = AnalyzeSelectedPresentation(
+                        id,
+                        result.GetValue(checkWorkspace)?.FullName,
+                        result.GetValue(checkYolo)
+                    );
+
+                    PrintDiagnostics(selected.Diagnostics);
+
+                    if (!selected.IsValid)
+                    {
+                        Console.WriteLine("presentation check: invalid");
+                        fail();
+                        return;
+                    }
+
+                    Console.WriteLine(
+                        $"presentation check: valid ({selected.Document.Slides.Count} slide(s)){(result.GetValue(
+                            checkYolo
+                        )
+                            ? $"; degradations={selected.Diagnostics.Count(diagnostic => diagnostic.IsDegradation)}"
+                            : "")}"
+                    );
+                    return;
+                }
+                if (result.GetValue(checkWorkspace) is not null)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-006: --workspace is valid only with --id."
+                    );
+                    fail();
+                    return;
+                }
+                if (output.Length > 0)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-001: presentation check does not accept --output."
+                    );
+                    fail();
+                    return;
+                }
+
+                var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
+                using var analysis = AnalyzeDirectPresentation(templates, sources, values, result.GetValue(checkYolo));
+
+                PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
+
+                if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    Console.WriteLine(
+                        "presentation check: invalid"
+                    );
+                    fail();
+                    return;
+                }
+
+                Console.WriteLine(
+                    $"presentation check: valid ({analysis.Document.Slides.Count} slide(s)){(result.GetValue(checkYolo)
+                        ? $"; degradations={analysis.Diagnostics.Count(diagnostic => diagnostic.IsDegradation)}"
+                        : "")}"
+                );
             }
-            if (result.GetValue(checkWorkspace) is not null) { Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id."); fail(); return; }
-            if (output.Length > 0) { Console.Error.WriteLine("error YADG-PPT-CLI-001: presentation check does not accept --output."); fail(); return; }
-            var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
-            using var analysis = AnalyzeDirectPresentation(templates, sources, values, result.GetValue(checkYolo));
-            PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
-            if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError)) { Console.WriteLine("presentation check: invalid"); fail(); return; }
-            Console.WriteLine($"presentation check: valid ({analysis.Document.Slides.Count} slide(s)){(result.GetValue(checkYolo) ? $"; degradations={analysis.Diagnostics.Count(diagnostic => diagnostic.IsDegradation)}" : "")}");
-        });
+        );
 
         Command build = new("build", "Build one editable PowerPoint deck from explicit Markdown sources.");
         var buildTemplate = RepeatedOption("--template", "PowerPoint .pptx template path.");
         var buildSource = RepeatedOption("--source", "Markdown slide source path; repeat to preserve source order.");
         var buildOutput = RepeatedOption("--output", "Explicit output .pptx path.");
-        Option<FileInfo?> buildConfig = new("--config") { Description = "Explicit schema-v1 direct authoring config; no config is read implicitly." };
-        Option<bool> buildYolo = new("--yolo") { Description = "Enable only the documented authoring recoveries for this invocation." };
-        Option<string?> buildId = new("--id") { Description = "Build one configured presentation by ID." };
-        Option<DirectoryInfo?> buildWorkspace = new("--workspace") { Description = "Workspace root for --id mode; defaults to the current directory." };
-        build.Add(buildTemplate); build.Add(buildSource); build.Add(buildOutput); build.Add(buildConfig); build.Add(buildYolo); build.Add(buildId); build.Add(buildWorkspace);
-        build.SetAction(result =>
+        Option<FileInfo?> buildConfig = new(
+            "--config"
+        )
         {
-            var templates = result.GetValue(buildTemplate) ?? Array.Empty<string>();
-            var sources = result.GetValue(buildSource) ?? Array.Empty<string>();
-            var outputs = result.GetValue(buildOutput) ?? Array.Empty<string>();
-            var id = result.GetValue(buildId);
-            if (id is not null)
+            Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
+        };
+        Option<bool> buildYolo = new(
+            "--yolo"
+        )
+        {
+            Description = "Enable only the documented authoring recoveries for this invocation."
+        };
+        Option<string?> buildId = new(
+            "--id"
+        )
+        {
+            Description = "Build one configured presentation by ID."
+        };
+        Option<DirectoryInfo?> buildWorkspace = new(
+            "--workspace"
+        )
+        {
+            Description = "Workspace root for --id mode; defaults to the current directory."
+        };
+
+        build.Add(buildTemplate);
+        build.Add(buildSource);
+        build.Add(buildOutput);
+        build.Add(buildConfig);
+        build.Add(buildYolo);
+        build.Add(buildId);
+        build.Add(buildWorkspace);
+        build.SetAction(
+            result =>
             {
-                if (templates.Length > 0 || sources.Length > 0 || outputs.Length > 0 || result.GetValue(buildConfig) is not null)
-                { Console.Error.WriteLine("error YADG-PPT-CLI-006: --id mode cannot be combined with direct --template, --source, --output, or --config options."); fail(); return; }
-                BuildSelectedPresentation(id, result.GetValue(buildWorkspace)?.FullName, result.GetValue(buildYolo), fail);
-                return;
-            }
-            if (result.GetValue(buildWorkspace) is not null) { Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id."); fail(); return; }
-            var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
-            var useYolo = result.GetValue(buildYolo);
-            using var analysis = AnalyzeDirectPresentation(templates, sources, values, useYolo);
-            if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError))
-            {
-                PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
-                Console.WriteLine("presentation build: invalid");
-                fail(); return;
-            }
-            if (outputs.Length != 1) { Console.Error.WriteLine("error YADG-PPT-CLI-002: presentation build requires exactly one --output."); fail(); return; }
-            var protectedInputs = sources.Concat(result.GetValue(buildConfig) is { } configFile ? new[] { configFile.FullName } : Array.Empty<string>()).ToArray();
-            if (!TryResolveDirectOutput(outputs[0], templates[0], protectedInputs, out var outputPath, out var outputError))
-            { Console.Error.WriteLine($"error YADG-PPT-CLI-003: {outputError}"); fail(); return; }
-            var directory = Path.GetDirectoryName(outputPath)!;
-            var temporary = Path.Combine(directory, $".{Path.GetFileName(outputPath)}.yadg-stage-{Guid.NewGuid():N}.pptx");
-            try
-            {
-                Directory.CreateDirectory(directory);
-                var diagnostics = PresentationAuthoring.BuildAnalyzed(Path.GetFullPath(templates[0]), analysis, Directory.GetCurrentDirectory(), temporary);
-                PrintDiagnostics(diagnostics);
-                if (diagnostics.Any(diagnostic => diagnostic.IsError)) { fail(); return; }
-                File.Move(temporary, outputPath, true);
-                Console.WriteLine($"presentation build: wrote {outputPath}{(useYolo ? $"; degradations={diagnostics.Count(diagnostic => diagnostic.IsDegradation)}" : "")}");
-            }
-            catch (Exception ex) { Console.Error.WriteLine($"error YADG-PPT-CLI-005: Unable to build presentation: {ex.Message}"); fail(); }
-            finally
-            {
-                if (File.Exists(temporary))
+                var templates = result.GetValue(buildTemplate) ?? Array.Empty<string>();
+                var sources = result.GetValue(buildSource) ?? Array.Empty<string>();
+                var outputs = result.GetValue(buildOutput) ?? Array.Empty<string>();
+                var id = result.GetValue(buildId);
+
+                if (id is not null)
                 {
-                    try { File.Delete(temporary); } catch { }
+                    if (templates.Length > 0 ||
+                        sources.Length > 0 ||
+                        outputs.Length > 0 ||
+                        result.GetValue(buildConfig) is not null)
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: --id mode cannot be combined with direct --template, --source, --output, or --config options."
+                        );
+                        fail();
+                        return;
+                    }
+
+                    BuildSelectedPresentation(
+                        id,
+                        result.GetValue(buildWorkspace)?.FullName,
+                        result.GetValue(buildYolo),
+                        fail
+                    );
+                    return;
+                }
+                if (result.GetValue(buildWorkspace) is not null)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-006: --workspace is valid only with --id."
+                    );
+                    fail();
+                    return;
+                }
+
+                var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
+                var useYolo = result.GetValue(buildYolo);
+                using var analysis = AnalyzeDirectPresentation(templates, sources, values, useYolo);
+
+                if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
+                    Console.WriteLine("presentation build: invalid");
+                    fail();
+                    return;
+                }
+                if (outputs.Length != 1)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-002: presentation build requires exactly one --output."
+                    );
+                    fail();
+                    return;
+                }
+
+                var protectedInputs = sources.Concat(
+                    result.GetValue(buildConfig) is { } configFile
+                        ? new[] { configFile.FullName }
+                        : Array.Empty<string>()
+                ).ToArray();
+
+                if (!TryResolveDirectOutput(
+                    outputs[0],
+                    templates[0],
+                    protectedInputs,
+                    out var outputPath,
+                    out var outputError
+                ))
+                {
+                    Console.Error.WriteLine($"error YADG-PPT-CLI-003: {outputError}");
+                    fail();
+                    return;
+                }
+
+                var directory = Path.GetDirectoryName(outputPath)!;
+                var temporary = Path.Combine(
+                    directory,
+                    $".{Path.GetFileName(outputPath)}.yadg-stage-{Guid.NewGuid():N}.pptx"
+                );
+
+                try
+                {
+                    Directory.CreateDirectory(directory);
+
+                    var diagnostics = PresentationAuthoring.BuildAnalyzed(
+                        Path.GetFullPath(templates[0]),
+                        analysis,
+                        Directory.GetCurrentDirectory(),
+                        temporary
+                    );
+
+                    PrintDiagnostics(diagnostics);
+
+                    if (diagnostics.Any(diagnostic => diagnostic.IsError))
+                    {
+                        fail();
+                        return;
+                    }
+
+                    File.Move(temporary, outputPath, true);
+                    Console.WriteLine(
+                        $"presentation build: wrote {outputPath}{(useYolo
+                            ? $"; degradations={diagnostics.Count(diagnostic => diagnostic.IsDegradation)}"
+                            : "")}"
+                    );
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"error YADG-PPT-CLI-005: Unable to build presentation: {ex.Message}");
+                    fail();
+                }
+                finally
+                {
+                    if (File.Exists(temporary))
+                    {
+                        try
+                        {
+                            File.Delete(temporary);
+                        }
+                        catch
+                        {
+                        }
+                    }
                 }
             }
-        });
+        );
 
-        command.Add(check); command.Add(build);
+        command.Add(check);
+        command.Add(build);
         return command;
     }
 
     private static Command CreateDocumentCommand(Action fail)
     {
-        Command command = new("document", "Validate or author one DOCX from explicit sources without workspace discovery.");
+        Command command = new(
+            "document",
+            "Validate or author one DOCX from explicit sources without workspace discovery."
+        );
         Command check = new("check", "Validate explicit Markdown sources against one DOCX template.");
         var checkTemplate = RepeatedOption("--template", "One DOCX template path.");
         var checkSource = RepeatedOption("--source", "Markdown source path; repeat to preserve source order.");
         var checkOutput = RepeatedOption("--output", "Not valid with document check.");
-        Option<bool> checkYolo = new("--yolo") { Description = "Enable only the documented authoring recoveries for this invocation." };
-        Option<FileInfo?> checkConfig = new("--config") { Description = "Explicit schema-v1 direct authoring config; no config is read implicitly." };
-        check.Add(checkTemplate); check.Add(checkSource); check.Add(checkOutput); check.Add(checkYolo); check.Add(checkConfig);
-        check.SetAction(result =>
+        Option<bool> checkYolo = new(
+            "--yolo"
+        )
         {
-            var templates = result.GetValue(checkTemplate) ?? Array.Empty<string>();
-            var sources = result.GetValue(checkSource) ?? Array.Empty<string>();
-            if ((result.GetValue(checkOutput) ?? Array.Empty<string>()).Length > 0) { Console.Error.WriteLine("error YADG-DOC-CLI-001: document check does not accept --output."); fail(); return; }
-            var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
-            using var analysis = AnalyzeDirectDocument(templates, sources, result.GetValue(checkYolo), values);
-            PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
-            if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError)) { Console.WriteLine("document check: invalid"); fail(); return; }
-            Console.WriteLine($"document check: valid ({analysis.Document.Blocks.Count} top-level block(s))");
-        });
+            Description = "Enable only the documented authoring recoveries for this invocation."
+        };
+        Option<FileInfo?> checkConfig = new(
+            "--config"
+        )
+        {
+            Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
+        };
+
+        check.Add(checkTemplate);
+        check.Add(checkSource);
+        check.Add(checkOutput);
+        check.Add(checkYolo);
+        check.Add(checkConfig);
+        check.SetAction(
+            result =>
+            {
+                var templates = result.GetValue(checkTemplate) ?? Array.Empty<string>();
+                var sources = result.GetValue(checkSource) ?? Array.Empty<string>();
+
+                if ((result.GetValue(checkOutput) ?? Array.Empty<string>()).Length > 0)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-DOC-CLI-001: document check does not accept --output."
+                    );
+                    fail();
+                    return;
+                }
+
+                var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
+                using var analysis = AnalyzeDirectDocument(templates, sources, result.GetValue(checkYolo), values);
+
+                PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
+
+                if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    Console.WriteLine(
+                        "document check: invalid"
+                    );
+                    fail();
+                    return;
+                }
+
+                Console.WriteLine($"document check: valid ({analysis.Document.Blocks.Count} top-level block(s))");
+            }
+        );
 
         Command build = new("build", "Build one authored, unfinalized DOCX from explicit Markdown sources.");
         var buildTemplate = RepeatedOption("--template", "One DOCX template path.");
         var buildSource = RepeatedOption("--source", "Markdown source path; repeat to preserve source order.");
         var buildOutput = RepeatedOption("--output", "One explicit output .docx path.");
-        Option<bool> buildYolo = new("--yolo") { Description = "Enable only the documented authoring recoveries for this invocation." };
-        Option<FileInfo?> buildConfig = new("--config") { Description = "Explicit schema-v1 direct authoring config; no config is read implicitly." };
-        build.Add(buildTemplate); build.Add(buildSource); build.Add(buildOutput); build.Add(buildYolo); build.Add(buildConfig);
-        build.SetAction(result =>
+        Option<bool> buildYolo = new(
+            "--yolo"
+        )
         {
-            var templates = result.GetValue(buildTemplate) ?? Array.Empty<string>();
-            var sources = result.GetValue(buildSource) ?? Array.Empty<string>();
-            var outputs = result.GetValue(buildOutput) ?? Array.Empty<string>();
-            var useYolo = result.GetValue(buildYolo);
-            var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
-            using var analysis = AnalyzeDirectDocument(templates, sources, useYolo, values);
-            PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
-            if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError)) { Console.WriteLine("document build: invalid"); fail(); return; }
-            if (outputs.Length != 1) { Console.Error.WriteLine("error YADG-DOC-CLI-002: document build requires exactly one --output."); fail(); return; }
-            if (!TryResolveDirectDocumentOutput(outputs[0],
-                    templates[0],
-                    sources.Concat(result.GetValue(buildConfig) is { } configFile ? new[] { configFile.FullName } : Array.Empty<string>()).ToArray(),
-                    out var outputPath,
-                    out var outputError)) { Console.Error.WriteLine($"error YADG-DOC-CLI-003: {outputError}"); fail(); return; }
-            var directory = Path.GetDirectoryName(outputPath)!;
-            var temporary = Path.Combine(directory, $".{Path.GetFileName(outputPath)}.yadg-stage-{Guid.NewGuid():N}.docx");
-            try
+            Description = "Enable only the documented authoring recoveries for this invocation."
+        };
+        Option<FileInfo?> buildConfig = new(
+            "--config"
+        )
+        {
+            Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
+        };
+
+        build.Add(buildTemplate);
+        build.Add(buildSource);
+        build.Add(buildOutput);
+        build.Add(buildYolo);
+        build.Add(buildConfig);
+        build.SetAction(
+            result =>
             {
-                Directory.CreateDirectory(directory);
-                WordAuthoring.Author(Path.GetFullPath(templates[0]), temporary, analysis.Document, values.Values, useYolo);
-                File.Move(temporary, outputPath, true);
-                var degradationCount = analysis.Diagnostics.Count(diagnostic => diagnostic.IsDegradation);
-                Console.WriteLine($"document build: wrote authored, unfinalized DOCX {outputPath}{(useYolo ? $"; degradations={degradationCount}" : "")}");
-            }
-            catch (Exception ex) { Console.Error.WriteLine($"error YADG-DOC-CLI-004: Unable to author DOCX: {ex.Message}"); fail(); }
-            finally
-            {
-                if (File.Exists(temporary))
+                var templates = result.GetValue(buildTemplate) ?? Array.Empty<string>();
+                var sources = result.GetValue(buildSource) ?? Array.Empty<string>();
+                var outputs = result.GetValue(buildOutput) ?? Array.Empty<string>();
+                var useYolo = result.GetValue(buildYolo);
+                var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
+                using var analysis = AnalyzeDirectDocument(templates, sources, useYolo, values);
+
+                PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
+
+                if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError))
                 {
-                    try { File.Delete(temporary); } catch { }
+                    Console.WriteLine(
+                        "document build: invalid"
+                    );
+                    fail();
+                    return;
+                }
+                if (outputs.Length != 1)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-DOC-CLI-002: document build requires exactly one --output."
+                    );
+                    fail();
+                    return;
+                }
+                if (!TryResolveDirectDocumentOutput(
+                    outputs[0],
+                    templates[0],
+                    sources.Concat(
+                        result.GetValue(buildConfig) is { } configFile
+                            ? new[] { configFile.FullName }
+                            : Array.Empty<string>()
+                    ).ToArray(),
+                    out var outputPath,
+                    out var outputError
+                ))
+                {
+                    Console.Error.WriteLine($"error YADG-DOC-CLI-003: {outputError}");
+                    fail();
+                    return;
+                }
+
+                var directory = Path.GetDirectoryName(outputPath)!;
+                var temporary = Path.Combine(
+                    directory,
+                    $".{Path.GetFileName(outputPath)}.yadg-stage-{Guid.NewGuid():N}.docx"
+                );
+
+                try
+                {
+                    Directory.CreateDirectory(directory);
+                    WordAuthoring.Author(
+                        Path.GetFullPath(templates[0]),
+                        temporary,
+                        analysis.Document,
+                        values.Values,
+                        useYolo
+                    );
+                    File.Move(temporary, outputPath, true);
+
+                    var degradationCount = analysis.Diagnostics.Count(diagnostic => diagnostic.IsDegradation);
+
+                    Console.WriteLine(
+                        $"document build: wrote authored, unfinalized DOCX {outputPath}{(useYolo
+                            ? $"; degradations={degradationCount}"
+                            : "")}"
+                    );
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"error YADG-DOC-CLI-004: Unable to author DOCX: {ex.Message}");
+                    fail();
+                }
+                finally
+                {
+                    if (File.Exists(temporary))
+                    {
+                        try
+                        {
+                            File.Delete(temporary);
+                        }
+                        catch
+                        {
+                        }
+                    }
                 }
             }
-        });
-        command.Add(check); command.Add(build); return command;
+        );
+        command.Add(check);
+        command.Add(build);
+        return command;
     }
 
     private sealed record DirectDocumentAnalysis(
@@ -435,11 +1032,24 @@ public static class Program
     ) : IDisposable
     {
         public IReadOnlyList<string> TemporaryProducerDirectories { get; init; } = Array.Empty<string>();
+
         public void Dispose()
         {
             foreach (var path in TemporaryProducerDirectories)
             {
-                try { if (Directory.Exists(path)) { Directory.Delete(path, true); } } catch { }
+                try
+                {
+                    if (Directory.Exists(path))
+                    {
+                        Directory.Delete(
+                            path,
+                            true
+                        );
+                    }
+                }
+                catch
+                {
+                }
             }
         }
     }
@@ -452,15 +1062,23 @@ public static class Program
     )
     {
         List<Diagnostic> diagnostics = new();
+
         if (templates.Length != 1 ||
-                !Path.GetExtension(templates.FirstOrDefault() ?? string.Empty).Equals(".docx", StringComparison.OrdinalIgnoreCase))
+            !Path.GetExtension(templates.FirstOrDefault() ?? string.Empty).Equals(
+                ".docx",
+                StringComparison.OrdinalIgnoreCase
+            ))
         {
-            diagnostics.Add(new("YADG-DOC-CLI-001", "Document command requires exactly one --template naming a .docx file."));
+            diagnostics.Add(
+                new("YADG-DOC-CLI-001", "Document command requires exactly one --template naming a .docx file.")
+            );
         }
 
         if (sources.Length == 0)
         {
-            diagnostics.Add(new("YADG-DOC-CLI-001", "Document command requires one or more --source arguments."));
+            diagnostics.Add(
+                new("YADG-DOC-CLI-001", "Document command requires one or more --source arguments.")
+            );
         }
 
         if (diagnostics.Count > 0)
@@ -469,17 +1087,35 @@ public static class Program
         }
 
         var template = Path.GetFullPath(templates[0]);
-        if (IsRemoteOrPattern(templates[0]) || Directory.Exists(templates[0]) || !File.Exists(template)) { diagnostics.Add(new("YADG-DOC-CLI-005", $"DOCX template must be one existing local file: '{templates[0]}'.")); return EmptyTemplateAnalysis(diagnostics); }
+
+        if (IsRemoteOrPattern(templates[0]) || Directory.Exists(templates[0]) || !File.Exists(template))
+        {
+            diagnostics.Add(
+                new("YADG-DOC-CLI-005", $"DOCX template must be one existing local file: '{templates[0]}'.")
+            );
+            return EmptyTemplateAnalysis(diagnostics);
+        }
+
         List<string> resolvedSources = new();
+
         foreach (var source in sources)
         {
-            if (IsRemoteOrPattern(source) || Directory.Exists(source) ||
-                    !Path.GetExtension(source).Equals(".md", StringComparison.OrdinalIgnoreCase) ||
-    !File.Exists(Path.GetFullPath(source)))
-            { diagnostics.Add(new("YADG-DOC-CLI-005", $"--source must identify one existing local Markdown file: '{source}'.")); return EmptyTemplateAnalysis(diagnostics); }
+            if (IsRemoteOrPattern(source) ||
+                Directory.Exists(source) ||
+                !Path.GetExtension(source).Equals(".md", StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(Path.GetFullPath(source)))
+            {
+                diagnostics.Add(
+                    new("YADG-DOC-CLI-005", $"--source must identify one existing local Markdown file: '{source}'.")
+                );
+                return EmptyTemplateAnalysis(diagnostics);
+            }
+
             resolvedSources.Add(Path.GetFullPath(source));
         }
+
         List<(string Location, Yadg.Core.ParseResult Result)> parsedSources = new();
+
         foreach (var source in resolvedSources)
         {
             try
@@ -488,61 +1124,130 @@ public static class Program
                 var thematic = yolo && values.ThematicBreakPolicy == "error" ? "ignore" : values.ThematicBreakPolicy;
                 var codePolicy = yolo && values.CodeInlinePolicy == "error" ? "ignore" : values.CodeInlinePolicy;
                 var parsed = MarkdownDocumentParser.Parse(text, source, thematic, codePolicy, values.DiagramsAutoDetect);
+
                 if (parsed.Document is not null)
                 {
-                    parsed = parsed with { Document = ValueSubstitution.ApplyToDocument(parsed.Document, values.Values, yolo, diagnostics, source) };
+                    parsed = parsed with
+                    {
+                        Document = ValueSubstitution.ApplyToDocument(
+                            parsed.Document,
+                            values.Values,
+                            yolo,
+                            diagnostics,
+                            source
+                        )
+                    };
                 }
 
                 parsedSources.Add((source, parsed));
+
                 if (yolo && values.ThematicBreakPolicy == "error")
                 {
-                    foreach (System.Text.RegularExpressions.Match _ in System.Text.RegularExpressions.Regex.Matches(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$"))
+                    foreach (System.Text.RegularExpressions.Match _ in System.Text.RegularExpressions.Regex.Matches(
+                        text,
+                        @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$"
+                    ))
                     {
-                        diagnostics.Add(new("YADG-YOLO-MD-001", "Markdown thematic break omitted; fallback: no thematic-break output.", false, source) { IsDegradation = true });
+                        diagnostics.Add(
+                            new(
+                                "YADG-YOLO-MD-001",
+                                "Markdown thematic break omitted; fallback: no thematic-break output.",
+                                false,
+                                source
+                            )
+                            {
+                                IsDegradation = true
+                            }
+                        );
                     }
                 }
 
                 if (yolo && values.CodeInlinePolicy == "error")
                 {
-                    foreach (System.Text.RegularExpressions.Match _ in System.Text.RegularExpressions.Regex.Matches(text, "(?<!`)`[^`\\r\\n]+`(?!`)"))
+                    foreach (System.Text.RegularExpressions.Match _ in System.Text.RegularExpressions.Regex.Matches(
+                        text,
+                        "(?<!`)`[^`\\r\\n]+`(?!`)"
+                    ))
                     {
-                        diagnostics.Add(new("YADG-YOLO-CODE-001",
-                        "Inline code is prohibited by markdown.codeInline: error; fallback: preserve code as plain text.",
-                        false,
-                        source)
-                        { IsDegradation = true });
+                        diagnostics.Add(
+                            new(
+                                "YADG-YOLO-CODE-001",
+                                "Inline code is prohibited by markdown.codeInline: error; fallback: preserve code as plain text.",
+                                false,
+                                source
+                            )
+                            {
+                                IsDegradation = true
+                            }
+                        );
                     }
                 }
             }
-            catch (Exception ex) { diagnostics.Add(new("YADG-DOC-CLI-006", $"Unable to read Markdown source: {ex.Message}", true, source)); }
+            catch (Exception ex)
+            {
+                diagnostics.Add(new("YADG-DOC-CLI-006", $"Unable to read Markdown source: {ex.Message}", true, source));
+            }
         }
+
         var document = MarkdownDocumentParser.Merge(parsedSources, diagnostics);
+
         document = AssetValidation.AttachAndValidate(document, Directory.GetCurrentDirectory(), diagnostics, yolo);
+
         List<string> temporaryProducts = new();
+
         try
         {
-            document = MermaidProducer.RenderFigures(document, Directory.GetCurrentDirectory(), values, diagnostics, temporaryProducts, yolo);
+            document = MermaidProducer.RenderFigures(
+                document,
+                Directory.GetCurrentDirectory(),
+                values,
+                diagnostics,
+                temporaryProducts,
+                yolo
+            );
+
             var templateAnalysis = WordAuthoring.Analyze(template, document, values.Values, yolo);
+
             diagnostics.AddRange(templateAnalysis.Diagnostics);
-            return new(document, diagnostics, diagnostics.All(diagnostic => !diagnostic.IsError) && templateAnalysis.IsValid) { TemporaryProducerDirectories = temporaryProducts };
+            return new(
+                document,
+                diagnostics,
+                diagnostics.All(diagnostic => !diagnostic.IsError) && templateAnalysis.IsValid
+            )
+            {
+                TemporaryProducerDirectories = temporaryProducts
+            };
         }
         catch
         {
             foreach (var path in temporaryProducts)
             {
-                try { if (Directory.Exists(path)) { Directory.Delete(path, true); } } catch { }
+                try
+                {
+                    if (Directory.Exists(path))
+                    {
+                        Directory.Delete(path, true);
+                    }
+                }
+                catch
+                {
+                }
             }
 
             throw;
         }
     }
 
-    private static DirectDocumentAnalysis EmptyTemplateAnalysis(IReadOnlyList<Diagnostic> diagnostics) => new(new YadgDocument(Array.Empty<YadgBlock>(),
+    private static DirectDocumentAnalysis EmptyTemplateAnalysis(IReadOnlyList<Diagnostic> diagnostics) => new(
+        new YadgDocument(
+            Array.Empty<YadgBlock>(),
             new Dictionary<string, YadgSection>(),
             new Dictionary<string, YadgTable>(),
-            new Dictionary<string, YadgFigure>()),
-    diagnostics,
-    false);
+            new Dictionary<string, YadgFigure>()
+        ),
+        diagnostics,
+        false
+    );
 
     private static bool TryResolveDirectDocumentOutput(
         string output,
@@ -552,17 +1257,38 @@ public static class Program
         out string? error
     )
     {
-        outputPath = string.Empty; error = null;
-        if (IsRemoteOrPattern(output) || Directory.Exists(output) ||
-                !Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase)) { error = "--output must be a local .docx file path."; return false; }
+        outputPath = string.Empty;
+        error = null;
+
+        if (IsRemoteOrPattern(output) ||
+            Directory.Exists(output) ||
+            !Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "--output must be a local .docx file path.";
+            return false;
+        }
+
         outputPath = Path.GetFullPath(output);
+
         var resolvedOutput = outputPath;
-        if (new[] { template }.Concat(sources).Any(path => string.Equals(Path.GetFullPath(path), resolvedOutput, StringComparison.OrdinalIgnoreCase))) { error = "--output must not overwrite the template or a Markdown source."; return false; }
+
+        if (new[] { template }.Concat(sources).Any(
+            path => string.Equals(Path.GetFullPath(path), resolvedOutput, StringComparison.OrdinalIgnoreCase)
+        ))
+        {
+            error = "--output must not overwrite the template or a Markdown source.";
+            return false;
+        }
+
         return true;
     }
 
     private static Option<string[]?> RepeatedOption(string name, string description) =>
-        new(name) { Description = description, AllowMultipleArgumentsPerToken = false };
+        new(name)
+        {
+            Description = description,
+            AllowMultipleArgumentsPerToken = false
+        };
 
     private static PresentationAnalysis AnalyzeDirectPresentation(
         string[] templates,
@@ -572,14 +1298,19 @@ public static class Program
     )
     {
         List<Diagnostic> diagnostics = new();
+
         if (templates.Length != 1)
         {
-            diagnostics.Add(new("YADG-PPT-CLI-001", "Presentation command requires exactly one --template."));
+            diagnostics.Add(
+                new("YADG-PPT-CLI-001", "Presentation command requires exactly one --template.")
+            );
         }
 
         if (sources.Length == 0)
         {
-            diagnostics.Add(new("YADG-PPT-CLI-001", "Presentation command requires one or more --source arguments."));
+            diagnostics.Add(
+                new("YADG-PPT-CLI-001", "Presentation command requires one or more --source arguments.")
+            );
         }
 
         if (diagnostics.Count > 0)
@@ -592,27 +1323,35 @@ public static class Program
             diagnostics.Add(new("YADG-PPT-CLI-004", error!));
             return new(new(Array.Empty<PresentationSlide>(), diagnostics), diagnostics);
         }
+
         var content = ReadDirectSources(sourcePaths, out error);
+
         if (content is null)
         {
             diagnostics.Add(new("YADG-PPT-CLI-004", error!));
             return new(new(Array.Empty<PresentationSlide>(), diagnostics), diagnostics);
         }
-        return PresentationAuthoring.Analyze(templatePath,
-                content,
-                Directory.GetCurrentDirectory(),
-                values.CodeInlinePolicy,
-                values.ThematicBreakPolicy,
-                values.Values,
-                yolo,
-                values.Producers,
-                values.DiagramsAutoDetect);
+
+        return PresentationAuthoring.Analyze(
+            templatePath,
+            content,
+            Directory.GetCurrentDirectory(),
+            values.CodeInlinePolicy,
+            values.ThematicBreakPolicy,
+            values.Values,
+            yolo,
+            values.Producers,
+            values.DiagramsAutoDetect
+        );
     }
 
     private static WorkspaceValues LoadDirectConfig(string? path, out IReadOnlyList<Diagnostic> diagnostics)
     {
         List<Diagnostic> collected = new();
-        var values = path is null ? WorkspaceValues.Empty : WorkspaceValuesParser.ParseDirectConfig(Path.GetFullPath(path), collected);
+        var values = path is null
+            ? WorkspaceValues.Empty
+            : WorkspaceValuesParser.ParseDirectConfig(Path.GetFullPath(path), collected);
+
         diagnostics = collected;
         return values;
     }
@@ -625,31 +1364,49 @@ public static class Program
     {
         var workspace = WorkspaceLoader.LoadSelectedPresentation(workspacePath, id);
         var diagnostics = workspace.Diagnostics.ToList();
+
         if (diagnostics.Any(diagnostic => diagnostic.IsError) || workspace.Presentations.Count != 1)
         {
-            return new(new Yadg.Presentation.PresentationDocument(Array.Empty<PresentationSlide>(), diagnostics), diagnostics);
+            return new(
+                new Yadg.Presentation.PresentationDocument(Array.Empty<PresentationSlide>(), diagnostics),
+                diagnostics
+            );
         }
 
         var deck = workspace.Presentations[0];
+
         try
         {
             var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
-            using var analysis = PresentationAuthoring.Analyze(deck.TemplatePath,
-                    sources,
-                    workspace.Root,
-                    workspace.Values.CodeInlinePolicy,
-                    workspace.Values.ThematicBreakPolicy,
-                    workspace.Values.Values,
-                    yolo,
-                    workspace.Values.Producers,
-                    workspace.Values.DiagramsAutoDetect);
+            using var analysis = PresentationAuthoring.Analyze(
+                deck.TemplatePath,
+                sources,
+                workspace.Root,
+                workspace.Values.CodeInlinePolicy,
+                workspace.Values.ThematicBreakPolicy,
+                workspace.Values.Values,
+                yolo,
+                workspace.Values.Producers,
+                workspace.Values.DiagramsAutoDetect
+            );
+
             diagnostics.AddRange(analysis.Diagnostics);
             return new(analysis.Document, diagnostics);
         }
         catch (Exception ex)
         {
-            diagnostics.Add(new("YADG-PPT-WORKSPACE-001", $"Presentation '{id}' cannot be checked: {ex.Message}", true, deck.TemplatePath));
-            return new(new Yadg.Presentation.PresentationDocument(Array.Empty<PresentationSlide>(), diagnostics), diagnostics);
+            diagnostics.Add(
+                new(
+                    "YADG-PPT-WORKSPACE-001",
+                    $"Presentation '{id}' cannot be checked: {ex.Message}",
+                    true,
+                    deck.TemplatePath
+                )
+            );
+            return new(
+                new Yadg.Presentation.PresentationDocument(Array.Empty<PresentationSlide>(), diagnostics),
+                diagnostics
+            );
         }
     }
 
@@ -662,45 +1419,101 @@ public static class Program
     {
         var workspace = WorkspaceLoader.LoadSelectedPresentation(workspacePath, id);
         var diagnostics = workspace.Diagnostics.ToList();
-        if (diagnostics.Any(diagnostic => diagnostic.IsError) || workspace.Presentations.Count != 1) { PrintDiagnostics(diagnostics, workspace.Root); fail(); return; }
+
+        if (diagnostics.Any(diagnostic => diagnostic.IsError) || workspace.Presentations.Count != 1)
+        {
+            PrintDiagnostics(
+                diagnostics,
+                workspace.Root
+            );
+            fail();
+            return;
+        }
+
         var deck = workspace.Presentations[0];
+
         try
         {
             var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
-            using var analysis = PresentationAuthoring.Analyze(deck.TemplatePath,
-                    sources,
-                    workspace.Root,
-                    workspace.Values.CodeInlinePolicy,
-                    workspace.Values.ThematicBreakPolicy,
-                    workspace.Values.Values,
-                    yolo,
-                    workspace.Values.Producers,
-                    workspace.Values.DiagramsAutoDetect);
+            using var analysis = PresentationAuthoring.Analyze(
+                deck.TemplatePath,
+                sources,
+                workspace.Root,
+                workspace.Values.CodeInlinePolicy,
+                workspace.Values.ThematicBreakPolicy,
+                workspace.Values.Values,
+                yolo,
+                workspace.Values.Producers,
+                workspace.Values.DiagramsAutoDetect
+            );
+
             diagnostics.AddRange(analysis.Diagnostics);
             PrintDiagnostics(diagnostics, workspace.Root);
-            if (!analysis.IsValid || diagnostics.Any(diagnostic => diagnostic.IsError)) { fail(); return; }
+
+            if (!analysis.IsValid || diagnostics.Any(diagnostic => diagnostic.IsError))
+            {
+                fail();
+                return;
+            }
+
             var outputDirectory = Path.Combine(workspace.Root, "YadgPresentations");
+
             Directory.CreateDirectory(outputDirectory);
+
             var output = Path.Combine(outputDirectory, deck.Declaration.Output);
-            var temporary = Path.Combine(outputDirectory, $".{deck.Declaration.Output}.yadg-stage-{Guid.NewGuid():N}.pptx");
+            var temporary = Path.Combine(
+                outputDirectory,
+                $".{deck.Declaration.Output}.yadg-stage-{Guid.NewGuid():N}.pptx"
+            );
+
             try
             {
-                var buildDiagnostics = PresentationAuthoring.BuildAnalyzed(deck.TemplatePath, analysis, workspace.Root, temporary);
+                var buildDiagnostics = PresentationAuthoring.BuildAnalyzed(
+                    deck.TemplatePath,
+                    analysis,
+                    workspace.Root,
+                    temporary
+                );
+
                 PrintDiagnostics(buildDiagnostics, workspace.Root);
-                if (buildDiagnostics.Any(diagnostic => diagnostic.IsError)) { fail(); return; }
+
+                if (buildDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    fail();
+                    return;
+                }
+
                 File.Move(temporary, output, true);
+
                 var degradations = buildDiagnostics.Count(diagnostic => diagnostic.IsDegradation);
-                Console.WriteLine($"presentation build: wrote selected deck '{id}' to {Path.GetRelativePath(workspace.Root, output)}{(yolo ? $"; degradations={degradations}" : "")}");
+
+                Console.WriteLine(
+                    $"presentation build: wrote selected deck '{id}' to {Path.GetRelativePath(workspace.Root, output)}{(yolo
+                        ? $"; degradations={degradations}"
+                        : "")}"
+                );
             }
             finally
             {
                 if (File.Exists(temporary))
                 {
-                    try { File.Delete(temporary); } catch { }
+                    try
+                    {
+                        File.Delete(temporary);
+                    }
+                    catch
+                    {
+                    }
                 }
             }
         }
-        catch (Exception ex) { Console.Error.WriteLine($"error YADG-PPT-SELECT-001: Unable to build selected presentation '{id}': {ex.Message}"); fail(); }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(
+                $"error YADG-PPT-SELECT-001: Unable to build selected presentation '{id}': {ex.Message}"
+            );
+            fail();
+        }
     }
 
     private static bool ValidateDirectInputs(
@@ -711,20 +1524,49 @@ public static class Program
         out string? error
     )
     {
-        templatePath = string.Empty; sourcePaths = Array.Empty<string>(); error = null;
-        if (IsRemoteOrPattern(template) || Directory.Exists(template) ||
-                !Path.GetExtension(template).Equals(".pptx", StringComparison.OrdinalIgnoreCase)) { error = "--template must identify one local .pptx file path."; return false; }
+        templatePath = string.Empty;
+        sourcePaths = Array.Empty<string>();
+        error = null;
+
+        if (IsRemoteOrPattern(template) ||
+            Directory.Exists(template) ||
+            !Path.GetExtension(template).Equals(".pptx", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "--template must identify one local .pptx file path.";
+            return false;
+        }
+
         templatePath = Path.GetFullPath(template);
-        if (!File.Exists(templatePath)) { error = $"PowerPoint template does not exist: '{template}'."; return false; }
+
+        if (!File.Exists(templatePath))
+        {
+            error = $"PowerPoint template does not exist: '{template}'.";
+            return false;
+        }
+
         List<string> resolved = new();
+
         foreach (var source in sources)
         {
-            if (IsRemoteOrPattern(source) || Directory.Exists(source) ||
-                    !Path.GetExtension(source).Equals(".md", StringComparison.OrdinalIgnoreCase)) { error = $"--source must identify a local .md file path: '{source}'."; return false; }
+            if (IsRemoteOrPattern(source) ||
+                Directory.Exists(source) ||
+                !Path.GetExtension(source).Equals(".md", StringComparison.OrdinalIgnoreCase))
+            {
+                error = $"--source must identify a local .md file path: '{source}'.";
+                return false;
+            }
+
             var full = Path.GetFullPath(source);
-            if (!File.Exists(full)) { error = $"Markdown source does not exist: '{source}'."; return false; }
+
+            if (!File.Exists(full))
+            {
+                error = $"Markdown source does not exist: '{source}'.";
+                return false;
+            }
+
             resolved.Add(full);
         }
+
         sourcePaths = resolved.ToArray();
         return true;
     }
@@ -732,8 +1574,16 @@ public static class Program
     private static IReadOnlyList<PresentationSource>? ReadDirectSources(string[] paths, out string? error)
     {
         error = null;
-        try { return paths.Select(path => new PresentationSource(Path.GetFullPath(path), File.ReadAllText(path))).ToArray(); }
-        catch (Exception ex) { error = ex.Message; return null; }
+
+        try
+        {
+            return paths.Select(path => new PresentationSource(Path.GetFullPath(path), File.ReadAllText(path))).ToArray();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return null;
+        }
     }
 
     private static bool TryResolveDirectOutput(
@@ -744,44 +1594,78 @@ public static class Program
         out string? error
     )
     {
-        outputPath = string.Empty; error = null;
-        if (IsRemoteOrPattern(output) || Directory.Exists(output) ||
-                !Path.GetExtension(output).Equals(".pptx", StringComparison.OrdinalIgnoreCase)) { error = "--output must be a local .pptx file path."; return false; }
+        outputPath = string.Empty;
+        error = null;
+
+        if (IsRemoteOrPattern(output) ||
+            Directory.Exists(output) ||
+            !Path.GetExtension(output).Equals(".pptx", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "--output must be a local .pptx file path.";
+            return false;
+        }
+
         outputPath = Path.GetFullPath(output);
+
         var resolvedOutput = outputPath;
-        if (new[] { template }.Concat(sources).Any(path => string.Equals(Path.GetFullPath(path), resolvedOutput, StringComparison.OrdinalIgnoreCase))) { error = "--output must not overwrite the template or a Markdown source."; return false; }
+
+        if (new[] { template }.Concat(sources).Any(
+            path => string.Equals(Path.GetFullPath(path), resolvedOutput, StringComparison.OrdinalIgnoreCase)
+        ))
+        {
+            error = "--output must not overwrite the template or a Markdown source.";
+            return false;
+        }
+
         return true;
     }
 
-    private static bool IsRemoteOrPattern(string path) => Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile || path.Contains('*') || path.Contains('?');
+    private static bool IsRemoteOrPattern(string path) =>
+        Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile || path.Contains('*') || path.Contains('?');
 
     private static IReadOnlyList<Diagnostic> ValidatePresentations(YadgWorkspace workspace, bool yolo)
     {
         List<Diagnostic> diagnostics = new();
+
         foreach (var deck in workspace.Presentations)
         {
             try
             {
                 var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
-                using var analysis = PresentationAuthoring.Analyze(deck.TemplatePath,
-                        sources,
-                        workspace.Root,
-                        workspace.Values.CodeInlinePolicy,
-                        workspace.Values.ThematicBreakPolicy,
-                        workspace.Values.Values,
-                        yolo,
-                        workspace.Values.Producers,
-                        workspace.Values.DiagramsAutoDetect);
-                diagnostics.AddRange(analysis.Diagnostics.Select(diagnostic => diagnostic with { Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}" }));
+                using var analysis = PresentationAuthoring.Analyze(
+                    deck.TemplatePath,
+                    sources,
+                    workspace.Root,
+                    workspace.Values.CodeInlinePolicy,
+                    workspace.Values.ThematicBreakPolicy,
+                    workspace.Values.Values,
+                    yolo,
+                    workspace.Values.Producers,
+                    workspace.Values.DiagramsAutoDetect
+                );
+
+                diagnostics.AddRange(
+                    analysis.Diagnostics.Select(
+                        diagnostic => diagnostic with
+                        {
+                            Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}"
+                        }
+                    )
+                );
             }
             catch (Exception ex)
             {
-                diagnostics.Add(new("YADG-PPT-WORKSPACE-001",
+                diagnostics.Add(
+                    new(
+                        "YADG-PPT-WORKSPACE-001",
                         $"Presentation '{deck.Declaration.Id}' cannot be checked: {ex.Message}",
                         true,
-                        deck.TemplatePath));
+                        deck.TemplatePath
+                    )
+                );
             }
         }
+
         return diagnostics;
     }
 
@@ -794,31 +1678,46 @@ public static class Program
     {
         List<Diagnostic> allDiagnostics = new();
         List<(WorkspaceLoader.ResolvedPresentation Deck, IReadOnlyList<PresentationSource> Sources)> loaded = new();
+
         foreach (var deck in workspace.Presentations)
         {
             try
             {
                 var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
+
                 loaded.Add((deck, sources));
             }
             catch (Exception ex)
             {
-                allDiagnostics.Add(new("YADG-PPT-WORKSPACE-001",
+                allDiagnostics.Add(
+                    new(
+                        "YADG-PPT-WORKSPACE-001",
                         $"Presentation '{deck.Declaration.Id}' cannot be checked: {ex.Message}",
                         true,
-                        deck.TemplatePath));
+                        deck.TemplatePath
+                    )
+                );
             }
         }
-        if (allDiagnostics.Any(diagnostic => diagnostic.IsError)) { diagnostics = allDiagnostics; return false; }
+        if (allDiagnostics.Any(diagnostic => diagnostic.IsError))
+        {
+            diagnostics = allDiagnostics;
+            return false;
+        }
 
         var staged = Path.Combine(stageRoot, "YadgPresentations");
+
         Directory.CreateDirectory(staged);
+
         try
         {
             foreach (var (deck, sources) in loaded)
             {
                 var target = Path.Combine(staged, deck.Declaration.Output);
-                allDiagnostics.AddRange(PresentationAuthoring.Build(deck.TemplatePath,
+
+                allDiagnostics.AddRange(
+                    PresentationAuthoring.Build(
+                        deck.TemplatePath,
                         sources,
                         workspace.Root,
                         target,
@@ -827,13 +1726,38 @@ public static class Program
                         workspace.Values.Values,
                         yolo,
                         workspace.Values.Producers,
-                        workspace.Values.DiagramsAutoDetect)
-                    .Select(diagnostic => diagnostic with { Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}" }));
-                if (allDiagnostics.Any(diagnostic => diagnostic.IsError)) { diagnostics = allDiagnostics; return false; }
+                        workspace.Values.DiagramsAutoDetect
+                    )
+                        .Select(
+                            diagnostic => diagnostic with
+                            {
+                                Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}"
+                            }
+                        )
+                );
+
+                if (allDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    diagnostics = allDiagnostics;
+                    return false;
+                }
             }
             CommitPresentationOutputs(staged, Path.Combine(workspace.Root, "YadgPresentations"));
         }
-        catch (Exception ex) { allDiagnostics.Add(new("YADG-PPT-BUILD-001", $"Unable to stage or commit the presentation set: {ex.Message}", true, workspace.Root)); diagnostics = allDiagnostics; return false; }
+        catch (Exception ex)
+        {
+            allDiagnostics.Add(
+                new(
+                    "YADG-PPT-BUILD-001",
+                    $"Unable to stage or commit the presentation set: {ex.Message}",
+                    true,
+                    workspace.Root
+                )
+            );
+            diagnostics = allDiagnostics;
+            return false;
+        }
+
         diagnostics = allDiagnostics;
         return true;
     }
@@ -841,21 +1765,27 @@ public static class Program
     private static void CommitPresentationOutputs(string staged, string outputDirectory)
     {
         Directory.CreateDirectory(outputDirectory);
+
         var backup = Path.Combine(Path.GetDirectoryName(staged)!, "previous-presentations");
+
         Directory.CreateDirectory(backup);
+
         List<(string Original, string Backup)> moved = new();
         List<string> committed = new();
+
         try
         {
             foreach (var existing in Directory.EnumerateFiles(outputDirectory, "*.pptx", SearchOption.TopDirectoryOnly).ToArray())
             {
                 var saved = Path.Combine(backup, Path.GetFileName(existing));
+
                 File.Move(existing, saved, true);
                 moved.Add((existing, saved));
             }
             foreach (var stagedFile in Directory.EnumerateFiles(staged, "*.pptx", SearchOption.TopDirectoryOnly))
             {
                 var destination = Path.Combine(outputDirectory, Path.GetFileName(stagedFile));
+
                 File.Move(stagedFile, destination, true);
                 committed.Add(destination);
             }
@@ -888,12 +1818,15 @@ public static class Program
     {
         var diagnostics = workspace.Diagnostics.ToList();
         int usable = 0;
+
         foreach (var template in workspace.Templates)
         {
             try
             {
                 var analysis = WordAuthoring.Analyze(template, workspace.Document, workspace.Values.Values, yolo);
+
                 diagnostics.AddRange(analysis.Diagnostics);
+
                 if (analysis.IsValid)
                 {
                     usable++;
@@ -903,13 +1836,25 @@ public static class Program
             {
                 var recoverable = IsRecoverableTemplateFailure(ex);
                 var degradation = yolo && recoverable;
-                diagnostics.Add(new(degradation ? "YADG-YOLO-TEMPLATE-001" : "YADG-WORD-OPEN",
-                        degradation ? $"Template cannot be read due to a file-local access failure; fallback: skip this template. Reason: {ex.Message}" : $"Template inspection failed ({(recoverable ? "file-local access failure" : "unsafe/corrupt or unexpected failure")}); no template skip was applied. Reason: {ex.Message}",
+
+                diagnostics.Add(
+                    new(
+                        degradation ? "YADG-YOLO-TEMPLATE-001" : "YADG-WORD-OPEN",
+                        degradation
+                            ? $"Template cannot be read due to a file-local access failure; fallback: skip this template. Reason: {ex.Message}"
+                            : $"Template inspection failed ({(recoverable
+                                ? "file-local access failure"
+                                : "unsafe/corrupt or unexpected failure")}); no template skip was applied. Reason: {ex.Message}",
                         !degradation,
-                        template)
-                { IsDegradation = degradation });
+                        template
+                    )
+                    {
+                        IsDegradation = degradation
+                    }
+                );
             }
         }
+
         return new(diagnostics, usable);
     }
 
@@ -926,21 +1871,27 @@ public static class Program
     private static void CommitPreWordOutputs(string stagedOutput, string outputDirectory)
     {
         Directory.CreateDirectory(outputDirectory);
+
         var backupDirectory = Path.Combine(Path.GetDirectoryName(stagedOutput)!, "previous-docx");
+
         Directory.CreateDirectory(backupDirectory);
+
         List<(string Original, string Backup)> movedPrevious = new();
         List<string> committed = new();
+
         try
         {
             foreach (var existing in Directory.EnumerateFiles(outputDirectory, "*.docx", SearchOption.TopDirectoryOnly).ToArray())
             {
                 var backup = Path.Combine(backupDirectory, Path.GetFileName(existing));
+
                 File.Move(existing, backup);
                 movedPrevious.Add((existing, backup));
             }
             foreach (var staged in Directory.EnumerateFiles(stagedOutput, "*.docx", SearchOption.TopDirectoryOnly).ToArray())
             {
                 var destination = Path.Combine(outputDirectory, Path.GetFileName(staged));
+
                 File.Move(staged, destination);
                 committed.Add(destination);
             }
@@ -969,6 +1920,7 @@ public static class Program
 
     private static void PrintDiagnostics(IEnumerable<Diagnostic> diagnostics)
 => PrintDiagnostics(diagnostics, null);
+
     private static void PrintDiagnostics(IEnumerable<Diagnostic> diagnostics, string? workspaceRoot)
     {
         foreach (var diagnostic in diagnostics)
@@ -977,21 +1929,47 @@ public static class Program
                 ? structured.Format(Path.GetRelativePath(workspaceRoot, structured.FilePath).Replace('\\', '/'))
                 : diagnostic.StructuredLocation?.Format() ?? diagnostic.Location;
             var message = diagnostic.Message;
+
             if (diagnostic.StructuredLocation is null && workspaceRoot is not null && location is not null)
             {
                 var root = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-                message = message.Replace(root, "", StringComparison.OrdinalIgnoreCase).Replace(root.TrimEnd(Path.DirectorySeparatorChar), ".", StringComparison.OrdinalIgnoreCase);
-                string suffix = "";
+
+                message = message.Replace(root, "", StringComparison.OrdinalIgnoreCase).Replace(
+                    root.TrimEnd(Path.DirectorySeparatorChar),
+                    ".",
+                    StringComparison.OrdinalIgnoreCase
+                );
+
+                var suffix = "";
                 var path = location;
                 var match = System.Text.RegularExpressions.Regex.Match(location, @"^(.*?)(:\d+(?::\d+)?)$");
-                if (match.Success) { path = match.Groups[1].Value; suffix = match.Groups[2].Value; }
-                if (Path.IsPathRooted(path) && Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase))
+
+                if (match.Success)
                 {
-                    location = Path.GetRelativePath(workspaceRoot, path) + suffix;
+                    path = match.Groups[1].Value;
+                    suffix = match.Groups[2].Value;
+                }
+                if (Path.IsPathRooted(path) &&
+                    Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    location = Path.GetRelativePath(
+                        workspaceRoot,
+                        path
+                    ) + suffix;
                 }
             }
-            var severity = diagnostic.IsDegradation ? "degradation" : diagnostic.IsError ? "error" : "warning";
-            Console.Error.WriteLine(location is null ? $"{severity} {diagnostic.Code}: {message}" : $"{severity} {diagnostic.Code} {location}: {message}");
+
+            var severity = diagnostic.IsDegradation
+                ? "degradation"
+                : diagnostic.IsError
+                    ? "error"
+                    : "warning";
+
+            Console.Error.WriteLine(
+                location is null
+                    ? $"{severity} {diagnostic.Code}: {message}"
+                    : $"{severity} {diagnostic.Code} {location}: {message}"
+            );
         }
     }
 
@@ -999,22 +1977,30 @@ public static class Program
     {
         static string Rel(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
         Console.WriteLine("Sources");
+
         foreach (var item in workspace.Sources.OrderBy(x => Rel(workspace.Root, x), StringComparer.Ordinal))
         {
-            Console.WriteLine($"  {Rel(workspace.Root, item)}");
+            Console.WriteLine(
+                $"  {Rel(workspace.Root, item)}"
+            );
         }
 
         Console.WriteLine("Templates");
+
         foreach (var item in workspace.Templates.OrderBy(x => Rel(workspace.Root, x), StringComparer.Ordinal))
         {
-            Console.WriteLine($"  {Rel(workspace.Root, item)}");
+            Console.WriteLine(
+                $"  {Rel(workspace.Root, item)}"
+            );
         }
 
         Console.WriteLine("Presentations");
+
         foreach (var declaration in workspace.Values.Presentations)
         {
             Console.WriteLine($"  {declaration.Id}");
             Console.WriteLine($"    template: {declaration.Template}");
+
             foreach (var source in declaration.Sources)
             {
                 Console.WriteLine($"    source:   {source}");
@@ -1022,42 +2008,81 @@ public static class Program
 
             Console.WriteLine($"    output:   {declaration.Output}");
         }
+
         Console.WriteLine("References");
+
         foreach (var id in workspace.Document.References.Keys.OrderBy(x => x, StringComparer.Ordinal))
         {
-            Console.WriteLine($"  {id}  section");
+            Console.WriteLine(
+                $"  {id}  section"
+            );
         }
 
         foreach (var id in workspace.Document.Tables.Keys.OrderBy(x => x, StringComparer.Ordinal))
         {
-            Console.WriteLine($"  {id}  table");
+            Console.WriteLine(
+                $"  {id}  table"
+            );
         }
 
         foreach (var id in workspace.Document.Figures.Keys.OrderBy(x => x, StringComparer.Ordinal))
         {
-            Console.WriteLine($"  {id}  figure");
+            Console.WriteLine(
+                $"  {id}  figure"
+            );
         }
     }
 
     private static Command CreateInitCommand(Action fail)
     {
         Command command = new("init", "Create a starter YADG workspace without overwriting existing files.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." }; command.Add(workspace);
-        command.SetAction(result =>
+        Option<DirectoryInfo?> workspace = new(
+            "--workspace"
+        )
         {
-            var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
-            var owned = new[] { "YADG.md", "content.md", "YadgTemplates" }.Select(name => Path.Combine(root, name)).Where(path => File.Exists(path) || Directory.Exists(path)).ToArray();
-            if (owned.Length > 0) { Console.Error.WriteLine($"error YADG-INIT-001: Bootstrap conflicts: {string.Join(", ", owned.Select(path => Path.GetRelativePath(root, path)))}"); fail(); return; }
-            try
+            Description = "Workspace root; defaults to the current directory."
+        };
+
+        command.Add(workspace);
+        command.SetAction(
+            result =>
             {
-                Directory.CreateDirectory(root);
-                Directory.CreateDirectory(Path.Combine(root, "YadgTemplates"));
-                File.WriteAllText(Path.Combine(root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
-                File.WriteAllText(Path.Combine(root, "content.md"), "# Introduction {#introduction}\n\nAdd your document content here.\n");
-                Console.WriteLine($"Initialized workspace at {root}. Add a prepared DOCX template with {{content:introduction}} in YadgTemplates, then run yadg check.");
+                var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
+                var owned = new[] { "YADG.md", "content.md", "YadgTemplates" }.Select(name => Path.Combine(root, name)).Where(
+                    path => File.Exists(path) || Directory.Exists(path)
+                ).ToArray();
+
+                if (owned.Length > 0)
+                {
+                    Console.Error.WriteLine(
+                        $"error YADG-INIT-001: Bootstrap conflicts: {string.Join(
+                            ", ",
+                            owned.Select(path => Path.GetRelativePath(root, path))
+                        )}"
+                    );
+                    fail();
+                    return;
+                }
+                try
+                {
+                    Directory.CreateDirectory(root);
+                    Directory.CreateDirectory(Path.Combine(root, "YadgTemplates"));
+                    File.WriteAllText(Path.Combine(root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+                    File.WriteAllText(
+                        Path.Combine(root, "content.md"),
+                        "# Introduction {#introduction}\n\nAdd your document content here.\n"
+                    );
+                    Console.WriteLine(
+                        $"Initialized workspace at {root}. Add a prepared DOCX template with {{content:introduction}} in YadgTemplates, then run yadg check."
+                    );
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"error YADG-INIT-002: {ex.Message}");
+                    fail();
+                }
             }
-            catch (Exception ex) { Console.Error.WriteLine($"error YADG-INIT-002: {ex.Message}"); fail(); }
-        });
+        );
         return command;
     }
 
@@ -1065,55 +2090,158 @@ public static class Program
     {
         Command command = new("inspect", "Inspect template resources.");
         Command styles = new("styles", "List Word styles, aliases, visibility, and numbering information.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<string?> template = new("--template") { Description = "One top-level DOCX template filename." };
-        styles.Add(workspace); styles.Add(template);
-        styles.SetAction(result =>
+        Option<DirectoryInfo?> workspace = new(
+            "--workspace"
+        )
         {
-            var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
-            var dir = Path.Combine(root, "YadgTemplates"); var requested = result.GetValue(template);
-            if (!Directory.Exists(dir)) { Console.Error.WriteLine("error YADG-INSPECT-001: Missing YadgTemplates directory."); fail(); return; }
-            var files = Directory.EnumerateFiles(dir, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(Path.GetFileName, StringComparer.Ordinal).ToArray();
-            if (requested is not null)
-            {
-                files = files.Where(f => string.Equals(Path.GetFileName(f), requested, StringComparison.OrdinalIgnoreCase)).ToArray();
-            }
-
-            if (files.Length == 0) { Console.Error.WriteLine("error YADG-INSPECT-001: No matching top-level DOCX template was found."); fail(); return; }
-            foreach (var file in files)
-            {
-                try { foreach (var line in WordAuthoring.InspectStyles(file)) { Console.WriteLine($"{Path.GetFileName(file)}: {line}"); } } catch (Exception ex) { Console.Error.WriteLine($"error YADG-INSPECT-002 {Path.GetRelativePath(root, file)}: {ex.Message}"); fail(); }
-            }
-        });
-        Command templateCommand = new("template", "Explain YADG presentation roles, examples, locations, and fallback choices.");
-        Option<DirectoryInfo?> templateWorkspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<string?> templateFile = new("--template") { Description = "One top-level DOCX template filename." };
-        templateCommand.Add(templateWorkspace); templateCommand.Add(templateFile);
-        templateCommand.SetAction(result =>
+            Description = "Workspace root; defaults to the current directory."
+        };
+        Option<string?> template = new(
+            "--template"
+        )
         {
-            var root = Path.GetFullPath(result.GetValue(templateWorkspace)?.FullName ?? Directory.GetCurrentDirectory());
-            var directory = Path.Combine(root, "YadgTemplates"); var requested = result.GetValue(templateFile);
-            if (!Directory.Exists(directory)) { Console.Error.WriteLine("error YADG-INSPECT-001: Missing YadgTemplates directory."); fail(); return; }
-            var files = Directory.EnumerateFiles(directory, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(Path.GetFileName, StringComparer.Ordinal).ToArray();
-            if (requested is not null)
-            {
-                files = files.Where(f => string.Equals(Path.GetFileName(f), requested, StringComparison.OrdinalIgnoreCase)).ToArray();
-            }
+            Description = "One top-level DOCX template filename."
+        };
 
-            if (files.Length == 0) { Console.Error.WriteLine("error YADG-INSPECT-001: No matching top-level DOCX template was found."); fail(); return; }
-            foreach (var file in files)
+        styles.Add(workspace);
+        styles.Add(template);
+        styles.SetAction(
+            result =>
             {
-                try
+                var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
+                var dir = Path.Combine(root, "YadgTemplates");
+                var requested = result.GetValue(template);
+
+                if (!Directory.Exists(dir))
                 {
-                    foreach (var line in WordAuthoring.InspectTemplate(file, root))
+                    Console.Error.WriteLine(
+                        "error YADG-INSPECT-001: Missing YadgTemplates directory."
+                    );
+                    fail();
+                    return;
+                }
+
+                var files = Directory.EnumerateFiles(dir, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(
+                    Path.GetFileName,
+                    StringComparer.Ordinal
+                ).ToArray();
+
+                if (requested is not null)
+                {
+                    files = files.Where(
+                        f => string.Equals(Path.GetFileName(f), requested, StringComparison.OrdinalIgnoreCase)
+                    ).ToArray();
+                }
+
+                if (files.Length == 0)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-INSPECT-001: No matching top-level DOCX template was found."
+                    );
+                    fail();
+                    return;
+                }
+                foreach (var file in files)
+                {
+                    try
                     {
-                        Console.WriteLine(line);
+                        foreach (var line in WordAuthoring.InspectStyles(file))
+                        {
+                            Console.WriteLine(
+                                $"{Path.GetFileName(file)}: {line}"
+                            );
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine(
+                            $"error YADG-INSPECT-002 {Path.GetRelativePath(root, file)}: {ex.Message}"
+                        );
+                        fail();
                     }
                 }
-                catch (Exception ex) { Console.Error.WriteLine($"error YADG-INSPECT-003 {Path.GetRelativePath(root, file)}: {ex.Message}"); fail(); }
             }
-        });
-        command.Add(styles); command.Add(templateCommand); return command;
+        );
+
+        Command templateCommand = new(
+            "template",
+            "Explain YADG presentation roles, examples, locations, and fallback choices."
+        );
+        Option<DirectoryInfo?> templateWorkspace = new(
+            "--workspace"
+        )
+        {
+            Description = "Workspace root; defaults to the current directory."
+        };
+        Option<string?> templateFile = new(
+            "--template"
+        )
+        {
+            Description = "One top-level DOCX template filename."
+        };
+
+        templateCommand.Add(templateWorkspace);
+        templateCommand.Add(templateFile);
+        templateCommand.SetAction(
+            result =>
+            {
+                var root = Path.GetFullPath(
+                    result.GetValue(templateWorkspace)?.FullName ?? Directory.GetCurrentDirectory()
+                );
+                var directory = Path.Combine(root, "YadgTemplates");
+                var requested = result.GetValue(templateFile);
+
+                if (!Directory.Exists(directory))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-INSPECT-001: Missing YadgTemplates directory."
+                    );
+                    fail();
+                    return;
+                }
+
+                var files = Directory.EnumerateFiles(directory, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(
+                    Path.GetFileName,
+                    StringComparer.Ordinal
+                ).ToArray();
+
+                if (requested is not null)
+                {
+                    files = files.Where(
+                        f => string.Equals(Path.GetFileName(f), requested, StringComparison.OrdinalIgnoreCase)
+                    ).ToArray();
+                }
+
+                if (files.Length == 0)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-INSPECT-001: No matching top-level DOCX template was found."
+                    );
+                    fail();
+                    return;
+                }
+                foreach (var file in files)
+                {
+                    try
+                    {
+                        foreach (var line in WordAuthoring.InspectTemplate(file, root))
+                        {
+                            Console.WriteLine(line);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine(
+                            $"error YADG-INSPECT-003 {Path.GetRelativePath(root, file)}: {ex.Message}"
+                        );
+                        fail();
+                    }
+                }
+            }
+        );
+        command.Add(styles);
+        command.Add(templateCommand);
+        return command;
     }
 
     private static RenderResult RunStagedRenderer(
@@ -1124,32 +2252,47 @@ public static class Program
     )
     {
         var stage = Path.Combine(workspaceRoot, ".yadg-yolo-stage-" + Guid.NewGuid().ToString("N"));
+
         try
         {
             Directory.CreateDirectory(Path.Combine(stage, "YadgPreWords"));
-            foreach (var input in Directory.EnumerateFiles(Path.Combine(workspaceRoot, "YadgPreWords"), "*.docx", SearchOption.TopDirectoryOnly))
+
+            foreach (var input in Directory.EnumerateFiles(
+                Path.Combine(workspaceRoot, "YadgPreWords"),
+                "*.docx",
+                SearchOption.TopDirectoryOnly
+            ))
             {
                 File.Copy(input, Path.Combine(stage, "YadgPreWords", Path.GetFileName(input)), true);
             }
 
             RenderResult result;
+
             if (rendererId.Equals("word", StringComparison.OrdinalIgnoreCase))
             {
                 var clock = Stopwatch.StartNew();
+
                 if (verbose)
                 {
                     Console.Error.WriteLine("[renderer] phase started: Microsoft Word staged render");
                 }
 
                 result = new WordRendererEngine().Render(stage);
+
                 if (verbose)
                 {
-                    Console.Error.WriteLine($"[renderer] phase {(result.Success ? "complete" : "failed")}: Microsoft Word staged render; elapsed={clock.Elapsed.TotalMilliseconds:F0}ms");
+                    Console.Error.WriteLine(
+                        $"[renderer] phase {(result.Success ? "complete" : "failed")}: Microsoft Word staged render; elapsed={clock.Elapsed.TotalMilliseconds:F0}ms"
+                    );
                 }
             }
             else
             {
-                result = new LibreOfficeRenderer().Render(stage, rendererPath, verbose ? message => Console.Error.WriteLine(message) : null);
+                result = new LibreOfficeRenderer().Render(
+                    stage,
+                    rendererPath,
+                    verbose ? message => Console.Error.WriteLine(message) : null
+                );
             }
 
             if (!result.Success)
@@ -1157,17 +2300,38 @@ public static class Program
                 return result;
             }
 
-            FinalizedOutputCommit.Commit(workspaceRoot,
-                    Path.Combine(stage, "YadgWords"),
-                    result.ActualRenderer == "libreoffice" ? Path.Combine(stage, "YadgPdfs") : null);
+            FinalizedOutputCommit.Commit(
+                workspaceRoot,
+                Path.Combine(stage, "YadgWords"),
+                result.ActualRenderer == "libreoffice" ? Path.Combine(stage, "YadgPdfs") : null
+            );
             return result;
         }
         catch (Exception ex)
         {
-            return new(false,
-                    new[] { new RendererDiagnostic("YADG-YOLO-STAGE-001", $"Staged renderer output could not be committed safely: {ex.Message}") },
-                    ActualRenderer: rendererId);
+            return new(
+                false,
+                new[] {
+                    new RendererDiagnostic(
+                        "YADG-YOLO-STAGE-001",
+                        $"Staged renderer output could not be committed safely: {ex.Message}"
+                    )
+                },
+                ActualRenderer: rendererId
+            );
         }
-        finally { try { if (Directory.Exists(stage)) { Directory.Delete(stage, true); } } catch { } }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(stage))
+                {
+                    Directory.Delete(stage, true);
+                }
+            }
+            catch
+            {
+            }
+        }
     }
 }

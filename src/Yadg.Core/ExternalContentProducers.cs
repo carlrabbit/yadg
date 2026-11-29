@@ -17,23 +17,53 @@ public static class MermaidProducer
     )
     {
         Dictionary<string, YadgFigure> replacements = new(StringComparer.Ordinal);
+
         foreach (var figure in document.Figures.Values.Where(f => f.GeneratedSource is not null))
         {
             if (!values.Producers.TryGetValue("mermaid", out var config))
             {
-                diagnostics.Add(new("YADG-PRODUCER-007", $"Mermaid figure '{figure.Id}' requires configured producers.mermaid.", true, figure.SourcePath));
+                diagnostics.Add(
+                    new(
+                        "YADG-PRODUCER-007",
+                        $"Mermaid figure '{figure.Id}' requires configured producers.mermaid.",
+                        true,
+                        figure.SourcePath
+                    )
+                );
                 replacements[figure.Id] = figure;
                 continue;
             }
+
             var rendered = RenderOne(figure, config, workspaceRoot, diagnostics, temporaryPaths, TimeoutMilliseconds);
-            if (rendered is null) { replacements[figure.Id] = figure; continue; }
-            replacements[figure.Id] = figure with { AssetPath = rendered.FullPath, Asset = rendered };
+
+            if (rendered is null)
+            {
+                replacements[figure.Id] = figure;
+                continue;
+            }
+
+            replacements[figure.Id] = figure with
+            {
+                AssetPath = rendered.FullPath,
+                Asset = rendered
+            };
         }
 
-        YadgBlock Map(YadgBlock block) => block is YadgFigure figure && replacements.TryGetValue(figure.Id, out var replacement) ? replacement : block;
+        YadgBlock Map(YadgBlock block) =>
+            block is YadgFigure figure && replacements.TryGetValue(figure.Id, out var replacement) ? replacement : block;
+
         var blocks = document.Blocks.Select(Map).ToArray();
-        var sections = document.References.ToDictionary(p => p.Key, p => p.Value with { Body = p.Value.Body.Select(Map).ToArray() }, StringComparer.Ordinal);
-        var figures = document.Figures.ToDictionary(p => p.Key, p => replacements.TryGetValue(p.Key, out var replacement) ? replacement : p.Value, StringComparer.Ordinal);
+        var sections = document.References.ToDictionary(
+            p => p.Key,
+            p => p.Value with { Body = p.Value.Body.Select(Map).ToArray() },
+            StringComparer.Ordinal
+        );
+        var figures = document.Figures.ToDictionary(
+            p => p.Key,
+            p => replacements.TryGetValue(p.Key, out var replacement) ? replacement : p.Value,
+            StringComparer.Ordinal
+        );
+
         if (yolo)
         {
             for (var i = diagnostics.Count - 1; i >= 0; i--)
@@ -51,7 +81,12 @@ public static class MermaidProducer
             }
         }
 
-        return document with { Blocks = blocks, References = sections, Figures = figures };
+        return document with
+        {
+            Blocks = blocks,
+            References = sections,
+            Figures = figures
+        };
     }
 
     public static ImageAsset? RenderSource(
@@ -77,12 +112,22 @@ public static class MermaidProducer
     )
     {
         YadgFigure figure = new(id, string.Empty, "<generated-mermaid.png>", location, null, source);
+
         if (config is null)
         {
-            diagnostics.Add(new("YADG-PRODUCER-007", $"Mermaid source '{id}' requires configured producers.mermaid.", true, location));
+            diagnostics.Add(
+                new(
+                    "YADG-PRODUCER-007",
+                    $"Mermaid source '{id}' requires configured producers.mermaid.",
+                    true,
+                    location
+                )
+            );
             return null;
         }
+
         var rendered = RenderOne(figure, config, workspaceRoot, diagnostics, temporaryPaths, timeoutMilliseconds);
+
         return rendered;
     }
 
@@ -96,16 +141,20 @@ public static class MermaidProducer
     )
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-mermaid-" + Guid.NewGuid().ToString("N"));
+
         // Register ownership before any operation that can fail. Failed renders
         // are also removed here, while the caller's normal cleanup remains safe.
         temporaryPaths.Add(directory);
+
         var input = Path.Combine(directory, "input.mmd");
         var output = Path.Combine(directory, "output.png");
         bool succeeded = false;
+
         try
         {
             Directory.CreateDirectory(directory);
             File.WriteAllText(input, figure.GeneratedSource!, new UTF8Encoding(false));
+
             var executable = ResolveExecutable(config.Executable, workspaceRoot);
             ProcessStartInfo psi = new()
             {
@@ -116,38 +165,85 @@ public static class MermaidProducer
                 RedirectStandardError = true,
                 CreateNoWindow = true
             };
+
             foreach (var argument in config.Arguments)
             {
                 psi.ArgumentList.Add(argument);
             }
 
-            psi.ArgumentList.Add("-i"); psi.ArgumentList.Add(input); psi.ArgumentList.Add("-o"); psi.ArgumentList.Add(output);
+            psi.ArgumentList.Add("-i");
+            psi.ArgumentList.Add(input);
+            psi.ArgumentList.Add("-o");
+            psi.ArgumentList.Add(output);
+
             using var process = Process.Start(psi);
-            if (process is null) { Fail(diagnostics, "YADG-PRODUCER-010", "Unable to start Mermaid producer.", figure); return null; }
+
+            if (process is null)
+            {
+                Fail(diagnostics, "YADG-PRODUCER-010", "Unable to start Mermaid producer.", figure);
+                return null;
+            }
+
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
+
             if (!process.WaitForExit(timeoutMilliseconds))
             {
-                try { process.Kill(true); process.WaitForExit(5_000); } catch { }
-                var timeout = timeoutMilliseconds == TimeoutMilliseconds ? "60 seconds" : $"{timeoutMilliseconds} milliseconds";
+                try
+                {
+                    process.Kill(true);
+                    process.WaitForExit(5_000);
+                }
+                catch
+                {
+                }
+
+                var timeout = timeoutMilliseconds == TimeoutMilliseconds
+                    ? "60 seconds"
+                    : $"{timeoutMilliseconds} milliseconds";
+
                 Fail(diagnostics, "YADG-PRODUCER-011", $"Mermaid producer timed out after {timeout}.", figure);
                 return null;
             }
+
             var detail = Bound(stderr.GetAwaiter().GetResult());
+
             _ = Bound(stdout.GetAwaiter().GetResult());
+
             if (process.ExitCode != 0)
             {
-                Fail(diagnostics,
-                        "YADG-PRODUCER-012",
-                        $"Mermaid producer exited with code {process.ExitCode}." + (detail.Length == 0 ? string.Empty : $" stderr: {detail}"),
-                        figure); return null;
+                Fail(
+                    diagnostics,
+                    "YADG-PRODUCER-012",
+                    $"Mermaid producer exited with code {process.ExitCode}." + (detail.Length == 0
+                        ? string.Empty
+                        : $" stderr: {detail}"),
+                    figure
+                );
+                return null;
             }
+
             var dimensions = ReadPng(output);
-            if (dimensions is null) { Fail(diagnostics, "YADG-PRODUCER-013", "Mermaid producer did not create a valid non-empty PNG.", figure); return null; }
+
+            if (dimensions is null)
+            {
+                Fail(
+                    diagnostics,
+                    "YADG-PRODUCER-013",
+                    "Mermaid producer did not create a valid non-empty PNG.",
+                    figure
+                );
+                return null;
+            }
+
             succeeded = true;
             return new ImageAsset(output, "PNG", dimensions.Value.Width, dimensions.Value.Height);
         }
-        catch (Exception ex) { Fail(diagnostics, "YADG-PRODUCER-010", $"Unable to run Mermaid producer: {ex.Message}", figure); return null; }
+        catch (Exception ex)
+        {
+            Fail(diagnostics, "YADG-PRODUCER-010", $"Unable to run Mermaid producer: {ex.Message}", figure);
+            return null;
+        }
         finally
         {
             if (!succeeded && Directory.Exists(directory))
@@ -166,7 +262,9 @@ public static class MermaidProducer
 
         if (executable.Contains(Path.DirectorySeparatorChar) || executable.Contains(Path.AltDirectorySeparatorChar))
         {
-            return Path.GetFullPath(Path.Combine(workspaceRoot, executable));
+            return Path.GetFullPath(
+                Path.Combine(workspaceRoot, executable)
+            );
         }
 
         return executable;
@@ -180,10 +278,16 @@ public static class MermaidProducer
         }
 
         var bytes = File.ReadAllBytes(path);
-        if (bytes.Length < 33 || bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71 || bytes[4] != 13 ||
-                bytes[5] != 10 ||
-    bytes[6] != 26 ||
-    bytes[7] != 10)
+
+        if (bytes.Length < 33 ||
+            bytes[0] != 137 ||
+            bytes[1] != 80 ||
+            bytes[2] != 78 ||
+            bytes[3] != 71 ||
+            bytes[4] != 13 ||
+            bytes[5] != 10 ||
+            bytes[6] != 26 ||
+            bytes[7] != 10)
         {
             return null;
         }
@@ -195,28 +299,40 @@ public static class MermaidProducer
 
         var width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
         var height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
-        int position = 8; bool hasIdat = false; bool hasIend = false;
+        int position = 8;
+        bool hasIdat = false;
+        bool hasIend = false;
+
         while (position + 12 <= bytes.Length)
         {
             var length = (bytes[position] << 24) | (bytes[position + 1] << 16) | (bytes[position + 2] << 8) | bytes[position + 3];
+
             if (length < 0 || position + 12L + length > bytes.Length)
             {
                 return null;
             }
 
             var type = Encoding.ASCII.GetString(bytes, position + 4, 4);
+
             if (type == "IDAT")
             {
                 hasIdat = true;
             }
 
-            if (type == "IEND") { hasIend = length == 0; break; }
+            if (type == "IEND")
+            {
+                hasIend = length == 0;
+                break;
+            }
+
             position += 12 + length;
         }
+
         return width > 0 && height > 0 && hasIdat && hasIend ? (width, height) : null;
     }
 
     private static string Bound(string text) => text.Length <= 4000 ? text.Trim() : text[..4000].Trim() + "…";
+
     private static void Fail(
         List<Diagnostic> diagnostics,
         string code,

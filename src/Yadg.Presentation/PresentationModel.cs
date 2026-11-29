@@ -1,6 +1,9 @@
 namespace Yadg.Presentation;
 
-public enum PresentationRegionType { Text, Image, Table }
+public enum PresentationRegionType
+{
+    Text, Image, Table
+}
 public sealed record PresentationLayout(string Id, IReadOnlyDictionary<string, PresentationRegionType> Regions);
 public abstract record PresentationInline;
 public sealed record PresentationText(string Value) : PresentationInline;
@@ -66,26 +69,35 @@ public static class PresentationLayouts
     private static PresentationLayout Layout(string id, params (string Id, PresentationRegionType Type)[] regions) =>
         new(id, regions.ToDictionary(pair => pair.Id, pair => pair.Type, StringComparer.Ordinal));
 
-    public static IReadOnlyDictionary<string, PresentationLayout> All { get; } = new[]
+    public static IReadOnlyDictionary<string, PresentationLayout> All
+    {
+        get;
+    } = new[]
     {
         Layout("title", ("content", PresentationRegionType.Text)),
         Layout("section"),
         Layout("content", ("content", PresentationRegionType.Text)),
         Layout("two-columns", ("left", PresentationRegionType.Text), ("right", PresentationRegionType.Text)),
-        Layout("three-columns",
+        Layout(
+            "three-columns",
             ("left", PresentationRegionType.Text),
             ("center", PresentationRegionType.Text),
-            ("right", PresentationRegionType.Text)),
+            ("right", PresentationRegionType.Text)
+        ),
         Layout("two-rows", ("top", PresentationRegionType.Text), ("bottom", PresentationRegionType.Text)),
-        Layout("three-rows",
+        Layout(
+            "three-rows",
             ("top", PresentationRegionType.Text),
             ("middle", PresentationRegionType.Text),
-            ("bottom", PresentationRegionType.Text)),
-        Layout("grid-2x2",
+            ("bottom", PresentationRegionType.Text)
+        ),
+        Layout(
+            "grid-2x2",
             ("top-left", PresentationRegionType.Text),
             ("top-right", PresentationRegionType.Text),
             ("bottom-left", PresentationRegionType.Text),
-            ("bottom-right", PresentationRegionType.Text)),
+            ("bottom-right", PresentationRegionType.Text)
+        ),
         Layout("image", ("image", PresentationRegionType.Image)),
         Layout("text-image", ("text", PresentationRegionType.Text), ("image", PresentationRegionType.Image)),
         Layout("image-text", ("image", PresentationRegionType.Image), ("text", PresentationRegionType.Text)),
@@ -94,5 +106,8 @@ public static class PresentationLayouts
         Layout("table", ("table", PresentationRegionType.Table)),
         Layout("text-table", ("text", PresentationRegionType.Text), ("table", PresentationRegionType.Table)),
         Layout("table-text", ("table", PresentationRegionType.Table), ("text", PresentationRegionType.Text))
-    }.ToDictionary(layout => layout.Id, StringComparer.Ordinal);
+    }.ToDictionary(
+        layout => layout.Id,
+        StringComparer.Ordinal
+    );
 }

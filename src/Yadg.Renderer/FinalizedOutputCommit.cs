@@ -14,24 +14,40 @@ public static class FinalizedOutputCommit
         var pdfs = Path.Combine(root, "YadgPdfs");
         var oldWords = Path.Combine(transaction, "previous-words");
         var oldPdfs = Path.Combine(transaction, "previous-pdfs");
-        bool movedOldWords = false; bool movedOldPdfs = false;
-        bool installedWords = false; bool installedPdfs = false;
+        bool movedOldWords = false;
+        bool movedOldPdfs = false;
+        bool installedWords = false;
+        bool installedPdfs = false;
+
         try
         {
             var nextWords = Path.Combine(transaction, "YadgWords");
             var nextPdfs = Path.Combine(transaction, "YadgPdfs");
+
             Directory.CreateDirectory(nextWords);
             CopyFiles(stagedWords, nextWords);
             Directory.CreateDirectory(nextPdfs);
+
             if (stagedPdfs is not null)
             {
                 CopyFiles(stagedPdfs, nextPdfs);
             }
 
-            if (Directory.Exists(words)) { Directory.Move(words, oldWords); movedOldWords = true; }
-            if (Directory.Exists(pdfs)) { Directory.Move(pdfs, oldPdfs); movedOldPdfs = true; }
-            Directory.Move(nextWords, words); installedWords = true;
-            Directory.Move(nextPdfs, pdfs); installedPdfs = true;
+            if (Directory.Exists(words))
+            {
+                Directory.Move(words, oldWords);
+                movedOldWords = true;
+            }
+            if (Directory.Exists(pdfs))
+            {
+                Directory.Move(pdfs, oldPdfs);
+                movedOldPdfs = true;
+            }
+
+            Directory.Move(nextWords, words);
+            installedWords = true;
+            Directory.Move(nextPdfs, pdfs);
+            installedPdfs = true;
         }
         catch
         {
@@ -57,7 +73,19 @@ public static class FinalizedOutputCommit
 
             throw;
         }
-        finally { try { if (Directory.Exists(transaction)) { Directory.Delete(transaction, true); } } catch { } }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(transaction))
+                {
+                    Directory.Delete(transaction, true);
+                }
+            }
+            catch
+            {
+            }
+        }
     }
 
     private static void CopyFiles(string source, string destination)
@@ -69,7 +97,11 @@ public static class FinalizedOutputCommit
 
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.TopDirectoryOnly))
         {
-            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true);
+            File.Copy(
+                file,
+                Path.Combine(destination, Path.GetFileName(file)),
+                true
+            );
         }
     }
 }

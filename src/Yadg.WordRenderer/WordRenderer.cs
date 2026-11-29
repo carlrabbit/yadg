@@ -12,45 +12,89 @@ public sealed class WordRenderer
     public RenderResult Render(string workspaceRoot)
     {
         List<RendererDiagnostic> diagnostics = new();
+
         if (!OperatingSystem.IsWindows())
         {
-            return Fail(diagnostics,
+            return Fail(
+                diagnostics,
                 "YADG-WORD-000",
-                "Microsoft Word rendering is available only on Windows. Use LibreOffice or run this command on Windows.");
+                "Microsoft Word rendering is available only on Windows. Use LibreOffice or run this command on Windows."
+            );
         }
 
         var root = Path.GetFullPath(workspaceRoot);
         var preWords = Path.Combine(root, "YadgPreWords");
+
         if (!Directory.Exists(root))
         {
-            return Fail(diagnostics, "YADG-WORD-001", $"Workspace directory does not exist: '{root}'.");
+            return Fail(
+                diagnostics,
+                "YADG-WORD-001",
+                $"Workspace directory does not exist: '{root}'."
+            );
         }
 
         if (!Directory.Exists(preWords))
         {
-            return Fail(diagnostics, "YADG-WORD-002", $"Missing authored-input directory '{preWords}'.");
+            return Fail(
+                diagnostics,
+                "YADG-WORD-002",
+                $"Missing authored-input directory '{preWords}'."
+            );
         }
 
-        var inputs = Directory.EnumerateFiles(preWords, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+        var inputs = Directory.EnumerateFiles(preWords, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(
+            p => p,
+            StringComparer.Ordinal
+        ).ToArray();
+
         if (inputs.Length == 0)
         {
-            return Fail(diagnostics, "YADG-WORD-003", $"No top-level DOCX inputs were found in '{preWords}'.");
+            return Fail(
+                diagnostics,
+                "YADG-WORD-003",
+                $"No top-level DOCX inputs were found in '{preWords}'."
+            );
         }
 
         var session = Path.Combine(Path.GetTempPath(), "yadg-word-" + Guid.NewGuid().ToString("N"));
         var stage = Path.Combine(session, "stage");
+
         Directory.CreateDirectory(stage);
-        RenderResult result = new(false, diagnostics, ActualRenderer: "word");
-        Thread thread = new(() => result = RenderOnSta(root, inputs, stage, diagnostics)) { IsBackground = true, Name = "YADG Microsoft Word renderer" };
+
+        var result = new RenderResult(false, diagnostics, ActualRenderer: "word");
+        Thread thread = new(
+            () => result = RenderOnSta(root, inputs, stage, diagnostics)
+        )
+        {
+            IsBackground = true,
+            Name = "YADG Microsoft Word renderer"
+        };
+
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
+
         if (!thread.Join(TimeoutMs))
         {
-            diagnostics.Add(new("YADG-WORD-010",
-                    $"Microsoft Word rendering exceeded the {TimeoutMs / 1000}-second bound; the owned automation thread did not complete."));
+            diagnostics.Add(
+                new(
+                    "YADG-WORD-010",
+                    $"Microsoft Word rendering exceeded the {TimeoutMs / 1000}-second bound; the owned automation thread did not complete."
+                )
+            );
             result = new(false, diagnostics, ActualRenderer: "word");
         }
-        try { if (Directory.Exists(session)) { Directory.Delete(session, true); } } catch { }
+        try
+        {
+            if (Directory.Exists(session))
+            {
+                Directory.Delete(session, true);
+            }
+        }
+        catch
+        {
+        }
+
         return result;
     }
 
@@ -62,56 +106,99 @@ public sealed class WordRenderer
     )
     {
         object? app = null;
+
         try
         {
             var wordType = Type.GetTypeFromProgID("Word.Application", throwOnError: true)
                 ?? throw new InvalidOperationException("Word.Application is not registered.");
             dynamic word = Activator.CreateInstance(wordType)
                 ?? throw new InvalidOperationException("Word.Application could not be activated.");
+
             app = word;
             word.Visible = false;
             word.DisplayAlerts = 0;
             word.ScreenUpdating = false;
+
             var version = (string)word.Version;
-            try { word.AutomationSecurity = 3; } catch { }
+
+            try
+            {
+                word.AutomationSecurity = 3;
+            }
+            catch
+            {
+            }
             foreach (var input in inputs)
             {
                 var stagedInput = Path.Combine(stage, "input-" + Path.GetFileName(input));
                 var stagedOutput = Path.Combine(stage, Path.GetFileName(input));
+
                 File.Copy(input, stagedInput, true);
+
                 object? document = null;
+
                 try
                 {
                     dynamic documents = word.Documents;
-                    dynamic opened = documents.Open(FileName: stagedInput, ReadOnly: false, AddToRecentFiles: false, Visible: false, OpenAndRepair: false);
+                    dynamic opened = documents.Open(
+                        FileName: stagedInput,
+                        ReadOnly: false,
+                        AddToRecentFiles: false,
+                        Visible: false,
+                        OpenAndRepair: false
+                    );
+
                     document = opened;
                     UpdateDocument(document);
                     ((dynamic)document).SaveAs2(FileName: stagedOutput, FileFormat: 16, AddToRecentFiles: false);
                 }
                 catch (Exception ex)
                 {
-                    diagnostics.Add(new("YADG-WORD-011", $"Word finalization failed at open/refresh/save for '{input}': {ex.Message}", input));
+                    diagnostics.Add(
+                        new(
+                            "YADG-WORD-011",
+                            $"Word finalization failed at open/refresh/save for '{input}': {ex.Message}",
+                            input
+                        )
+                    );
                     return new(false, diagnostics, version, ActualRenderer: "word");
                 }
                 finally
                 {
                     if (document is not null)
                     {
-                        try { ((dynamic)document).Close(0); } catch { }
+                        try
+                        {
+                            ((dynamic)document).Close(0);
+                        }
+                        catch
+                        {
+                        }
                     }
 
                     Release(document);
                 }
                 if (!File.Exists(stagedOutput) || new FileInfo(stagedOutput).Length == 0)
                 {
-                    return Fail(diagnostics, "YADG-WORD-012", $"Word did not produce a finalized DOCX for '{input}'.", version);
+                    return Fail(
+                        diagnostics,
+                        "YADG-WORD-012",
+                        $"Word did not produce a finalized DOCX for '{input}'.",
+                        version
+                    );
                 }
             }
+
             var output = Path.Combine(stage, "YadgWords");
+
             Directory.CreateDirectory(output);
+
             foreach (var input in inputs)
             {
-                File.Move(Path.Combine(stage, Path.GetFileName(input)), Path.Combine(output, Path.GetFileName(input)));
+                File.Move(
+                    Path.Combine(stage, Path.GetFileName(input)),
+                    Path.Combine(output, Path.GetFileName(input))
+                );
             }
 
             FinalizedOutputCommit.Commit(root, output, null);
@@ -119,7 +206,12 @@ public sealed class WordRenderer
         }
         catch (COMException ex)
         {
-            diagnostics.Add(new("YADG-WORD-004", $"Microsoft Word COM activation or interrogation failed (0x{ex.HResult:X8}): {ex.Message}"));
+            diagnostics.Add(
+                new(
+                    "YADG-WORD-004",
+                    $"Microsoft Word COM activation or interrogation failed (0x{ex.HResult:X8}): {ex.Message}"
+                )
+            );
             return new(false, diagnostics, ActualRenderer: "word");
         }
         catch (Exception ex)
@@ -131,7 +223,13 @@ public sealed class WordRenderer
         {
             if (app is not null)
             {
-                try { ((dynamic)app).Quit(0); } catch { }
+                try
+                {
+                    ((dynamic)app).Quit(0);
+                }
+                catch
+                {
+                }
             }
 
             Release(app);
@@ -141,7 +239,9 @@ public sealed class WordRenderer
     private static void UpdateDocument(object document)
     {
         dynamic doc = document;
+
         doc.Repaginate();
+
         foreach (dynamic field in doc.Fields)
         {
             field.Update();
@@ -175,6 +275,7 @@ public sealed class WordRenderer
                 }
             }
         }
+
         doc.Repaginate();
     }
 
@@ -182,7 +283,13 @@ public sealed class WordRenderer
     {
         if (value is not null && Marshal.IsComObject(value))
         {
-            try { Marshal.FinalReleaseComObject(value); } catch { }
+            try
+            {
+                Marshal.FinalReleaseComObject(value);
+            }
+            catch
+            {
+            }
         }
     }
 
