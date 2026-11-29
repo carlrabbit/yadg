@@ -102,4 +102,48 @@ Implement direct authoritative updates in `docs/ARCHITECTURE.md`, `docs/SPECS.md
 
 ## Completion note (filled after implementation)
 
-Pending. Record delivered behavior, actual focused checks/results, native artifact review status, known limitations and deferred release qualification.
+**Implementation status:** complete on `planning/M0021-diagramforge` at `fa7c8c1`, except the blocking human artifact-quality review **HR-M0021-01**, which is pending. No approval has been recorded. The milestone is not complete until that review is recorded as approved.
+
+**Delivered behavior**
+
+- DiagramForge is a pinned source submodule at `third-party/DiagramForge` (fork `carlrabbit/DiagramForge`, integration branch `yadg`, revision `74b555cf60e1ea485e050a78f319ad225ea02d81`), referenced by `Yadg.Core` through a `ProjectReference`. It is bundled in the tool with its MIT notice.
+- One in-process adapter renders explicit `diagramforge {#id caption="..."}` fences in both Markdown parsers to validated passive SVG. Native source is preserved. Warnings are contextual, and explicit failures are fatal in strict and YOLO modes.
+- `diagrams.diagramforgeTheme` loads a native theme (relative path, lexical containment, `Theme.FromJson`, and rejection of unknown or wrongly cased theme properties).
+- DOCX embeds identified vector figures; PPTX embeds one identified vector picture per typed image region, with deck-scoped identity and accessible text.
+- Workspace, direct and selected-deck paths share the same render and configuration rules.
+- The external Mermaid integration is retired. `mermaid` fences and the `producers` root produce explicit migration errors in strict and YOLO modes. The producer process lifecycle, its configuration and its scripts were removed.
+- A1 CLI contract (`docs/specs/CLI-CONTRACT.md`): stdout and stderr routing, exit classes 0, 1, 2 and 130, invocation-mode configuration selection, help and version, and bounded cooperative Ctrl+C cancellation at named safe checkpoints.
+
+**Focused checks and results**
+
+- Full test suite: 182 tests pass. These include 48 M0021 focused tests (validator, adapter, theme, parsers, DOCX and PPTX embedding, selected/direct/workspace parity, retirement, and the fixture) and 19 CLI-contract tests (real child-process streams and exit classes, configuration isolation, publish override, and deterministic cancellation seams at `docx-commit`, `publish-unit` and `presentation-commit`).
+- One pre-existing timing-sensitive test, `M0015RendererDiagnosticsTests.LibreOffice_timeout_reports_phase_and_drains_both_child_pipes`, fails intermittently on the untouched baseline too; it is not changed by M0021.
+- Dependency gates: `eng/check-diagramforge.ps1` (developer), `-Strict` (release). Negative checks passed for an untracked submodule file (strict rejection), a mismatched submodule checkout, and a missing checkout (actionable MSBuild error). The submodule was restored to the pin afterwards.
+- Pack (`eng/pack.ps1`) passes its strict dependency gate and inspects the package: `tools/net10.0/any/DiagramForge.dll` present, `THIRD-PARTY-NOTICES/DiagramForge/LICENSE` present, no dependency on a separate DiagramForge package.
+- Isolated installation from the candidate package only: `yadg --version` reports 1.2.0; `--help` and `check --help` exit 0; an invalid command exits 1 with empty stdout; the disposable DOCX and PPTX smoke workspace builds and contains SVG parts.
+- Real Ctrl+C process boundary (`eng/test-m0021-ctrl-c.ps1`, final candidate): delivered to a hidden console, exit 130, notice on stderr, all 25 previous outputs preserved, no staging leftover. Two earlier runs were consistent.
+
+**Native artifact review status (HR-M0021-01, pending)**
+
+Representative artifacts, rendered by the real applications and recorded in `artifacts/review/evidence/M0021/review-manifest.json`:
+
+- Word 16.0 finalization and Word PDF export of a Word-origin DOCX with a numbered figure caption and reference.
+- LibreOffice 26.8.2.2 finalization of a Writer-origin DOCX.
+- PowerPoint 16.0 open and render of a PowerPoint-origin deck (three slides, one picture per `text-image` region).
+- LibreOffice open and render of an Impress-origin deck.
+
+The implementer has not recorded any disposition. Known gaps for the reviewer are listed in `.review/pending/HR-M0021-01.md`. The main ones are:
+
+- The Writer-origin representative has no numbered figure reference. The committed LibreOffice fixture has no caption sequence prototype, and extending it through the UNO API failed. The reference contract is covered on the Word-origin document only.
+- The Word-origin template places the section twice, so its figures appear twice by design of that fixture.
+- Word's own PDF could not be rasterised on the implementation host. The Word-finalized DOCX was checked through a direct LibreOffice render instead.
+- Wireframe header and button labels use the theme `textColor`. A white text colour on the white wireframe background hides them. This is a native constraint, documented for authors.
+
+**Known limitations**
+
+- Full DiagramForge syntax parity with Mermaid is not provided. Unsupported syntax is an error. Layout and text metrics are not promised across operating systems, fonts or Office versions.
+- Visual layout quality, and whether diagrams are legible at template picture-region sizes, depend on the human review above.
+- Cancellation is cooperative only. It is not delivered inside synchronous renderer, COM/UNO or filesystem calls.
+- Unknown theme keys are rejected with a deterministic diagnostic. Other DiagramForge theme semantics are passed through unchanged.
+
+**Deferred to release:** full installed consumer regression, broader Office, version and platform qualification, version bump and publication, and the full release compatibility matrix. No release has been published, and nothing has been merged into `main`.
