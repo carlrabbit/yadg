@@ -4,7 +4,7 @@
 **State:** ready  
 **Type:** feature + migration
 
-**Amendments:** A1 — CLI contract closure; A2 — focused corrections; A3 (2026-11-29) — compositional validation, withdrawal of dedicated human gate and deterministic cancellation diagnostic. A3 is the latest binding amendment.
+**Amendments:** A1 — CLI contract closure; A2 — focused corrections; A3 (2026-11-29) — compositional validation, withdrawal of dedicated human gate and deterministic cancellation diagnostic. A4 (2026-11-29) — final test-only corrections and owner acceptance of residual signal verification risk. A4 is the latest binding amendment.
 
 ## Goal and target capability
 
@@ -191,9 +191,24 @@ Run `./eng/validate.ps1` with the small added regressions; use `./eng/pack.ps1` 
 
 **Retrospective planner feedback:** The earlier validation design multiplied unchanged Office consumer and caption/reference contracts by the new producer, leading to unnecessary attempts to construct a Writer-native caption fixture. Review confirmed the existing embedding/caption mechanisms were reused. A3 corrects the actual planning over-specification. The old signal test's implementation is inconclusive; the newly authorized diagnostic separates OS signal verification from existing deterministic product boundary checks.
 
-## Completion note
+## A4 — Final focused test correction and owner acceptance (2026-11-29)
 
-**Current status after A3 (2026-11-29): not COMPLETE.** Implementation and nonhuman validation are complete except for one interactive check. The final candidate is `Yadg.1.2.0` (SHA256 `6fe552db9a9d8fcfd2abf01f0b0be391f286c3a5cf3baa63fcf88fa39c03d154`), code revision `46f0bb2` plus milestone documentation.
+**Reviewed implementation baseline:** `e4f297d152928c84681df09949e25ff7c20da81a`. The owner has accepted the outstanding interactive Ctrl+C verification for M0021 completion and directed the implementer to correct the two remaining small test findings and close the milestone. This is an explicit acceptance of the residual verification risk, not an observed successful interactive run: A3's actual Windows signal-delivery observation remains unverified on the implementation host (the control run against ping.exe also failed to interrupt). Do not fabricate a receipt or describe a simulated interruption as an actual console signal.
+
+### A4.1 — Two test-only corrections
+
+1. In `tests/Yadg.IntegrationTests/M0021CliContractTests.cs`, correct `Yolo_render_cancellation_exits_130_without_fallback_and_keeps_previous_outputs`: in the result-set-commit case, allow the first isolated renderer commit to succeed and acknowledge cancellation at the **second** `result-set-commit` (the real-workspace replacement). Update the expected checkpoint sequence accordingly. Preserve the existing second-document case, assertions of exit 130, no fallback, previous DOCX/PDF bytes and no owned YOLO staging leftover. The test must actually reach the second commit; no new renderer test infrastructure.
+2. Remove the redundant full-duration 60-second automated timeout test `Debug_cancellation_without_interruption_publishes_readiness_and_times_out_with_exit_two` from the recurring suite. The installed candidate's actual timeout, readiness and exit 2 have already been verified in A3. Retain the existing help and deterministic cancellation-checkpoint tests. A small shortened internal wait test is optional only if the existing seam permits it without changing runtime behavior or adding infrastructure; no production timeout option, no further 60-second regression wait.
+
+### A4.2 — Acceptance and closeout
+
+For AC-16 and AC-17 the owner accepts the existing production handler/checkpoint implementation, passing deterministic safe-boundary tests, installed diagnostic readiness/help/timeout evidence and residual unverified actual OS delivery as sufficient for milestone acceptance. The actual Windows interactive Ctrl+C observation is **not a completion gate for M0021**. Retain the public cancellation behavior and the distributed diagnostic as implemented; no signal harness, P/Invoke changes, new manual check, or additional Office work. A future real-console observation can be recorded if needed, but is not a new task or blocker. A4 supersedes only the conflicting mandatory real-signal verification sentences in A1/A3, the A3 AC-17 verification interpretation and the CLI contract's M0021-specific verification requirement. This does not claim that Windows OS delivery was tested successfully, weaken the runtime contract, or change any other milestone's release/acceptance rules.
+
+Record A4 in the existing local ignored ledger, preserve all 20 effective IDs and historical AC-11 supersession, and reconcile AC-16 and AC-17 as satisfied under the owner-authorized reduced verification requirement once the corrected tests pass. No new obligations or seed replacement. Run the affected tests and canonical `./eng/validate.ps1`; reuse the A3 package/native evidence because these are test-only corrections (repack/smoke only if actual packaged runtime inputs change, which is not expected or authorized). Do not rerun native Office matrices or signal emulation. Update the completion note and milestone index to complete, reporting actual test results and explicitly recording owner acceptance of the unobserved Ctrl+C check. Preserve historical A3 evidence as historical, including its limitations. Report COMPLETE when all effective obligations are reconciled. Commit the corrections and completion documentation to PR 25; do not merge, close the PR, bump version or publish a release.
+
+## Completion note (historical A3 report; superseded by A4)
+
+**Historical status after A3 (2026-11-29): not COMPLETE.** Implementation and nonhuman validation are complete except for one interactive check. The final candidate is `Yadg.1.2.0` (SHA256 `6fe552db9a9d8fcfd2abf01f0b0be391f286c3a5cf3baa63fcf88fa39c03d154`), code revision `46f0bb2` plus milestone documentation.
 
 - Validation: `eng/validate.ps1` clean run 216/216 with exit 0; `eng/pack.ps1` passes. Isolated install from the package reports version 1.2.0; `debug --help` exits 0; the DOCX authored by the candidate carries three SVG parts and the PPTX carries its SVG picture part.
 - AC-11.1 (compositional native check): satisfied by a PowerPoint 16.0 render of a gradient-enabled theme deck built with the installed candidate (gradients, arrowhead markers and text visible), together with the reused A2 Word, PowerPoint and LibreOffice evidence.
@@ -201,7 +216,7 @@ Run `./eng/validate.ps1` with the small added regressions; use `./eng/pack.ps1` 
 - AC-16 depends on that same real-process observation; all in-process safe-boundary checks pass.
 - HR-M0021-01 is withdrawn by A3 and is not a gate. No approval, rejection or waiver was recorded.
 
-Completion requires only the interactive Ctrl+C observation above. No merge, version bump or publication has been performed.
+At A3, the interactive Ctrl+C observation was the remaining verification item. A4 accepts that residual risk for M0021 and requires only the two final test corrections and closeout. No merge, version bump or publication has been performed.
 
 ## Historical A2 completion note (superseded by A3)
 
