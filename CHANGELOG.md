@@ -14,6 +14,13 @@
 
 - the external Mermaid integration: `mermaid` fences and the `producers` configuration root are retired. Both are explicit migration errors in strict and YOLO mode. Replace compatible fence labels with `diagramforge`, remove the `producers` root and run `yadg check`; there is no automatic translation.
 
+#### Changed (CLI contract, breaking for scripts)
+
+- invalid-operation summaries such as `check: invalid` now go to stderr; stdout carries only successful results, listings, help and version;
+- invalid invocations (unknown commands or options, missing required arguments, incompatible option combinations) exit `1`; failed operations exit `2`; an acknowledged Ctrl+C at a safe boundary exits `130`;
+- `publish --publish-path` is workspace-relative when relative, and does not read authoring configuration;
+- see `docs/user/COMMAND-LINE.md`.
+
 ### YADG 1.2.0
 
 YADG 1.2 adds built-in source-grid text diagrams and makes the authoring documentation boundary explicit.
