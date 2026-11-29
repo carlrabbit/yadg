@@ -1,5 +1,7 @@
 # Cross-format authoring consistency (M0019)
 
+> **M0021 supersession:** the external content-producer boundary, `producers` configuration, Mermaid fences and producer-process wording in this specification are retired. Diagram production is governed by [DIAGRAMFORGE.md](DIAGRAMFORGE.md); the remaining cross-format policies here still apply.
+
 ## Authority and ownership
 
 This specification specializes existing YADG authoring policies for Word/DOCX and PowerPoint/PPTX. It is authoritative for the new M0019 behavior, and supersedes older format-specific statements only where explicitly identified. Existing `AUTHORING-RESILIENCE.md`, `CONTENT-PRODUCERS.md`, `WORKSPACE-VALUES.md`, `AUTHORING-EXPERIENCE.md`, `DOCUMENT-COMPOSITION.md`, `PRESENTATION-AUTHORING.md`, `TEMPLATE-PRESENTATION.md`, and `WORD-REFERENCES.md` remain authoritative for unaffected semantics.
@@ -29,22 +31,13 @@ Resolution is performed before authoring output but after identifying which scop
 
 No new numeric/reference/caption semantics for PPTX. `[@id]` remains a DOCX semantic reference, not a PPTX slide jump. All configured/shared values work in direct mode only when explicitly supplied via `--config`.
 
-## Producer and resolved image pipeline
+## Diagram image pipeline (superseded for diagrams by M0021)
 
-The established `producers.mermaid` schema, external process invocation contract, Bun/npm neutrality, pinned test tools and PNG validation remain unchanged. Extract/reuse one producer invocation and resolved-image boundary for both outputs; the contract does not require an internal class name or a persistent cache.
+Diagram production is governed by [DIAGRAMFORGE.md](DIAGRAMFORGE.md). The external producer boundary, `producers.mermaid` schema, external process invocation, PNG producer output and Mermaid fences from M0019 are retired in M0021 and are no longer supported.
 
-A PPTX `image` region accepts exactly **one** local Markdown PNG/JPEG image OR **one** fenced Mermaid block with the existing grammar:
+A PPTX `image` region accepts exactly **one** local Markdown PNG/JPEG image OR **one** identified `diagramforge` fence (or one built-in diagram fence, see `PRESENTATION-TEXT-DIAGRAMS.md`). The DiagramForge ID must be unique within its **presentation deck** across ordered source files. It creates no Word global figure/section ID, slide selector, PPTX caption number or cross-slide reference. The optional caption is accessibility metadata only; no visible slide caption is generated. The generated SVG is embedded as a native vector picture in the region, with contained geometry and accessible text.
 
-    ```mermaid {#architecture caption="Architecture"}
-    flowchart LR
-      A --> B
-    ```
-
-The Mermaid block must have a stable ID unique within its **presentation deck** across ordered source files. It does not create a Word global figure/section ID, slide selector, PPTX caption number or cross-slide reference. The optional caption is semantic producer metadata only: no automatic visible slide caption. The generated PNG is inserted as an ordinary native editable picture into the region, preserving the existing contain/letterbox geometry and alt text; no change to prototype region types.
-
-`check` must execute the producer when needed to validate a real output, without committing a normal artifact. `build` must execute against current content and must not reuse stale producer output. Producer outputs are isolated temporary assets and cleaned on success/failure. A nonzero exit, timeout, absent/invalid PNG, missing configuration or executable is a strict error with actionable source/region and process diagnostics. A producer may execute from a trusted explicit config; no sandbox/network-isolation guarantee or tool installation by YADG is implied.
-
-Under `--yolo`, a missing/unavailable Mermaid producer or failed invocation, and a missing in-bound image asset, yield one **visible editable placeholder shape** occupying the designated PPTX image region, labeled with stable source identity and failure reason as applicable. This is not a fabricated image or an empty slide. Emit one logical degradation per failed image/producer source occurrence. Lexical asset escape, malicious/invalid path syntax, ambiguous source identity and invalid/ambiguous prototype geometry remain fatal. DOCX uses its existing visible figure placeholder behavior; do not alter its numbering/reference semantics. A failed producer may not modify committed output prior to successful staging/commit.
+`check` and `build` render the native source in process, validate the generated SVG and never reuse a persistent diagram cache. A failed native body, unsafe or unsupported generated output, or invalid theme configuration is a fatal diagnostic in both strict and YOLO mode. No placeholder substitutes for a failed DiagramForge diagram. A missing in-bound local image asset keeps the existing YOLO placeholder behavior. DOCX keeps its existing figure placement and reference semantics.
 
 ## Strict/YOLO coverage
 

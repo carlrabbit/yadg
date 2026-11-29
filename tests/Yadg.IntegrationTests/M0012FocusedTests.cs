@@ -136,7 +136,7 @@ public sealed class M0012FocusedTests
     }
 
     [Fact]
-    public void Publish_cli_destination_bypasses_authoring_and_external_producers()
+    public void Publish_cli_destination_bypasses_authoring_and_retired_producers()
     {
         using var fixture = Fixture.Create("{{content:introduction}}");
         var words = Path.Combine(fixture.Root, "YadgWords"); Directory.CreateDirectory(words);
@@ -147,7 +147,7 @@ public sealed class M0012FocusedTests
         File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), $"---\nyadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: {commandExe}\n    arguments:\n      - /c\n      - echo invoked>{escapedMarker}\n---\n");
         var invalidMarkdown = "# Introduction {#introduction}\n\n---\n\n```mermaid {#sentinel}\nflowchart LR\nA-->B\n```";
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), invalidMarkdown);
-        Assert.Contains(MarkdownDocumentParser.Parse(invalidMarkdown, "content.md").Diagnostics, d => d.IsError && d.Code == "YADG-MD-UNSUPPORTED");
+        Assert.Contains(MarkdownDocumentParser.Parse(invalidMarkdown, "content.md").Diagnostics, d => d.IsError && d.Code == MarkdownDocumentParser.MermaidRetiredCode);
         var destination = Path.Combine(fixture.Root, "Published");
         var originalOut = Console.Out; var originalError = Console.Error; using var stdout = new StringWriter(); using var stderr = new StringWriter();
         try { Console.SetOut(stdout); Console.SetError(stderr); Assert.Equal(0, Program.Main(new[] { "publish", "--workspace", fixture.Root, "--publish-path", destination })); }
@@ -384,25 +384,25 @@ public sealed class M0012FocusedTests
     }
 
     [Fact]
-    public void Mermaid_failure_is_visible_under_yolo_but_asset_path_escape_stays_fatal()
+    public void DiagramForge_failure_is_fatal_in_strict_and_yolo_but_asset_path_escape_stays_fatal()
     {
         using var fixture = Fixture.Create("{{content:introduction}}");
         var templates = Path.Combine(fixture.Root, "YadgTemplates"); Directory.CreateDirectory(templates); File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: missing-mermaid-executable\n    arguments: []\n---\n");
-        File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n\n```mermaid {#diagram}\nflowchart LR\nA-->B\n```");
+        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n\n```diagramforge {#diagram}\nthis is not native DiagramForge source\n```");
         var originalOut = Console.Out; var originalError = Console.Error; using var stdout = new StringWriter(); using var stderr = new StringWriter();
         try
         {
             Console.SetOut(stdout); Console.SetError(stderr);
             Assert.NotEqual(0, Program.Main(new[] { "check", "--workspace", fixture.Root }));
-            var yoloCheck = Program.Main(new[] { "check", "--yolo", "--workspace", fixture.Root });
-            Assert.True(yoloCheck == 0, $"YOLO check failed ({yoloCheck}):\n{stdout}\n{stderr}");
-            Assert.Equal(0, Program.Main(new[] { "build", "--yolo", "--workspace", fixture.Root }));
+            // Explicit DiagramForge failures are never degraded to placeholders, even under YOLO.
+            Assert.NotEqual(0, Program.Main(new[] { "check", "--yolo", "--workspace", fixture.Root }));
+            Assert.NotEqual(0, Program.Main(new[] { "build", "--yolo", "--workspace", fixture.Root }));
         }
         finally { Console.SetOut(originalOut); Console.SetError(originalError); }
-        Assert.Contains("YADG-YOLO-PRODUCER-001", stderr.ToString(), StringComparison.Ordinal);
-        using (var authored = WordprocessingDocument.Open(Path.Combine(fixture.Root, "YadgPreWords", "report.docx"), false))
-            Assert.Contains(authored.MainDocumentPart!.Document.Body!.Descendants<Text>(), text => text.Text?.Contains("Mermaid", StringComparison.OrdinalIgnoreCase) == true && text.Text.Contains("unavailable", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("YADG-DIAGRAMFORGE-003", stderr.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("YADG-YOLO-", stderr.ToString(), StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(fixture.Root, "YadgPreWords", "report.docx")), "failed DiagramForge build produced an output");
 
         var model = Parse("![Escape](../outside.png){#escape}");
         var diagnostics = new List<Diagnostic>();

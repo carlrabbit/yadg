@@ -374,4 +374,4 @@ Those require later project authority.
 
 ## M0012 resilience specialization
 
-The rules above describe strict mode. Under explicit `--yolo`, missing in-workspace figure files may become visible ID/caption/path placeholders, and failed Mermaid execution may become a visible semantic figure placeholder. Lexical path escapes, unsupported asset kinds, malformed Markdown identity, and other semantic errors remain fatal. A link attribute alone is not an error. See `AUTHORING-RESILIENCE.md`.
+The rules above describe strict mode. Under explicit `--yolo`, missing in-workspace figure files may become visible ID/caption/path placeholders, and failed DiagramForge rendering is never replaced by a placeholder and remains fatal. Lexical path escapes, unsupported asset kinds, malformed Markdown identity, and other semantic errors remain fatal. A link attribute alone is not an error. See `AUTHORING-RESILIENCE.md`.

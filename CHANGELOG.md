@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### M0021 embedded DiagramForge (breaking)
+
+#### Added
+
+- built-in `diagramforge {#id caption="..."}` fences render native DiagramForge semantic, conceptual and wireframe source in process to validated vector SVG, embedded in DOCX figures and PPTX image regions;
+- optional `diagrams.diagramforgeTheme` relative path to a native DiagramForge JSON theme;
+- DiagramForge is a pinned source submodule (`third-party/DiagramForge`, fork-backed) bundled with the tool; its MIT notice ships in the package.
+
+#### Removed (breaking)
+
+- the external Mermaid integration: `mermaid` fences and the `producers` configuration root are retired. Both are explicit migration errors in strict and YOLO mode. Replace compatible fence labels with `diagramforge`, remove the `producers` root and run `yadg check`; there is no automatic translation.
+
 ### YADG 1.2.0
 
 YADG 1.2 adds built-in source-grid text diagrams and makes the authoring documentation boundary explicit.

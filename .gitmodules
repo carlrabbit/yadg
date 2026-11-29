@@ -1,0 +1,3 @@
+[submodule "third-party/DiagramForge"]
+	path = third-party/DiagramForge
+	url = https://github.com/carlrabbit/DiagramForge.git

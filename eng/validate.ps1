@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+& "$PSScriptRoot/check-diagramforge.ps1"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 dotnet restore "$PSScriptRoot/../Yadg.slnx"
 $vsMsbuild = @(
     'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\amd64\MSBuild.exe',

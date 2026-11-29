@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/carlrabbit/DiagramForge",
+  "upstream": "https://github.com/jongalloway/DiagramForge",
+  "integrationBranch": "yadg",
+  "revision": "74b555cf60e1ea485e050a78f319ad225ea02d81",
+  "submodulePath": "third-party/DiagramForge",
+  "license": "MIT"
+}

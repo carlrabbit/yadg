@@ -21,17 +21,18 @@ When a focused specification explicitly states that it supersedes an earlier rul
 - `docs/specs/TEXT-DIAGRAMS.md` — built-in character-grid diagrams, vector rendering, containment/occlusion, and opt-in fenced-block auto-detection.
 - `docs/specs/PRESENTATION-AUTHORING.md` — M0018 editable PowerPoint authoring, named deck configuration, prototype slides, typed regions, direct CLI, and rendering exclusions.
 - `docs/specs/PRESENTATION-TEXT-DIAGRAMS.md` — M0020 shared SVG vector placement in existing PPTX image regions.
-- `docs/specs/CROSS-FORMAT-AUTHORING.md` — M0019 shared Markdown policies, source/template values, Mermaid image production, YOLO, direct DOCX/PPTX authoring, explicit direct config and selected-deck workflows; specializes earlier format-specific rules only for named overlaps.
+- `docs/specs/CROSS-FORMAT-AUTHORING.md` — M0019 shared Markdown policies, source/template values, YOLO, direct DOCX/PPTX authoring, explicit direct config and selected-deck workflows; specializes earlier format-specific rules only for named overlaps. Diagram production is superseded by `DIAGRAMFORGE.md` for M0021.
+- `docs/specs/DIAGRAMFORGE.md` — M0021 embedded DiagramForge source dependency, `diagramforge` fences, native theme configuration, in-process SVG validation, DOCX/PPTX placement, and retirement of external Mermaid.
 
 ## Template presentation and Word structures
 
 - `docs/specs/TEMPLATE-STYLES.md` — style discovery/resolution, style role types, Word UI name/alias handling, inline-code character styles, numbering resolution, and list-item prototypes.
 - `docs/specs/WORD-REFERENCES.md` — template control region/front matter, caption prototypes, bookmarks/fields, and semantic numeric references. Its older raw-style-ID requirement is superseded by `TEMPLATE-STYLES.md`.
 
-## Workspace/configuration and producers
+## Workspace/configuration and diagrams
 
 - `docs/specs/WORKSPACE-VALUES.md` — `YADG.md`, workspace values, and schema-v1 root configuration.
-- `docs/specs/CONTENT-PRODUCERS.md` — constrained external content producers and Mermaid.
+- `docs/specs/CONTENT-PRODUCERS.md` — retired by M0021; external content producers and Mermaid are no longer supported.
 
 ## Rendering and delivery
 
@@ -55,7 +56,7 @@ Text diagrams are source-authored geometry. Their generated SVG is a derived aut
 
 YADG 1.1 improves authoring/discovery ergonomics without changing that ownership model.
 
-For M0012, `YadgTemplates` is user/template input. `YadgPreWords`, `YadgWords`, and `YadgPdfs` are YADG-owned generated result sets and must not hold unrelated persistent files. Recursive Markdown discovery excludes those directories and dot directories. Publication is downstream-only and does not load authoring inputs or execute producers; successful rendering replaces its complete finalized result set.
+For M0012, `YadgTemplates` is user/template input. `YadgPreWords`, `YadgWords`, and `YadgPdfs` are YADG-owned generated result sets and must not hold unrelated persistent files. Recursive Markdown discovery excludes those directories and dot directories. Publication is downstream-only and does not load authoring inputs or render diagrams; successful rendering replaces its complete finalized result set.
 
 ## Presentation and authoring resilience authority
 

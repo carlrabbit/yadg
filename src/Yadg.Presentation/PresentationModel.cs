@@ -14,7 +14,9 @@ public abstract record PresentationBlock;
 public sealed record PresentationParagraph(IReadOnlyList<PresentationInline> Inlines, int? HeadingLevel = null) : PresentationBlock;
 public sealed record PresentationList(bool Ordered, IReadOnlyList<PresentationListItem> Items) : PresentationBlock;
 public sealed record PresentationListItem(IReadOnlyList<PresentationBlock> Blocks);
-public sealed record PresentationImage(string Alt, string Path, string SourcePath, string? GeneratedSource = null, string? Id = null, string? Caption = null, string? FailureReason = null) : PresentationBlock;
+public sealed record PresentationImage(string Alt, string Path, string SourcePath, string? FailureReason = null) : PresentationBlock;
+/// <summary>Identified native DiagramForge source awaiting in-process rendering into a validated SVG picture.</summary>
+public sealed record PresentationDiagramForgeSource(string Source, string Id, string? Caption, string SourcePath) : PresentationBlock;
 public sealed record PresentationSvgDiagram(string Svg, string Alt, string SourcePath, string? Id = null, string? Caption = null) : PresentationBlock;
 public sealed record PresentationTable(IReadOnlyList<IReadOnlyList<PresentationInline>> Header, IReadOnlyList<IReadOnlyList<IReadOnlyList<PresentationInline>>> Rows) : PresentationBlock;
 public sealed record PresentationRegion(string Id, PresentationRegionType Type, IReadOnlyList<PresentationBlock> Blocks);

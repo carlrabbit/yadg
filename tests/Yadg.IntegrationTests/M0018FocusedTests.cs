@@ -713,17 +713,14 @@ public sealed class M0018FocusedTests
     }
 
     [Fact]
-    public void Mermaid_image_region_uses_direct_configured_producer_and_builds_a_native_picture()
+    public void DiagramForge_image_region_builds_a_native_svg_picture_through_presentation_cli()
     {
         using var fixture = PresentationFixture.CreateRich();
         var source = Path.Combine(fixture.Root, "slides.md");
-        File.WriteAllText(source, "# Diagram {#text-image}\n\n## Notes {#text}\n\nDiagram follows.\n\n## Picture {#image}\n\n```mermaid {#architecture caption=\"Architecture\"}\nflowchart LR\n  A --> B\n```");
-        var script = Path.Combine(fixture.Root, "emit-png.ps1");
-        File.WriteAllText(script, "param([string]$i,[string]$o)\n[IO.File]::WriteAllBytes($o, [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='))\n");
+        File.WriteAllText(source, "# Diagram {#text-image}\n\n## Notes {#text}\n\nDiagram follows.\n\n## Picture {#image}\n\n```diagramforge {#architecture caption=\"Architecture\"}\nflowchart LR\n  A --> B\n```");
         var config = Path.Combine(fixture.Root, "authoring.yaml");
-        var powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe").Replace('\\', '/');
-        File.WriteAllText(config, $"yadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: \"{powershell}\"\n    arguments:\n      - \"-NoProfile\"\n      - \"-File\"\n      - \"emit-png.ps1\"\n");
-        var output = Path.Combine(fixture.Root, "out", "mermaid.pptx");
+        File.WriteAllText(config, "yadg:\n  version: 1\n");
+        var output = Path.Combine(fixture.Root, "out", "diagramforge.pptx");
 
         var check = RunCli(fixture.Root, "presentation", "check", "--template", fixture.Template, "--source", source, "--config", config);
         Assert.True(check.ExitCode == 0, check.StandardOutput + Environment.NewLine + check.StandardError);
@@ -732,7 +729,9 @@ public sealed class M0018FocusedTests
         Assert.True(build.ExitCode == 0, build.StandardOutput + Environment.NewLine + build.StandardError);
         using var deck = OpenXmlPresentationDocument.Open(output, false);
         var slide = deck.PresentationPart!.SlideParts.Single();
-        Assert.Single(slide.Slide.Descendants<P.Picture>());
+        var picture = Assert.Single(slide.Slide.Descendants<P.Picture>());
+        Assert.Equal("Architecture", picture.NonVisualPictureProperties!.NonVisualDrawingProperties!.Description?.Value);
+        Assert.Single(slide.ImageParts, part => part.ContentType == "image/svg+xml");
         Assert.DoesNotContain(slide.Slide.Descendants<P.Shape>(), shape => shape.TextBody?.InnerText.Contains("Architecture", StringComparison.Ordinal) == true);
     }
 

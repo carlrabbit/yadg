@@ -52,19 +52,15 @@ public static class Program
         {
             var path = parseResult.GetValue(workspace);
             var useYolo = parseResult.GetValue(yolo); var loaded = WorkspaceLoader.Load(path?.FullName, useYolo);
-            try
-            {
-                var validation = ValidateTemplates(loaded, useYolo);
-                var diagnostics = validation.Diagnostics.Concat(ValidatePresentations(loaded, useYolo)).ToArray();
-                if (parseResult.GetValue(list)) PrintInventory(loaded);
-                PrintDiagnostics(diagnostics, loaded.Root);
-                var refs = loaded.Document.References.Count + loaded.Document.Tables.Count + loaded.Document.Figures.Count;
-                if (diagnostics.Any(d => d.IsError)) { Console.WriteLine($"check: invalid ({loaded.Sources.Count} source(s), {loaded.Templates.Count} template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s))"); fail(); return; }
-                if (useYolo && validation.UsableTemplates == 0 && loaded.Presentations.Count == 0) { Console.Error.WriteLine("error YADG-YOLO-OUTPUT-001: No usable template remains for a useful build."); fail(); return; }
-                var degradeCount = diagnostics.Count(d => d.IsDegradation);
-                Console.WriteLine($"check: valid ({loaded.Sources.Count} DOCX source(s), {loaded.Templates.Count} DOCX template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s)){(useYolo ? $"; degradations={degradeCount}" : "")}");
-            }
-            finally { loaded.CleanupTemporaryProducerFiles(); }
+            var validation = ValidateTemplates(loaded, useYolo);
+            var diagnostics = validation.Diagnostics.Concat(ValidatePresentations(loaded, useYolo)).ToArray();
+            if (parseResult.GetValue(list)) PrintInventory(loaded);
+            PrintDiagnostics(diagnostics, loaded.Root);
+            var refs = loaded.Document.References.Count + loaded.Document.Tables.Count + loaded.Document.Figures.Count;
+            if (diagnostics.Any(d => d.IsError)) { Console.WriteLine($"check: invalid ({loaded.Sources.Count} source(s), {loaded.Templates.Count} template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s))"); fail(); return; }
+            if (useYolo && validation.UsableTemplates == 0 && loaded.Presentations.Count == 0) { Console.Error.WriteLine("error YADG-YOLO-OUTPUT-001: No usable template remains for a useful build."); fail(); return; }
+            var degradeCount = diagnostics.Count(d => d.IsDegradation);
+            Console.WriteLine($"check: valid ({loaded.Sources.Count} DOCX source(s), {loaded.Templates.Count} DOCX template(s), {loaded.Presentations.Count} presentation(s), {refs} reference(s)){(useYolo ? $"; degradations={degradeCount}" : "")}");
         });
         return command;
     }
@@ -130,7 +126,6 @@ public static class Program
             catch (Exception ex) { Console.Error.WriteLine(new Diagnostic("YADG-BUILD-001", $"Unable to author workspace output: {ex.Message}", true, loaded.Root)); fail(); }
             finally
             {
-                loaded.CleanupTemporaryProducerFiles();
                 if (stageRoot is not null && Directory.Exists(stageRoot)) try { Directory.Delete(stageRoot, true); } catch { }
             }
         });
@@ -249,7 +244,7 @@ public static class Program
             if (result.GetValue(checkWorkspace) is not null) { Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id."); fail(); return; }
             if (output.Length > 0) { Console.Error.WriteLine("error YADG-PPT-CLI-001: presentation check does not accept --output."); fail(); return; }
             var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
-            using var analysis = AnalyzeDirectPresentation(templates, sources, values, result.GetValue(checkYolo));
+            var analysis = AnalyzeDirectPresentation(templates, sources, values, result.GetValue(checkYolo));
             PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
             if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError)) { Console.WriteLine("presentation check: invalid"); fail(); return; }
             Console.WriteLine($"presentation check: valid ({analysis.Document.Slides.Count} slide(s)){(result.GetValue(checkYolo) ? $"; degradations={analysis.Diagnostics.Count(diagnostic => diagnostic.IsDegradation)}" : "")}");
@@ -280,7 +275,7 @@ public static class Program
             if (result.GetValue(buildWorkspace) is not null) { Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id."); fail(); return; }
             var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
             var useYolo = result.GetValue(buildYolo);
-            using var analysis = AnalyzeDirectPresentation(templates, sources, values, useYolo);
+            var analysis = AnalyzeDirectPresentation(templates, sources, values, useYolo);
             if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError))
             {
                 PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
@@ -326,7 +321,7 @@ public static class Program
             var sources = result.GetValue(checkSource) ?? Array.Empty<string>();
             if ((result.GetValue(checkOutput) ?? Array.Empty<string>()).Length > 0) { Console.Error.WriteLine("error YADG-DOC-CLI-001: document check does not accept --output."); fail(); return; }
             var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
-            using var analysis = AnalyzeDirectDocument(templates, sources, result.GetValue(checkYolo), values);
+            var analysis = AnalyzeDirectDocument(templates, sources, result.GetValue(checkYolo), values);
             PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
             if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError)) { Console.WriteLine("document check: invalid"); fail(); return; }
             Console.WriteLine($"document check: valid ({analysis.Document.Blocks.Count} top-level block(s))");
@@ -346,7 +341,7 @@ public static class Program
             var outputs = result.GetValue(buildOutput) ?? Array.Empty<string>();
             var useYolo = result.GetValue(buildYolo);
             var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
-            using var analysis = AnalyzeDirectDocument(templates, sources, useYolo, values);
+            var analysis = AnalyzeDirectDocument(templates, sources, useYolo, values);
             PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
             if (!analysis.IsValid || configDiagnostics.Any(diagnostic => diagnostic.IsError)) { Console.WriteLine("document build: invalid"); fail(); return; }
             if (outputs.Length != 1) { Console.Error.WriteLine("error YADG-DOC-CLI-002: document build requires exactly one --output."); fail(); return; }
@@ -370,11 +365,7 @@ public static class Program
         command.Add(check); command.Add(build); return command;
     }
 
-    private sealed record DirectDocumentAnalysis(YadgDocument Document, IReadOnlyList<Diagnostic> Diagnostics, bool IsValid) : IDisposable
-    {
-        public IReadOnlyList<string> TemporaryProducerDirectories { get; init; } = Array.Empty<string>();
-        public void Dispose() { foreach (var path in TemporaryProducerDirectories) try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch { } }
-    }
+    private sealed record DirectDocumentAnalysis(YadgDocument Document, IReadOnlyList<Diagnostic> Diagnostics, bool IsValid);
 
     private static DirectDocumentAnalysis AnalyzeDirectDocument(string[] templates, string[] sources, bool yolo, WorkspaceValues values)
     {
@@ -411,15 +402,10 @@ public static class Program
         }
         var document = MarkdownDocumentParser.Merge(parsedSources, diagnostics);
         document = AssetValidation.AttachAndValidate(document, Directory.GetCurrentDirectory(), diagnostics, yolo);
-        var temporaryProducts = new List<string>();
-        try
-        {
-            document = MermaidProducer.RenderFigures(document, Directory.GetCurrentDirectory(), values, diagnostics, temporaryProducts, yolo);
-            var templateAnalysis = WordAuthoring.Analyze(template, document, values.Values, yolo);
-            diagnostics.AddRange(templateAnalysis.Diagnostics);
-            return new(document, diagnostics, diagnostics.All(diagnostic => !diagnostic.IsError) && templateAnalysis.IsValid) { TemporaryProducerDirectories = temporaryProducts };
-        }
-        catch { foreach (var path in temporaryProducts) try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch { } throw; }
+        document = DiagramForgeAdapter.RenderFigures(document, values.DiagramForgeThemeJson, diagnostics);
+        var templateAnalysis = WordAuthoring.Analyze(template, document, values.Values, yolo);
+        diagnostics.AddRange(templateAnalysis.Diagnostics);
+        return new(document, diagnostics, diagnostics.All(diagnostic => !diagnostic.IsError) && templateAnalysis.IsValid);
     }
 
     private static DirectDocumentAnalysis EmptyTemplateAnalysis(IReadOnlyList<Diagnostic> diagnostics) => new(new YadgDocument(Array.Empty<YadgBlock>(), new Dictionary<string, YadgSection>(), new Dictionary<string, YadgTable>(), new Dictionary<string, YadgFigure>()), diagnostics, false);
@@ -454,7 +440,7 @@ public static class Program
             diagnostics.Add(new("YADG-PPT-CLI-004", error!));
             return new(new(Array.Empty<PresentationSlide>(), diagnostics), diagnostics);
         }
-        return PresentationAuthoring.Analyze(templatePath, content, Directory.GetCurrentDirectory(), values.CodeInlinePolicy, values.ThematicBreakPolicy, values.Values, yolo, values.Producers, values.DiagramsAutoDetect);
+        return PresentationAuthoring.Analyze(templatePath, content, Directory.GetCurrentDirectory(), values.CodeInlinePolicy, values.ThematicBreakPolicy, values.Values, yolo, values.DiagramForgeThemeJson, values.DiagramsAutoDetect);
     }
 
     private static WorkspaceValues LoadDirectConfig(string? path, out IReadOnlyList<Diagnostic> diagnostics)
@@ -475,7 +461,7 @@ public static class Program
         try
         {
             var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
-            using var analysis = PresentationAuthoring.Analyze(deck.TemplatePath, sources, workspace.Root, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.Producers, workspace.Values.DiagramsAutoDetect);
+            var analysis = PresentationAuthoring.Analyze(deck.TemplatePath, sources, workspace.Root, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.DiagramForgeThemeJson, workspace.Values.DiagramsAutoDetect);
             diagnostics.AddRange(analysis.Diagnostics);
             return new(analysis.Document, diagnostics);
         }
@@ -495,7 +481,7 @@ public static class Program
         try
         {
             var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
-            using var analysis = PresentationAuthoring.Analyze(deck.TemplatePath, sources, workspace.Root, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.Producers, workspace.Values.DiagramsAutoDetect);
+            var analysis = PresentationAuthoring.Analyze(deck.TemplatePath, sources, workspace.Root, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.DiagramForgeThemeJson, workspace.Values.DiagramsAutoDetect);
             diagnostics.AddRange(analysis.Diagnostics);
             PrintDiagnostics(diagnostics, workspace.Root);
             if (!analysis.IsValid || diagnostics.Any(diagnostic => diagnostic.IsError)) { fail(); return; }
@@ -562,7 +548,7 @@ public static class Program
             try
             {
                 var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
-                using var analysis = PresentationAuthoring.Analyze(deck.TemplatePath, sources, workspace.Root, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.Producers, workspace.Values.DiagramsAutoDetect);
+                var analysis = PresentationAuthoring.Analyze(deck.TemplatePath, sources, workspace.Root, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.DiagramForgeThemeJson, workspace.Values.DiagramsAutoDetect);
                 diagnostics.AddRange(analysis.Diagnostics.Select(diagnostic => diagnostic with { Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}" }));
             }
             catch (Exception ex) { diagnostics.Add(new("YADG-PPT-WORKSPACE-001", $"Presentation '{deck.Declaration.Id}' cannot be checked: {ex.Message}", true, deck.TemplatePath)); }
@@ -592,7 +578,7 @@ public static class Program
             foreach (var (deck, sources) in loaded)
             {
                 var target = Path.Combine(staged, deck.Declaration.Output);
-                allDiagnostics.AddRange(PresentationAuthoring.Build(deck.TemplatePath, sources, workspace.Root, target, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.Producers, workspace.Values.DiagramsAutoDetect)
+                allDiagnostics.AddRange(PresentationAuthoring.Build(deck.TemplatePath, sources, workspace.Root, target, workspace.Values.CodeInlinePolicy, workspace.Values.ThematicBreakPolicy, workspace.Values.Values, yolo, workspace.Values.DiagramForgeThemeJson, workspace.Values.DiagramsAutoDetect)
                     .Select(diagnostic => diagnostic with { Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}" }));
                 if (allDiagnostics.Any(diagnostic => diagnostic.IsError)) { diagnostics = allDiagnostics; return false; }
             }

@@ -13,7 +13,7 @@ public static class PresentationMarkdownParser
 {
     private static readonly Regex HeadingLine = new(@"^(?<marks>#{1,6})\s+(?<text>.*?)(?:\s+\{#(?<id>[^}]+)\})?\s*#*\s*$", RegexOptions.Compiled);
     private static readonly Regex ValidSelector = new("^[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.Compiled);
-    private static readonly Regex MermaidInfo = new("^mermaid\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
+    private static readonly Regex DiagramForgeInfo = new("^diagramforge\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
     private static readonly Regex DiagramInfo = new("^diagram\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
     private static readonly Regex AutoDiagramInfo = new("^text\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
 
@@ -147,12 +147,11 @@ public static class PresentationMarkdownParser
                 else if (regions.TryGetValue(currentRegion, out var regionBlocks)) regionBlocks.Add(content);
             }
         }
-        var generatedIds = slides.SelectMany(slide => slide.Regions).SelectMany(region => region.Blocks).Select(block => block switch { PresentationImage { Id: not null } image => (image.Id, image.SourcePath, Code: "YADG-PPT-MERMAID-001"), PresentationSvgDiagram { Id: not null } diagram => (diagram.Id, diagram.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), _ => ((string Id, string SourcePath, string Code)?)null }).Where(item => item is not null).Select(item => item!.Value).GroupBy(item => item.Id, StringComparer.Ordinal);
+        var generatedIds = slides.SelectMany(slide => slide.Regions).SelectMany(region => region.Blocks).Select(block => block switch { PresentationDiagramForgeSource identified => (identified.Id, identified.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), PresentationSvgDiagram { Id: not null } diagram => (diagram.Id, diagram.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), _ => ((string Id, string SourcePath, string Code)?)null }).Where(item => item is not null).Select(item => item!.Value).GroupBy(item => item.Id, StringComparer.Ordinal);
         foreach (var duplicate in generatedIds.Where(group => group.Count() > 1))
         {
             var items = duplicate.ToArray();
-            var code = items.Any(item => item.Code == "YADG-PPT-MERMAID-001") ? "YADG-PPT-MERMAID-001" : "YADG-PPT-DIAGRAM-003";
-            diagnostics.Add(new(code, $"Generated image ID '{duplicate.Key}' must be unique within the presentation deck.", true, items[1].SourcePath));
+            diagnostics.Add(new("YADG-PPT-DIAGRAM-003",$"Generated image ID '{duplicate.Key}' must be unique within the presentation deck.", true, items[1].SourcePath));
         }
         if (slides.Count == 0 && diagnostics.All(d => !d.IsError)) diagnostics.Add(new("YADG-PPT-MD-011", "Presentation has no level-1 slide headings."));
         return new(slides, diagnostics);
@@ -168,15 +167,20 @@ public static class PresentationMarkdownParser
                 var opening = Regex.Match(sourceLines[block.Line], @"^\s*(?:`{3,}|~{3,})(?<info>.*)$");
                 if (opening.Success) info = opening.Groups["info"].Value.Trim();
             }
-            if (info.StartsWith("mermaid", StringComparison.OrdinalIgnoreCase))
-            {
-                var match = MermaidInfo.Match(info);
-                if (!match.Success) { diagnostics.Add(new("YADG-PPT-MERMAID-002", "Mermaid fence requires exactly a stable ID and optional caption attribute.", true, Location(sourcePath, block.Line))); return null; }
-                var code = fenced.Lines.ToString().Trim();
-                if (code.Length == 0) { diagnostics.Add(new("YADG-PPT-MERMAID-003", "Mermaid source must not be empty.", true, Location(sourcePath, block.Line))); return null; }
-                return new PresentationImage(match.Groups["caption"].Value, string.Empty, sourcePath, code, match.Groups["id"].Value, match.Groups["caption"].Success ? match.Groups["caption"].Value : null);
-            }
             var language = info.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+            if (string.Equals(language, "mermaid", StringComparison.OrdinalIgnoreCase))
+            {
+                diagnostics.Add(new(MarkdownDocumentParser.MermaidRetiredCode, MarkdownDocumentParser.MermaidRetiredMessage, true, Location(sourcePath, block.Line)));
+                return null;
+            }
+            if (language == "diagramforge")
+            {
+                var match = DiagramForgeInfo.Match(info);
+                if (!match.Success) { diagnostics.Add(new(MarkdownDocumentParser.DiagramForgeFenceCode, "DiagramForge fence requires exactly a stable ID and optional caption=\"...\" attribute.", true, Location(sourcePath, block.Line))); return null; }
+                var forgeSource = fenced.Lines.ToString();
+                if (string.IsNullOrWhiteSpace(forgeSource)) { diagnostics.Add(new(MarkdownDocumentParser.DiagramForgeEmptyCode, "DiagramForge source must not be empty.", true, Location(sourcePath, block.Line))); return null; }
+                return new PresentationDiagramForgeSource(forgeSource, match.Groups["id"].Value, match.Groups["caption"].Success ? match.Groups["caption"].Value : null, sourcePath);
+            }
             if (language == "diagram")
             {
                 var match = DiagramInfo.Match(info);
@@ -290,7 +294,7 @@ public static class PresentationMarkdownParser
         var valid = type switch
         {
             PresentationRegionType.Text => blocks.All(block => block is PresentationParagraph or PresentationList),
-            PresentationRegionType.Image => blocks.Count == 1 && (blocks[0] is PresentationSvgDiagram || blocks[0] is PresentationImage image && (image.GeneratedSource is not null && image.Id is not null || IsLocalImage(image.Path))),
+            PresentationRegionType.Image => blocks.Count == 1 && (blocks[0] is PresentationSvgDiagram or PresentationDiagramForgeSource || blocks[0] is PresentationImage image && IsLocalImage(image.Path)),
             PresentationRegionType.Table => blocks.Count == 1 && blocks[0] is PresentationTable,
             _ => false
         };
@@ -299,7 +303,7 @@ public static class PresentationMarkdownParser
             var description = type switch
             {
                 PresentationRegionType.Text => "accepts paragraphs, content headings and lists only",
-                PresentationRegionType.Image => "requires exactly one local PNG/JPEG image, identified Mermaid block, or built-in diagram fence",
+                PresentationRegionType.Image => "requires exactly one local PNG/JPEG image, identified diagramforge fence, or built-in diagram fence",
                 _ => "requires exactly one pipe table with header and body rows"
             };
             diagnostics.Add(new("YADG-PPT-MD-017", $"Slide '{slide.Title}' region '{region}' {description}.", true, Location(source, slide.Line)));

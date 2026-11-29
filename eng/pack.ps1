@@ -20,6 +20,10 @@ New-Item -ItemType Directory -Force -Path $output | Out-Null
 Get-ChildItem -LiteralPath $output -Filter 'Yadg.*.nupkg' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 Get-ChildItem -LiteralPath $output -Filter 'Yadg.*.snupkg' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
+# Release candidates must bundle exactly the pinned, clean DiagramForge source.
+& (Join-Path $PSScriptRoot 'check-diagramforge.ps1') -Strict
+if ($LASTEXITCODE -ne 0) { throw "DiagramForge dependency check failed with exit code $LASTEXITCODE." }
+
 & dotnet restore $solution
 if ($LASTEXITCODE -ne 0) { throw "NuGet restore failed with exit code $LASTEXITCODE." }
 & dotnet build $solution --configuration Release --no-restore
@@ -32,4 +36,18 @@ if ($packages.Count -ne 1 -or $packages[0].FullName -ne $expected) {
     $names = ($packages | ForEach-Object Name) -join ', '
     throw "Pack must produce exactly one Yadg.$version.nupkg in '$output'; found: $names"
 }
+
+# Inspect the produced package: the tool must bundle DiagramForge and its MIT notice, and must not depend on a separate DiagramForge package.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead($expected)
+try {
+    $entries = @($archive.Entries | ForEach-Object { $_.FullName })
+    if (-not ($entries | Where-Object { $_ -match '^tools/[^/]+/[^/]+/DiagramForge\.dll$' })) { throw "Package $expected does not bundle DiagramForge.dll in its tool runtime." }
+    if (-not ($entries -contains 'THIRD-PARTY-NOTICES/DiagramForge/LICENSE')) { throw "Package $expected does not include the DiagramForge MIT notice." }
+    $nuspec = $archive.Entries | Where-Object { $_.FullName -like '*.nuspec' } | Select-Object -First 1
+    $reader = New-Object System.IO.StreamReader($nuspec.Open())
+    try { $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    if ($manifest -match '<dependency\s[^>]*id="DiagramForge"') { throw "Package $expected depends on a separate DiagramForge package; it must bundle the pinned source build instead." }
+} finally { $archive.Dispose() }
+
 Write-Output $expected

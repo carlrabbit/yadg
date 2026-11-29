@@ -29,5 +29,7 @@
   <ItemGroup>
     <None Include="$(MSBuildProjectDirectory)\..\..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="$(MSBuildProjectDirectory)\..\..\LICENSE" Pack="true" PackagePath="\" />
+    <!-- Embedded DiagramForge (MIT) notice; the library itself is bundled in the tool package. -->
+    <None Include="$(MSBuildProjectDirectory)\..\..\third-party\DiagramForge\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/DiagramForge/" />
   </ItemGroup>
 </Project>

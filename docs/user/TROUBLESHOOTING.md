@@ -210,30 +210,21 @@ Remote/data URI assets are unsupported.
 
 YOLO can insert an obvious placeholder for a missing/unreadable in-workspace figure; it does not silently remove the semantic object.
 
-## Mermaid failure
+## DiagramForge diagnostics
 
-Producer configuration is executable-code configuration.
+DiagramForge is embedded, so there is no external command to configure. Check:
 
-Check:
+- the fence is exactly `diagramforge {#id caption="..."}` with a stable ID and no other attributes (`YADG-DIAGRAMFORGE-001`);
+- the body is not empty (`YADG-DIAGRAMFORGE-002`);
+- the body is native DiagramForge syntax (`YADG-DIAGRAMFORGE-003`), and not unsupported Mermaid syntax;
+- the configured `diagrams.diagramforgeTheme` path is relative, inside the configuration directory, present, and a valid DiagramForge theme (`YADG-DIAGRAMFORGE-THEME-001` and `-THEME-002`);
+- the generated SVG was accepted as passive vector output (`YADG-DIAGRAMFORGE-004`). Unsafe or unsupported generated output is never stripped or replaced.
 
-- executable/path;
-- configured arguments;
-- package-manager availability;
-- producer stderr;
-- Mermaid syntax;
-- output PNG generation.
+A warning such as `YADG-DIAGRAMFORGE-WARN-001` (for example, an icon pack that is not registered) does not stop the build; the diagram is still produced. Failures are fatal in strict and YOLO mode, and a failed build leaves previous outputs unchanged.
 
-YADG does not install Mermaid tooling automatically.
+## Retired Mermaid configuration
 
-Under YOLO, a failed producer can become an obvious placeholder figure.
-
-## Text diagram is rejected or not detected
-
-For an explicit diagram, confirm the fence uses exact lowercase `diagram`, includes a stable ID, and uses supported connected grid characters. Whitespace sets source-grid positions. Malformed syntax or ambiguous/missing box geometry is a source-authoring error; fix the grid rather than relying on YADG to invent hidden edges.
-
-Auto-detection is intentionally conservative. It only considers unlabeled and exact lowercase `text` fences when `diagrams.autoDetect: true`. A false negative for a weak candidate is expected behavior; use an explicit `diagram` fence when the content is meant to be a diagram. A rejected weak block retains the ordinary unsupported-fence diagnostic.
-
-Built-in text diagrams do not use the Mermaid producer. Mermaid failures instead come from the configured external command, its arguments, runtime availability, Mermaid syntax, or its PNG output.
+`YADG-MIGRATE-MERMAID-001` means a `mermaid` fence is present. `YADG-MIGRATE-PRODUCERS-001` means the `producers` root is present, even if empty. Both are errors in strict and YOLO mode. Replace the fence label with `diagramforge` keeping its ID and caption, remove the `producers` root, run `yadg check`, and adapt unsupported native Mermaid syntax manually. See [Markdown authoring](MARKDOWN-AUTHORING.md#migrating-from-mermaid).
 
 ## Word render failure
 
@@ -334,7 +325,7 @@ With an explicit destination:
 yadg publish --publish-path ./Published
 ```
 
-publication is downstream-only. It should not parse current Markdown/templates or execute Mermaid.
+publication is downstream-only. It should not parse current Markdown/templates or render diagrams.
 
 Check:
 

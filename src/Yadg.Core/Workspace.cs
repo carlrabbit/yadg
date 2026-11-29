@@ -3,14 +3,7 @@ namespace Yadg.Core;
 public sealed record YadgWorkspace(string Root, IReadOnlyList<string> Sources, IReadOnlyList<string> Templates, YadgDocument Document, WorkspaceValues Values, IReadOnlyList<Diagnostic> Diagnostics)
 {
     public IReadOnlyList<WorkspaceLoader.ResolvedPresentation> Presentations { get; init; } = Array.Empty<WorkspaceLoader.ResolvedPresentation>();
-    public List<string> TemporaryProducerDirectories { get; } = new();
     public bool IsValid => Diagnostics.All(d => !d.IsError);
-    public void CleanupTemporaryProducerFiles()
-    {
-        foreach (var directory in TemporaryProducerDirectories.Distinct(StringComparer.OrdinalIgnoreCase))
-            try { if (Directory.Exists(directory)) Directory.Delete(directory, true); } catch { }
-        TemporaryProducerDirectories.Clear();
-    }
 }
 
 public static class WorkspaceLoader
@@ -75,7 +68,7 @@ public static class WorkspaceLoader
         var document = MarkdownDocumentParser.Merge(parsed, diagnostics) with { ReferenceFormatting = values.References };
         document = AssetValidation.AttachAndValidate(document, root, diagnostics, yolo);
         var workspace = new YadgWorkspace(root, sources, templates, document, values, diagnostics);
-        return workspace with { Document = MermaidProducer.RenderFigures(workspace.Document, root, values, diagnostics, workspace.TemporaryProducerDirectories, yolo), Presentations = declaredPresentations };
+        return workspace with { Document = DiagramForgeAdapter.RenderFigures(workspace.Document, values.DiagramForgeThemeJson, diagnostics), Presentations = declaredPresentations };
     }
 
     private static YadgWorkspace Invalid(string root, List<Diagnostic> diagnostics, Diagnostic diagnostic)

@@ -6,7 +6,7 @@ The ownership model is:
 
 ```text
 Markdown        -> maintainable semantic content
-YADG.md         -> workspace values/policies/producers/publication config
+YADG.md         -> workspace values/policies/diagram theme/publication config
 DOCX template   -> layout, styles, numbering, fields, Word-native structure
 YADG            -> authoring, validation, finalization orchestration
 ```
@@ -22,7 +22,7 @@ yadg --version
 
 The authoritative full-product target is Windows x64.
 
-Microsoft Word rendering requires activated desktop Word in an interactive logged-on Windows session. LibreOffice rendering requires Writer. Mermaid diagrams require a separately configured trusted producer.
+Microsoft Word rendering requires activated desktop Word in an interactive logged-on Windows session. LibreOffice rendering requires Writer. DiagramForge diagrams are built in and need no external tool.
 
 ## 1. Create a workspace
 
@@ -185,7 +185,7 @@ and run:
 yadg publish
 ```
 
-Publishing does not build/render and does not reload authoring content or run Mermaid. It copies current top-level finalized `YadgWords/*.docx`.
+Publishing does not build/render and does not reload authoring content or render diagrams. It copies current top-level finalized `YadgWords/*.docx`.
 
 ## Add values
 
@@ -236,28 +236,19 @@ The path is relative to the Markdown source and must remain lexically inside the
 
 Tables require stable IDs.
 
-## Add Mermaid
+## Add a DiagramForge diagram
 
-Configure a trusted producer in `YADG.md`:
-
-```yaml
-producers:
-  mermaid:
-    executable: mmdc
-    arguments: []
-```
-
-Then:
+DiagramForge is built into YADG and needs no configuration. Use a `diagramforge` fence with a stable ID and an optional caption. The body is native DiagramForge source:
 
 ````markdown
-```mermaid {#system-flow caption="System flow"}
+```diagramforge {#system-flow caption="System flow"}
 flowchart LR
-    Markdown --> YADG
-    YADG --> DOCX
+  Markdown[Markdown] --> YADG[YADG]
+  YADG --> DOCX[DOCX]
 ```
 ````
 
-YADG executes the configured external command with your user permissions. Review producer configuration before running a workspace.
+YADG renders the diagram in process, validates the generated SVG and embeds it as a vector figure. Nothing is executed as an external command.
 
 ## Two diagram choices
 
@@ -275,9 +266,9 @@ Use a built-in text-grid diagram when the source characters should set each elem
 ```
 ````
 
-Use Mermaid when its semantic diagram language and automatic layout fit better. Mermaid needs a separately configured trusted producer; YADG does not install it. In DOCX, both identified diagram types behave as figures in the prepared template. In PPTX, a built-in text-grid diagram occupies an existing image region as an SVG picture, while Mermaid uses the configured producer and PNG picture path. See [Box diagrams](BOX-DIAGRAMS.md).
+Use `diagramforge` when DiagramForge's semantic, conceptual or wireframe syntax and automatic layout fit better. In DOCX, both identified diagram types behave as figures in the prepared template. In PPTX, either occupies an existing image region as an SVG picture. See [Box diagrams](BOX-DIAGRAMS.md).
 
-See [Markdown authoring](MARKDOWN-AUTHORING.md) for full syntax and producer details.
+See [Markdown authoring](MARKDOWN-AUTHORING.md#diagramforge-diagrams) for full syntax, samples for each family, and theme configuration. Retired `mermaid` fences and the `producers` root are errors; see the migration steps there.
 
 ## Strict versus YOLO
 
@@ -307,7 +298,7 @@ Examples of defined best-effort behavior include:
 - use built-in real Word list numbering;
 - preserve inline code as plain text;
 - preserve an unresolved value/reference visibly;
-- insert an obvious placeholder for a missing figure or failed Mermaid producer;
+- insert an obvious placeholder for a missing figure (a failed DiagramForge diagram is never replaced by a placeholder);
 - substitute the alternate renderer.
 
 If Word is unavailable and LibreOffice succeeds, `render --renderer word --yolo` may complete through LibreOffice and reports that actual renderer.

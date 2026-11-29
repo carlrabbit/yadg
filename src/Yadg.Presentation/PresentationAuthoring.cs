@@ -11,17 +11,11 @@ using P = DocumentFormat.OpenXml.Presentation;
 
 namespace Yadg.Presentation;
 
-public sealed record PresentationAnalysis(PresentationDocument Document, IReadOnlyList<Diagnostic> Diagnostics) : IDisposable
+public sealed record PresentationAnalysis(PresentationDocument Document, IReadOnlyList<Diagnostic> Diagnostics)
 {
-    public IReadOnlyList<string> TemporaryProducerDirectories { get; init; } = Array.Empty<string>();
     public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
     public bool Yolo { get; init; }
     public bool IsValid => Diagnostics.All(diagnostic => !diagnostic.IsError) && Document.IsValid;
-    public void Dispose()
-    {
-        foreach (var directory in TemporaryProducerDirectories.Distinct(StringComparer.OrdinalIgnoreCase))
-            try { if (Directory.Exists(directory)) Directory.Delete(directory, true); } catch { }
-    }
 }
 
 public static class PresentationAuthoring
@@ -30,7 +24,7 @@ public static class PresentationAuthoring
     private static readonly Regex RegionMarker = new(@"^\{\{(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\}$", RegexOptions.Compiled);
     private static readonly Regex AnyControl = new(@"\{\{[^{}]*\}\}", RegexOptions.Compiled);
 
-    public static PresentationAnalysis Analyze(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, IReadOnlyDictionary<string, MermaidProducerConfiguration>? producers = null, bool diagramsAutoDetect = false)
+    public static PresentationAnalysis Analyze(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, string? diagramForgeThemeJson = null, bool diagramsAutoDetect = false)
     {
         var document = PresentationMarkdownParser.Parse(sources, inlineCodePolicy, thematicBreakPolicy, yolo, diagramsAutoDetect);
         var diagnostics = document.Diagnostics.ToList();
@@ -51,17 +45,8 @@ public static class PresentationAuthoring
         }
         catch (Exception ex) { diagnostics.Add(new("YADG-PPT-TEMPLATE-002", $"Unable to inspect PowerPoint template: {ex.Message}", true, templatePath)); return new(document, diagnostics); }
 
-        var temporary = new List<string>();
-        try
-        {
-            document = ResolveImages(document, effectiveRoot, producers, diagnostics, temporary, yolo);
-            return new(document, diagnostics) { TemporaryProducerDirectories = temporary, Values = values ?? new Dictionary<string, string>(StringComparer.Ordinal), Yolo = yolo };
-        }
-        catch
-        {
-            foreach (var directory in temporary) try { if (Directory.Exists(directory)) Directory.Delete(directory, true); } catch { }
-            throw;
-        }
+        document = ResolveImages(document, effectiveRoot, diagramForgeThemeJson, diagnostics, yolo);
+        return new(document, diagnostics) { Values = values ?? new Dictionary<string, string>(StringComparer.Ordinal), Yolo = yolo };
     }
 
     private static PresentationDocument SubstituteSourceValues(PresentationDocument document, IReadOnlyDictionary<string, string> values, bool yolo, List<Diagnostic> diagnostics)
@@ -106,10 +91,10 @@ public static class PresentationAuthoring
         return document with { Slides = slides, Diagnostics = diagnostics };
     }
 
-    public static IReadOnlyList<Diagnostic> Build(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string outputPath, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, IReadOnlyDictionary<string, MermaidProducerConfiguration>? producers = null, bool diagramsAutoDetect = false)
+    public static IReadOnlyList<Diagnostic> Build(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string outputPath, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, string? diagramForgeThemeJson = null, bool diagramsAutoDetect = false)
     {
         var sourceArray = sources.ToArray();
-        using var analysis = Analyze(templatePath, sourceArray, effectiveRoot, inlineCodePolicy, thematicBreakPolicy, values, yolo, producers, diagramsAutoDetect);
+        var analysis = Analyze(templatePath, sourceArray, effectiveRoot, inlineCodePolicy, thematicBreakPolicy, values, yolo, diagramForgeThemeJson, diagramsAutoDetect);
         return BuildAnalyzed(templatePath, analysis, effectiveRoot, outputPath);
     }
 
@@ -144,7 +129,18 @@ public static class PresentationAuthoring
         return analysis.Diagnostics;
     }
 
-    private static PresentationDocument ResolveImages(PresentationDocument document, string root, IReadOnlyDictionary<string, MermaidProducerConfiguration>? producers, List<Diagnostic> diagnostics, List<string> temporary, bool yolo)
+    private static PresentationBlock ResolveDiagramForge(PresentationDiagramForgeSource source, string? themeJson, List<Diagnostic> diagnostics)
+    {
+        var rendered = DiagramForgeAdapter.Render(source.Source, themeJson, source.SourcePath, source.Id);
+        diagnostics.AddRange(rendered.Diagnostics);
+        if (rendered.Svg is null) return source;
+        // Caption is accessibility metadata for the picture; without one, use the diagram's own text labels.
+        var caption = string.IsNullOrWhiteSpace(source.Caption) ? null : source.Caption;
+        var accessible = caption ?? DiagramAccessibleText(rendered.Svg, $"DiagramForge figure {source.Id}");
+        return new PresentationSvgDiagram(rendered.Svg, accessible, source.SourcePath, source.Id, accessible);
+    }
+
+    private static PresentationDocument ResolveImages(PresentationDocument document, string root, string? diagramForgeThemeJson, List<Diagnostic> diagnostics, bool yolo)
     {
         var slides = document.Slides.Select(slide => slide with
         {
@@ -152,17 +148,8 @@ public static class PresentationAuthoring
             {
                 Blocks = region.Blocks.Select(block =>
                 {
+                    if (block is PresentationDiagramForgeSource forge) return ResolveDiagramForge(forge, diagramForgeThemeJson, diagnostics);
                     if (block is not PresentationImage image) return block;
-                    if (image.GeneratedSource is not null)
-                    {
-                        var before = diagnostics.Count;
-                        var config = producers is not null && producers.TryGetValue("mermaid", out var producer) ? producer : null;
-                        var asset = MermaidProducer.RenderSource(image.Id ?? string.Empty, image.GeneratedSource, image.SourcePath, config, root, diagnostics, temporary);
-                        if (asset is not null) return image with { Path = asset.FullPath };
-                        if (!yolo) return image;
-                        for (var i = before; i < diagnostics.Count; i++) diagnostics[i] = diagnostics[i] with { Code = "YADG-YOLO-PRODUCER-001", IsError = false, IsDegradation = true, Message = diagnostics[i].Message + "; fallback: visible image-region placeholder." };
-                        return image with { FailureReason = "Mermaid producer unavailable or failed" };
-                    }
                     var path = ResolveImage(root, image, out var error);
                     if (path is not null) return image;
                     if (yolo && error is not null && error.Contains("asset does not exist", StringComparison.OrdinalIgnoreCase))
@@ -370,15 +357,14 @@ public static class PresentationAuthoring
                 InsertSvgPicture(slidePart, shape, diagram.Svg, diagram.Caption ?? DiagramAccessibleText(diagram.Svg), diagram.SourcePath);
                 continue;
             }
-            var image = (PresentationImage)region.Blocks.Single();
+            if (region.Blocks.Single() is not PresentationImage image) throw new InvalidDataException("Unresolved identified diagram reached presentation packaging.");
             if (image.FailureReason is not null)
             {
-                var identity = image.Id is null ? image.Path : $"Mermaid #{image.Id}";
-                ReplaceShapeText(shape, $"YADG image unavailable: {identity} ({image.FailureReason})", null, token);
+                ReplaceShapeText(shape, $"YADG image unavailable: {image.Path} ({image.FailureReason})", null, token);
                 continue;
             }
             string? error = null;
-            var path = image.GeneratedSource is not null ? image.Path : ResolveImage(root, image, out error);
+            var path = ResolveImage(root, image, out error);
             if (path is null) { diagnostics.Add(new("YADG-PPT-ASSET-001", error!, true, image.SourcePath)); continue; }
             InsertPicture(slidePart, shape, path, image.Alt);
         }
@@ -614,9 +600,9 @@ public static class PresentationAuthoring
         {
             var xfrm = sourceShape.ShapeProperties?.Transform2D ?? throw new InvalidDataException("Image prototype shape has no transform bounds.");
             var offset = xfrm.Offset!; var extents = xfrm.Extents!;
-            var dimensions = Regex.Match(svg, "<svg\\b[^>]*\\bwidth=\"(?<w>[0-9.]+)\"[^>]*\\bheight=\"(?<h>[0-9.]+)\"", RegexOptions.CultureInvariant);
-            if (!dimensions.Success || !double.TryParse(dimensions.Groups["w"].Value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var sourceWidth) || !double.TryParse(dimensions.Groups["h"].Value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0)
-                throw new InvalidDataException("Generated SVG has invalid intrinsic dimensions.");
+            var svgRoot = System.Xml.Linq.XDocument.Parse(svg).Root ?? throw new InvalidDataException("Generated SVG has no root element.");
+            var dimensions = Yadg.Core.DiagramForgeSvgValidator.ReadDimensions(svgRoot) ?? throw new InvalidDataException("Generated SVG has invalid intrinsic dimensions.");
+            var sourceWidth = dimensions.Width; var sourceHeight = dimensions.Height;
             var scale = Math.Min((double)extents.Cx!.Value / sourceWidth, (double)extents.Cy!.Value / sourceHeight);
             var width = (long)Math.Round(sourceWidth * scale); var height = (long)Math.Round(sourceHeight * scale);
             var x = offset.X!.Value + (extents.Cx.Value - width) / 2; var y = offset.Y!.Value + (extents.Cy.Value - height) / 2;
@@ -636,15 +622,15 @@ public static class PresentationAuthoring
         catch (Exception ex) { throw new InvalidDataException($"Unable to package SVG text diagram from '{sourcePath}': {ex.Message}", ex); }
     }
 
-    private static string DiagramAccessibleText(string svg)
+    private static string DiagramAccessibleText(string svg, string fallback = "Character-grid diagram")
     {
         try
         {
             XNamespace svgNamespace = "http://www.w3.org/2000/svg";
             var labels = System.Xml.Linq.XDocument.Parse(svg).Descendants(svgNamespace + "text").Select(element => element.Value.Trim()).Where(value => value.Length > 0).ToArray();
-            return labels.Length == 0 ? "Character-grid diagram" : string.Join("; ", labels);
+            return labels.Length == 0 ? fallback : string.Join("; ", labels);
         }
-        catch { return "Character-grid diagram"; }
+        catch { return fallback; }
     }
 
     private static void ReplaceTable(P.GraphicFrame frame, PresentationTable content, List<Diagnostic> diagnostics, SlidePart slidePart)

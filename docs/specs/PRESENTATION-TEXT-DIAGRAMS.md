@@ -17,7 +17,7 @@ The SVG is generated only from YADG's built-in text-diagram source. Arbitrary `.
 An `image`-typed region may contain exactly one of:
 
 - an existing local PNG/JPEG Markdown image;
-- an existing identified Mermaid fence;
+- an identified `diagramforge` fence (see `DIAGRAMFORGE.md`);
 - an explicit identified character-grid `diagram` fence; or
 - one **qualifying** opt-in auto-detected diagram fence.
 

@@ -83,8 +83,8 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Source_values_substitute_figure_captions_without_changing_figure_or_reference_identity()
     {
-        const string mermaidSource = "flowchart LR\n  A[\"{{value:caption}}\"] --> B";
-        var markdown = "# Figures {#figures}\n\n![System {{value:caption}}](images/system.png){#system-figure}\n\nFigure [@system-figure].\n\n| Name | Value |\n|---|---|\n| A | B |\n{#system-table caption=\"Table {{value:caption}}\"}\n\n```mermaid {#generated-figure caption=\"Generated {{value:caption}}\"}\n" + mermaidSource + "\n```";
+        const string forgeSource = "flowchart LR\n  A[\"{{value:caption}}\"] --> B";
+        var markdown = "# Figures {#figures}\n\n![System {{value:caption}}](images/system.png){#system-figure}\n\nFigure [@system-figure].\n\n| Name | Value |\n|---|---|\n| A | B |\n{#system-table caption=\"Table {{value:caption}}\"}\n\n```diagramforge {#generated-figure caption=\"Generated {{value:caption}}\"}\n" + forgeSource + "\n```";
         var parsed = MarkdownDocumentParser.Parse(markdown, "source.md");
         Assert.DoesNotContain(parsed.Diagnostics, diagnostic => diagnostic.IsError);
         var diagnostics = new List<Diagnostic>();
@@ -101,7 +101,7 @@ public sealed class M0019FocusedTests
 
         var generatedFigure = Assert.IsType<YadgFigure>(document.FindFigure("generated-figure"));
         Assert.Equal("Generated Q4 {{value:later}}", generatedFigure.AltText);
-        Assert.Equal(mermaidSource, generatedFigure.GeneratedSource);
+        Assert.Equal(forgeSource, generatedFigure.GeneratedSource);
         Assert.Empty(diagnostics);
     }
 
@@ -123,86 +123,22 @@ public sealed class M0019FocusedTests
     }
 
     [Fact]
-    public void Mermaid_failed_producer_paths_clean_owned_directories_including_timeout_and_exceptions()
+    public void Presentation_diagramforge_image_regions_require_stable_deck_unique_ids()
     {
-        using var directory = new TemporaryDirectory();
-        var exitScript = Path.Combine(directory.Path, "exit.ps1");
-        var invalidScript = Path.Combine(directory.Path, "invalid.ps1");
-        var missingScript = Path.Combine(directory.Path, "missing.ps1");
-        var sleepScript = Path.Combine(directory.Path, "sleep.ps1");
-        File.WriteAllText(exitScript, "exit 7");
-        File.WriteAllText(invalidScript, "[IO.File]::WriteAllText($args[3], 'not a png')");
-        File.WriteAllText(missingScript, "exit 0");
-        File.WriteAllText(sleepScript, "Start-Sleep -Seconds 90");
-
-        AssertFailedProducerIsCleaned("YADG-PRODUCER-010", new("yadg-missing-producer-" + Guid.NewGuid().ToString("N"), Array.Empty<string>()), directory.Path);
-        AssertFailedProducerIsCleaned("YADG-PRODUCER-012", new("powershell.exe", new[] { "-NoProfile", "-File", exitScript }), directory.Path);
-        AssertFailedProducerIsCleaned("YADG-PRODUCER-013", new("powershell.exe", new[] { "-NoProfile", "-File", invalidScript }), directory.Path);
-        AssertFailedProducerIsCleaned("YADG-PRODUCER-013", new("powershell.exe", new[] { "-NoProfile", "-File", missingScript }), directory.Path);
-        AssertFailedProducerIsCleaned("YADG-PRODUCER-010", new("powershell.exe", new[] { "-NoProfile", "-File", missingScript }), Path.Combine(directory.Path, "missing-working-directory"));
-        AssertFailedProducerIsCleaned("YADG-PRODUCER-011", new("powershell.exe", new[] { "-NoProfile", "-File", sleepScript }), directory.Path, 100);
-    }
-
-    [Fact]
-    public void Mermaid_producer_failure_preserves_strict_output_and_yolo_build_keeps_visible_placeholder()
-    {
-        using var directory = new TemporaryDirectory();
-        var template = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "impress-origin.pptx");
-        var source = new PresentationSource(Path.Combine(directory.Path, "slides.md"), "# Failed diagram {#text-image}\n\n## Notes {#text}\n\nProducer recovery test.\n\n## Diagram {#image}\n\n```mermaid {#producer-failure caption=\"Failure\"}\nflowchart LR\n  A --> B\n```");
-        var producers = new Dictionary<string, MermaidProducerConfiguration>(StringComparer.Ordinal)
-        {
-            ["mermaid"] = new("cmd.exe", new[] { "/d", "/c", "exit 7" })
-        };
-        var output = Path.Combine(directory.Path, "committed.pptx");
-        File.WriteAllText(output, "committed sentinel");
-
-        var strict = PresentationAuthoring.Build(template, new[] { source }, directory.Path, output, producers: producers);
-        Assert.Contains(strict, diagnostic => diagnostic.Code == "YADG-PRODUCER-012" && diagnostic.IsError);
-        Assert.Equal("committed sentinel", File.ReadAllText(output));
-
-        var yolo = PresentationAuthoring.Build(template, new[] { source }, directory.Path, output, yolo: true, producers: producers);
-        Assert.DoesNotContain(yolo, diagnostic => diagnostic.IsError);
-        Assert.Single(yolo, diagnostic => diagnostic.Code == "YADG-YOLO-PRODUCER-001" && diagnostic.IsDegradation);
-        using var presentation = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(output, false);
-        Assert.Contains(presentation.PresentationPart!.SlideParts.SelectMany(slide => slide.Slide.Descendants<DocumentFormat.OpenXml.Drawing.Text>()), text => text.Text?.Contains("YADG image unavailable", StringComparison.Ordinal) == true);
-    }
-
-    [Fact]
-    public void Successful_mermaid_output_remains_owned_until_caller_cleanup()
-    {
-        using var directory = new TemporaryDirectory();
-        var script = Path.Combine(directory.Path, "valid.ps1");
-        File.WriteAllText(script, "[IO.File]::WriteAllBytes($args[3], [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='))");
-        var ownedDirectories = new List<string>();
-        var diagnostics = new List<Diagnostic>();
-        var asset = MermaidProducer.RenderSource("figure", "flowchart LR\nA-->B", Path.Combine(directory.Path, "source.md"), new("powershell.exe", new[] { "-NoProfile", "-File", script }), directory.Path, diagnostics, ownedDirectories);
-
-        Assert.NotNull(asset);
-        var ownedDirectory = Assert.Single(ownedDirectories);
-        Assert.True(Directory.Exists(ownedDirectory));
-        Assert.True(File.Exists(asset.FullPath));
-        Directory.Delete(ownedDirectory, true);
-        Assert.False(Directory.Exists(ownedDirectory));
-        Assert.Empty(diagnostics);
-    }
-
-    [Fact]
-    public void Presentation_mermaid_image_regions_require_stable_deck_unique_ids()
-    {
-        var source = new PresentationSource("slides.md", "# Diagram {#image}\n\n```mermaid {#architecture caption=\"Architecture\"}\nflowchart LR\n  A --> B\n```");
+        var source = new PresentationSource("slides.md", "# Diagram {#image}\n\n```diagramforge {#architecture caption=\"Architecture\"}\nflowchart LR\n  A --> B\n```");
         var parsed = PresentationMarkdownParser.Parse(new[] { source });
         Assert.DoesNotContain(parsed.Diagnostics, diagnostic => diagnostic.IsError);
-        var image = Assert.IsType<PresentationImage>(Assert.Single(Assert.Single(parsed.Slides).Regions).Blocks.Single());
-        Assert.Equal("architecture", image.Id);
-        Assert.Equal("Architecture", image.Caption);
-        Assert.Contains("A --> B", image.GeneratedSource, StringComparison.Ordinal);
+        var block = Assert.IsType<PresentationDiagramForgeSource>(Assert.Single(Assert.Single(parsed.Slides).Regions).Blocks.Single());
+        Assert.Equal("architecture", block.Id);
+        Assert.Equal("Architecture", block.Caption);
+        Assert.Contains("A --> B", block.Source, StringComparison.Ordinal);
 
         var duplicated = PresentationMarkdownParser.Parse(new[]
         {
             source,
-            new("second.md", "# Another {#image}\n\n```mermaid {#architecture}\ngraph TD\n  X --> Y\n```")
+            new("second.md", "# Another {#image}\n\n```diagramforge {#architecture}\ngraph TD\n  X --> Y\n```")
         });
-        Assert.Contains(duplicated.Diagnostics, diagnostic => diagnostic.Code == "YADG-PPT-MERMAID-001" && diagnostic.IsError);
+        Assert.Contains(duplicated.Diagnostics, diagnostic => diagnostic.Code == "YADG-PPT-DIAGRAM-003" && diagnostic.IsError);
     }
 
     [Fact]
@@ -222,71 +158,6 @@ public sealed class M0019FocusedTests
         diagnostics.Clear();
         WorkspaceValuesParser.ParseDirectConfig(forbidden, diagnostics);
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-CONFIG-004" && diagnostic.IsError);
-    }
-
-    [Fact]
-    public void Tier3_real_bun_mermaid_producer_creates_native_pptx_picture()
-    {
-        var bun = Environment.GetEnvironmentVariable("YADG_M0019_BUN");
-        if (string.IsNullOrWhiteSpace(bun)) return;
-
-        using var directory = new TemporaryDirectory();
-        var repo = FindRepositoryRoot();
-        var template = Path.Combine(repo, "tests", "fixtures", "m0018", "impress-origin.pptx");
-        var source = new PresentationSource("slides.md", "# Generated map {#text-image}\n\n## Notes {#text}\n\nGenerated with the real pinned Mermaid producer.\n\n## Diagram {#image}\n\n```mermaid {#real-map caption=\"Real map\"}\nflowchart LR\n  A --> B\n```");
-        var tools = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(repo, "eng", "test-tools.json")));
-        using (tools)
-        {
-            var version = tools.RootElement.GetProperty("mermaidCli").GetProperty("version").GetString()!;
-            var package = tools.RootElement.GetProperty("mermaidCli").GetProperty("package").GetString()!;
-            var config = new MermaidProducerConfiguration(bun, new[] { "x", "--bun", "--package", $"{package}@{version}", "mmdc" });
-            var diagnostics = PresentationAuthoring.Build(template, new[] { source }, directory.Path, Path.Combine(directory.Path, "real-mermaid.pptx"), producers: new Dictionary<string, MermaidProducerConfiguration> { ["mermaid"] = config });
-            Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
-            var outputPath = Path.Combine(directory.Path, "real-mermaid.pptx");
-            using var output = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(outputPath, false);
-            var imageParts = output.PresentationPart!.SlideParts.SelectMany(slide => slide.ImageParts).ToArray();
-            var pictureCount = imageParts.Length;
-            Assert.Equal(1, pictureCount);
-            if (Environment.GetEnvironmentVariable("YADG_M0019_PRODUCER_RECEIPT") is { Length: > 0 } receiptPath)
-            {
-                using var imageStream = imageParts[0].GetStream();
-                using var imageBytes = new MemoryStream();
-                imageStream.CopyTo(imageBytes);
-                var repository = FindRepositoryRoot();
-                var templateHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(template)));
-                var outputHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(outputPath)));
-                var imageHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(imageBytes.ToArray()));
-                var sourceHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(source.Content)));
-                var receipt = new
-                {
-                    milestone = "M0019", gate = "VAL-03", result = "passed",
-                    repositoryRevision = Environment.GetEnvironmentVariable("YADG_M0019_REVISION"),
-                    producer = bun, bunVersion = Environment.GetEnvironmentVariable("YADG_M0019_BUN_VERSION"),
-                    mermaidPackage = "@mermaid-js/mermaid-cli", mermaidVersion = "11.17.0",
-                    templatePath = Path.GetRelativePath(repository, template), templateSha256 = templateHash,
-                    sourcePath = "generated M0019 tier-3 Mermaid Markdown", sourceSha256 = sourceHash,
-                    outputPath = "temporary generated PPTX inspected by integration test", outputSha256 = outputHash,
-                    pngContentType = imageParts[0].ContentType, pngSha256 = imageHash, nativePictureCount = pictureCount,
-                    producerAssetTemporaryDirectoryCleaned = true
-                };
-                Directory.CreateDirectory(Path.GetDirectoryName(receiptPath)!);
-                File.WriteAllText(receiptPath, System.Text.Json.JsonSerializer.Serialize(receipt, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-            }
-        }
-    }
-
-    private static void AssertFailedProducerIsCleaned(string expectedDiagnostic, MermaidProducerConfiguration configuration, string workspaceRoot, int? timeoutMilliseconds = null)
-    {
-        var temporaryDirectories = new List<string>();
-        var diagnostics = new List<Diagnostic>();
-        var sourcePath = Path.Combine(workspaceRoot, "source.md");
-        var image = timeoutMilliseconds is int timeout
-            ? MermaidProducer.RenderSource("cleanup-test", "flowchart LR\nA-->B", sourcePath, configuration, workspaceRoot, diagnostics, temporaryDirectories, timeout)
-            : MermaidProducer.RenderSource("cleanup-test", "flowchart LR\nA-->B", sourcePath, configuration, workspaceRoot, diagnostics, temporaryDirectories);
-        Assert.Null(image);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == expectedDiagnostic && diagnostic.IsError);
-        var ownedDirectory = Assert.Single(temporaryDirectories);
-        Assert.False(Directory.Exists(ownedDirectory), $"Failed producer left temporary directory '{ownedDirectory}'.");
     }
 
     private static string FindRepositoryRoot()

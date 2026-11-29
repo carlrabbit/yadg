@@ -23,7 +23,7 @@ fenced source
 -> YADG Word authoring
 ```
 
-This path is independent of external content producers. Mermaid remains governed by `CONTENT-PRODUCERS.md`.
+This path is independent of the embedded DiagramForge renderer. `diagramforge` fences are governed by `DIAGRAMFORGE.md`.
 
 The diagram semantic/geometry model contains no OpenXML types.
 
@@ -244,7 +244,7 @@ Existing workspaces are unchanged because `autoDetect` defaults to false.
 
 Existing PNG/JPEG figures remain unchanged.
 
-Existing Mermaid fences and producer behavior remain unchanged.
+Retired Mermaid fences are migration errors (see `DIAGRAMFORGE.md`); text-diagram behavior is unchanged.
 
 M0014 does not generally enable arbitrary fenced-code rendering.
 

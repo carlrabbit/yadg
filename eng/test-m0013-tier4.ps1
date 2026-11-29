@@ -113,7 +113,7 @@ try {
 
     # Validate the complete documented workspace YAML shape and representative README
     # Markdown grammar through the installed product, without rewriting authored docs.
-    @('---','yadg:','  version: 1','','values:','  document-version: "1.1"','  story-value: "Packaged consumer value"','','markdown:','  thematicBreak: ignore','  codeInline: ignore','','publish:','  path: ./Published','','producers:','  mermaid:','    executable: mmdc','    arguments: []','---') | Set-Content -LiteralPath (Join-Path $workspace 'YADG.md')
+    @('---','yadg:','  version: 1','','values:','  document-version: "1.1"','  story-value: "Packaged consumer value"','','markdown:','  thematicBreak: ignore','  codeInline: ignore','','publish:','  path: ./Published','','---') | Set-Content -LiteralPath (Join-Path $workspace 'YADG.md')
     @('# Introduction {#introduction}','','This document describes the reporting process.','','## Architecture {#architecture}','','The process has two steps:','','1. Author the source.','2. Finalize the document.','','See Section [@introduction].','','| Component | Purpose |','|---|---|','| YADG | Authors DOCX |','| Word | Finalizes Word fields |','{#component-table}') | Set-Content -LiteralPath (Join-Path $workspace 'content.md')
     $readmeMarkdownCheck = (& $yadg check --workspace $workspace --yolo 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0) { throw "README list/table/reference Markdown example failed installed YOLO check: $readmeMarkdownCheck" }
@@ -124,7 +124,7 @@ try {
     # The fixture lacks a usable configured ordered-list style. This is a recoverable
     # presentation mismatch with a deterministic built-in numbering fallback.
     Add-Content -LiteralPath (Join-Path $workspace 'content.md') -Value @('','1. First ordered item','2. Second ordered item')
-    @('---','yadg:','  version: 1','','values:','  document-version: "1.1"','  story-value: "Packaged consumer value"','','markdown:','  thematicBreak: ignore','  codeInline: ignore','','publish:','  path: ./Published','','producers:','  mermaid:','    executable: mmdc','    arguments: []','---') | Set-Content -LiteralPath (Join-Path $workspace 'YADG.md')
+    @('---','yadg:','  version: 1','','values:','  document-version: "1.1"','  story-value: "Packaged consumer value"','','markdown:','  thematicBreak: ignore','  codeInline: ignore','','publish:','  path: ./Published','','---') | Set-Content -LiteralPath (Join-Path $workspace 'YADG.md')
     & $yadg check --workspace $workspace 2>$null; if ($LASTEXITCODE -eq 0) { throw 'Strict check accepted the unavailable ordered-list presentation.' }
     $yoloCheckOutput = (& $yadg check --workspace $workspace --yolo 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or $yoloCheckOutput -notmatch 'builtin:ordered-list-v1') { throw "YOLO check did not select its documented built-in ordered-list fallback: $yoloCheckOutput" }
