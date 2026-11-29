@@ -63,6 +63,7 @@ public static class Program
             root.Add(CreatePublishCommand(Fail));
             root.Add(CreateDocumentCommand(Fail));
             root.Add(CreatePresentationCommand(Fail));
+            root.Add(CreateDebugCommand(Fail));
             if (args.Length == 0)
             {
                 Console.Error.WriteLine("error YADG-CLI-002: a command is required. Run 'yadg --help' for the supported commands and options.");
@@ -101,6 +102,41 @@ public static class Program
         typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? typeof(Program).Assembly.GetName().Version?.ToString()
         ?? "unknown";
+
+    // Developer diagnostic for real Ctrl+C verification (M0021 A3). It uses the production handler and the named checkpoint only.
+    internal const string CancellationReadyMarker = "READY_FOR_CANCELLATION";
+    internal const string CancellationBoundary = "debug-cancellation";
+    internal static readonly TimeSpan CancellationWait = TimeSpan.FromSeconds(60);
+    internal static readonly TimeSpan CancellationPoll = TimeSpan.FromMilliseconds(50);
+
+    private static Command CreateDebugCommand(Action fail)
+    {
+        var command = new Command("debug", "Developer and troubleshooting diagnostics; not part of document authoring.");
+        var cancellation = new Command("cancellation", "Wait for Ctrl+C at a safe checkpoint: exits 130 when acknowledged, 2 after 60 seconds without an interruption.");
+        cancellation.SetAction(_ =>
+        {
+            Console.Error.WriteLine(CancellationReadyMarker);
+            Console.Error.Flush();
+            WaitForCancellation(CancellationWait, CancellationPoll, fail);
+        });
+        command.Add(cancellation);
+        return command;
+    }
+
+    internal static void WaitForCancellation(TimeSpan wait, TimeSpan poll, Action fail)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            // Throws OperationCancelledException once a request is acknowledged; Main maps that to exit 130.
+            OperationCancellation.Checkpoint(CancellationBoundary);
+            if (clock.Elapsed >= wait) break;
+            System.Threading.Thread.Sleep(poll);
+        }
+        // The timeout boundary was checked above, so a request that arrived before the deadline is not reported as a timeout.
+        Console.Error.WriteLine($"error YADG-DEBUG-001: no interruption was acknowledged within {wait.TotalSeconds:0} seconds at checkpoint '{CancellationBoundary}'.");
+        fail();
+    }
 
     private static Command CreateCheckCommand(Action fail)
     {
@@ -299,6 +335,7 @@ public static class Program
             {
                 if (templates.Length > 0 || sources.Length > 0 || output.Length > 0 || result.GetValue(checkConfig) is not null)
                 { Console.Error.WriteLine("error YADG-PPT-CLI-006: --id mode cannot be combined with direct --template, --source, --output, or --config options."); Usage(); return; }
+                OperationCancellation.Checkpoint("selected-presentation-check");
                 var selected = AnalyzeSelectedPresentation(id, result.GetValue(checkWorkspace)?.FullName, result.GetValue(checkYolo));
                 PrintDiagnostics(selected.Diagnostics);
                 if (!selected.IsValid) { Console.Error.WriteLine("presentation check: invalid"); FailOrUsage(selected.Diagnostics, fail); return; }
@@ -307,6 +344,7 @@ public static class Program
             }
             if (result.GetValue(checkWorkspace) is not null) { Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id."); Usage(); return; }
             if (output.Length > 0) { Console.Error.WriteLine("error YADG-PPT-CLI-001: presentation check does not accept --output."); Usage(); return; }
+            OperationCancellation.Checkpoint("presentation-check");
             var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
             var analysis = AnalyzeDirectPresentation(templates, sources, values, result.GetValue(checkYolo));
             PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
@@ -333,10 +371,12 @@ public static class Program
             {
                 if (templates.Length > 0 || sources.Length > 0 || outputs.Length > 0 || result.GetValue(buildConfig) is not null)
                 { Console.Error.WriteLine("error YADG-PPT-CLI-006: --id mode cannot be combined with direct --template, --source, --output, or --config options."); Usage(); return; }
+                OperationCancellation.Checkpoint("selected-presentation-build");
                 BuildSelectedPresentation(id, result.GetValue(buildWorkspace)?.FullName, result.GetValue(buildYolo), fail);
                 return;
             }
             if (result.GetValue(buildWorkspace) is not null) { Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id."); Usage(); return; }
+            OperationCancellation.Checkpoint("presentation-build");
             var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
             var useYolo = result.GetValue(buildYolo);
             var analysis = AnalyzeDirectPresentation(templates, sources, values, useYolo);
@@ -385,6 +425,7 @@ public static class Program
             var templates = result.GetValue(checkTemplate) ?? Array.Empty<string>();
             var sources = result.GetValue(checkSource) ?? Array.Empty<string>();
             if ((result.GetValue(checkOutput) ?? Array.Empty<string>()).Length > 0) { Console.Error.WriteLine("error YADG-DOC-CLI-001: document check does not accept --output."); Usage(); return; }
+            OperationCancellation.Checkpoint("document-check");
             var values = LoadDirectConfig(result.GetValue(checkConfig)?.FullName, out var configDiagnostics);
             var analysis = AnalyzeDirectDocument(templates, sources, result.GetValue(checkYolo), values);
             PrintDiagnostics(configDiagnostics.Concat(analysis.Diagnostics));
@@ -404,6 +445,7 @@ public static class Program
             var templates = result.GetValue(buildTemplate) ?? Array.Empty<string>();
             var sources = result.GetValue(buildSource) ?? Array.Empty<string>();
             var outputs = result.GetValue(buildOutput) ?? Array.Empty<string>();
+            OperationCancellation.Checkpoint("document-build");
             var useYolo = result.GetValue(buildYolo);
             var values = LoadDirectConfig(result.GetValue(buildConfig)?.FullName, out var configDiagnostics);
             var analysis = AnalyzeDirectDocument(templates, sources, useYolo, values);

@@ -122,6 +122,50 @@ public sealed class M0021A2FocusedTests
         Assert.DoesNotContain(analysis.Diagnostics, d => d.IsError);
     }
 
+    [Fact]
+    public void Pptx_native_warning_names_the_real_file_and_opening_fence_line_and_keeps_the_picture()
+    {
+        var text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
+        var fenceLine = FenceLine(text);
+        using var directory = new TemporaryDirectory();
+        var analysis = PresentationAuthoring.Analyze(FixturePath("m0018", "powerpoint-origin.pptx"), new[] { new PresentationSource("deck.md", text) }, directory.Path);
+
+        var warning = Assert.Single(analysis.Diagnostics, d => d.Code == DiagramForgeAdapter.WarningCode);
+        Assert.False(warning.IsError);
+        Assert.Equal($"deck.md:{fenceLine}", warning.Location);
+        Assert.Contains("'icons'", warning.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(analysis.Diagnostics, d => d.IsError);
+    }
+
+    [Fact]
+    public void Result_set_commit_with_pdfs_cancelled_before_replacement_keeps_previous_docx_and_pdf_bytes()
+    {
+        using var workspace = new TemporaryDirectory();
+        var words = Path.Combine(workspace.Path, "YadgWords");
+        var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
+        var stagedWords = Path.Combine(workspace.Path, "staged-words");
+        var stagedPdfs = Path.Combine(workspace.Path, "staged-pdfs");
+        foreach (var directory in new[] { words, pdfs, stagedWords, stagedPdfs }) Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous-docx");
+        File.WriteAllText(Path.Combine(pdfs, "previous.pdf"), "previous-pdf");
+        File.WriteAllText(Path.Combine(stagedWords, "next.docx"), "next-docx");
+        File.WriteAllText(Path.Combine(stagedPdfs, "next.pdf"), "next-pdf");
+
+        var previous = OperationCancellation.TestProbe;
+        try
+        {
+            OperationCancellation.TestProbe = boundary => boundary == "result-set-commit";
+            Assert.Throws<OperationCancelledException>(() => FinalizedOutputCommit.Commit(workspace.Path, stagedWords, stagedPdfs));
+        }
+        finally { OperationCancellation.TestProbe = previous; }
+
+        Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
+        Assert.Equal("previous-pdf", File.ReadAllText(Path.Combine(pdfs, "previous.pdf")));
+        Assert.False(File.Exists(Path.Combine(words, "next.docx")));
+        Assert.False(File.Exists(Path.Combine(pdfs, "next.pdf")));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Path, ".yadg-render-commit-*"));
+    }
+
     private static int FenceLine(string text)
     {
         var lines = text.Split('\n');

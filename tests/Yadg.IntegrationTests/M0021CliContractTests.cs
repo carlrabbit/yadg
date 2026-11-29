@@ -229,8 +229,11 @@ public sealed class M0021CliContractTests
     {
         using var workspace = new TemporaryDirectory();
         var words = Path.Combine(workspace.Path, "YadgWords");
+        var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
         Directory.CreateDirectory(words);
-        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous");
+        Directory.CreateDirectory(pdfs);
+        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous-docx");
+        File.WriteAllText(Path.Combine(pdfs, "previous.pdf"), "previous-pdf");
         CopyRenderInputs(workspace.Path);
 
         var arguments = renderer == "word"
@@ -238,8 +241,11 @@ public sealed class M0021CliContractTests
             : new[] { "render", "--renderer", renderer, "--renderer-path", LibreOfficePath(), "--workspace", workspace.Path };
         var exit = RunInProcess(name => name == boundary, arguments);
         Assert.Equal(130, exit);
+        // Previous DOCX and PDF result sets are byte-identical and no new result set was committed.
         Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
-        Assert.Equal("previous", File.ReadAllText(Path.Combine(words, "previous.docx")));
+        Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
+        Assert.Equal(new[] { "previous.pdf" }, Directory.GetFiles(pdfs).Select(Path.GetFileName));
+        Assert.Equal("previous-pdf", File.ReadAllText(Path.Combine(pdfs, "previous.pdf")));
     }
 
     [Theory]
@@ -249,8 +255,11 @@ public sealed class M0021CliContractTests
     {
         using var workspace = new TemporaryDirectory();
         var words = Path.Combine(workspace.Path, "YadgWords");
+        var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
         Directory.CreateDirectory(words);
-        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous");
+        Directory.CreateDirectory(pdfs);
+        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous-docx");
+        File.WriteAllText(Path.Combine(pdfs, "previous.pdf"), "previous-pdf");
         CopyRenderInputs(workspace.Path);
 
         var seen = 0;
@@ -269,8 +278,45 @@ public sealed class M0021CliContractTests
         // Both LibreOffice documents are reached before a second-document cancellation; a commit cancellation follows both documents.
         var expected = boundary == "renderer-document" ? new[] { "renderer-document", "renderer-document" } : new[] { "renderer-document", "renderer-document", "result-set-commit" };
         Assert.Equal(expected, boundaries);
+        // The real-workspace commit (or its checkpoint) is the only boundary that could replace results: previous DOCX and PDF bytes remain.
         Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
-        Assert.Equal("previous", File.ReadAllText(Path.Combine(words, "previous.docx")));
+        Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
+        Assert.Equal(new[] { "previous.pdf" }, Directory.GetFiles(pdfs).Select(Path.GetFileName));
+        Assert.Equal("previous-pdf", File.ReadAllText(Path.Combine(pdfs, "previous.pdf")));
+        // Owned YOLO staging is removed on acknowledgement.
+        Assert.Empty(Directory.EnumerateDirectories(workspace.Path, ".yadg-yolo-stage-*"));
+    }
+
+    [Fact]
+    public void Debug_cancellation_help_is_a_successful_stdout_surface_that_waits_for_nothing()
+    {
+        using var empty = new TemporaryDirectory();
+        var root = RunCli(empty.Path, "debug", "--help");
+        var leaf = RunCli(empty.Path, "debug", "cancellation", "--help");
+
+        Assert.Equal(0, root.ExitCode);
+        Assert.Equal(0, leaf.ExitCode);
+        Assert.Contains("cancellation", root.Stdout, StringComparison.Ordinal);
+        Assert.Contains("130", leaf.Stdout + leaf.Stderr, StringComparison.Ordinal);
+        Assert.DoesNotContain("READY_FOR_CANCELLATION", root.Stderr + leaf.Stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Debug_cancellation_acknowledged_at_its_checkpoint_exits_130_without_waiting()
+    {
+        Assert.Equal(130, RunInProcess(name => name == "debug-cancellation", "debug", "cancellation"));
+    }
+
+    [Fact]
+    public void Debug_cancellation_without_interruption_publishes_readiness_and_times_out_with_exit_two()
+    {
+        using var empty = new TemporaryDirectory();
+        var result = RunCli(empty.Path, "debug", "cancellation");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Equal(string.Empty, result.Stdout);
+        Assert.Contains("READY_FOR_CANCELLATION", result.Stderr, StringComparison.Ordinal);
+        Assert.Contains("YADG-DEBUG-001", result.Stderr, StringComparison.Ordinal);
     }
 
     private static string LibreOfficePath() => Environment.GetEnvironmentVariable("YADG_LIBREOFFICE_PATH") ?? @"C:\Program Files\LibreOffice\program\soffice.com";

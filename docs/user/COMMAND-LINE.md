@@ -49,6 +49,10 @@ On Windows, pressing Ctrl+C asks YADG to stop cooperatively. YADG checks for the
 
 Cancellation is not immediate. A synchronous renderer, Office automation call, DiagramForge render or filesystem copy that is already running finishes before YADG reaches the next checkpoint. Interruption does not reach inside those calls. A second Ctrl+C uses the normal process termination and is not a cooperative cancellation; the shell or operating system then reports the status.
 
+### Developer diagnostic: `yadg debug cancellation`
+
+`yadg debug cancellation` verifies Ctrl+C handling without a workspace, document or Office application. It registers the same production handler, writes `READY_FOR_CANCELLATION` to stderr and flushes it, then waits up to 60 seconds for an interruption. Pressing Ctrl+C acknowledges cancellation at the `debug-cancellation` checkpoint: stderr names that boundary and the command exits 130. If nothing interrupts it within 60 seconds, stderr reports `YADG-DEBUG-001` and the command exits 2. Neither outcome writes to stdout or changes files. `yadg debug --help` and `yadg debug cancellation --help` print help and exit 0 without waiting. Use the readiness line to know when to send Ctrl+C; a readiness line alone is not a result.
+
 ## Scripting notes
 
 - Parse stdout for the result of a successful run, and stderr for diagnostics. Diagnostic identifiers such as `YADG-PPT-DIAGRAM-003` keep their documented meaning.
