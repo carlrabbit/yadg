@@ -206,7 +206,18 @@ For AC-16 and AC-17 the owner accepts the existing production handler/checkpoint
 
 Record A4 in the existing local ignored ledger, preserve all 20 effective IDs and historical AC-11 supersession, and reconcile AC-16 and AC-17 as satisfied under the owner-authorized reduced verification requirement once the corrected tests pass. No new obligations or seed replacement. Run the affected tests and canonical `./eng/validate.ps1`; reuse the A3 package/native evidence because these are test-only corrections (repack/smoke only if actual packaged runtime inputs change, which is not expected or authorized). Do not rerun native Office matrices or signal emulation. Update the completion note and milestone index to complete, reporting actual test results and explicitly recording owner acceptance of the unobserved Ctrl+C check. Preserve historical A3 evidence as historical, including its limitations. Report COMPLETE when all effective obligations are reconciled. Commit the corrections and completion documentation to PR 25; do not merge, close the PR, bump version or publish a release.
 
-## Completion note (historical A3 report; superseded by A4)
+## Completion note
+
+**Status: COMPLETE (A4, 2026-11-30).** All 20 effective obligations are reconciled in the local ledger: AC-01–AC-10, AC-11.1, AC-12–AC-17, DOC-01–DOC-03. AC-11 remains historical (superseded by AC-11.1).
+
+- **Final validation:** `eng/validate.ps1` on commit `f381f69` (pwsh 7): 215 of 215 tests passed, exit 0, with the fixture verifiers and hygiene check. The earlier A4 run failed only on LibreOffice UNO startup timing under parallel test load; the affected classes now run serially in the `CliProcess` collection.
+- **A4 test corrections:** the YOLO result-set-commit cancellation is acknowledged at the second, real-workspace commit with the full boundary sequence asserted; the redundant 60-second automated timeout test is removed. The installed timeout behaviour was verified in A3.
+- **Owner acceptance (A4):** the interactive Windows Ctrl+C observation was never made. Scripted console Ctrl+C is not delivered on this host (a control run against a plain `ping.exe` was not interrupted). The owner accepts this as residual risk, not as a successful observation. AC-16 and AC-17 rest on the production handler, the named checkpoint, the deterministic safe-boundary tests, and the installed diagnostic's readiness, help and timeout evidence.
+- **Candidate:** the packaged runtime is the A3 candidate `Yadg.1.2.0` (SHA256 `6fe552db9a9d8fcfd2abf01f0b0be391f286c3a5cf3baa63fcf88fa39c03d154`). A4 changed tests only, so the package and native Office evidence were reused, not regenerated.
+- **HR-M0021-01:** withdrawn by A3, not a gate; no approval, rejection or waiver recorded.
+- **Not done:** no merge, version bump, release or publication.
+
+## Historical A3 completion note (superseded by A4)
 
 **Historical status after A3 (2026-11-29): not COMPLETE.** Implementation and nonhuman validation are complete except for one interactive check. The final candidate is `Yadg.1.2.0` (SHA256 `6fe552db9a9d8fcfd2abf01f0b0be391f286c3a5cf3baa63fcf88fa39c03d154`), code revision `46f0bb2` plus milestone documentation.
 
