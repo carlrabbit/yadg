@@ -141,9 +141,18 @@ Run focused regressions above plus canonical `./eng/validate.ps1`. Repack throug
 
 **Cause classification:** cancellation, SVG attribute/PI checks, diagnostic location and active-document contradictions are repairs of explicit original requirements, not new product scope. Native evidence deviations reflect a fixture/host verification issue; A2 resolves the verification approach without waiving native reference or visual acceptance. No extra permanent obligations or new dependencies are warranted.
 
-## Completion note (historical implementation report before A2)
+## Completion note
 
-**Pre-A2 reported implementation status (superseded by corrections required):** complete on `planning/M0021-diagramforge` at `fa7c8c1`, except the blocking human artifact-quality review **HR-M0021-01**, which is pending. No approval has been recorded. The milestone is not complete until that review is recorded as approved.
+**Current status after A2 (2026-11-29):** A2 corrections are implemented on `planning/M0021-diagramforge` at code revision `55a75787c34e110bace51bbba86964f6c86bc825`. The canonical `eng/validate.ps1` passes under pwsh 7 (211/211 tests, fixture verifiers, hygiene); `eng/pack.ps1` passes and the isolated install of the repacked candidate (SHA256 `D19E1188…`) reports version 1.2.0, help exit 0 and SVG parts in authored DOCX and PPTX. Native Word, PowerPoint and LibreOffice evidence was regenerated for this candidate and the review manifest rebound to it.
+
+**Not yet at the human-review gate.** Two nonhuman items remain blocked on this host and are reported rather than claimed:
+
+- **AC-11, Writer-origin numbered reference:** no native Writer `SEQ` caption prototype could be produced through the available LibreOffice APIs or the caption command. No Word-origin substitute was used.
+- **AC-16, real-process Ctrl+C:** `eng/test-m0021-ctrl-c.ps1` delivered the interrupt but the build completed with exit 0 and no cancellation notice; the prior candidate behaves identically under this harness. In-process cancellation seams pass in the automated suite.
+
+HR-M0021-01 remains pending. No approval has been recorded. The milestone is not complete until both blocked items are resolved or accepted by the planner, and the review is recorded as approved by the human reviewer.
+
+**Pre-A2 reported implementation status (superseded by corrections required):** complete at `fa7c8c1`, except the blocking human artifact-quality review **HR-M0021-01**. This historical report is kept as evidence for the reviewed candidate only.
 
 **Delivered behavior**
 
