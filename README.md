@@ -75,6 +75,7 @@ YOLO reports each recovery as a visible degradation and still fails when it cann
 - [Markdown authoring](https://github.com/carlrabbit/yadg/blob/main/docs/user/MARKDOWN-AUTHORING.md) — source grammar, figures, text diagrams, DiagramForge diagrams, IDs, and references.
 - [Box diagrams](docs/user/BOX-DIAGRAMS.md) — Unicode and ASCII examples, validation rules, and DOCX/PPTX placement.
 - [Configuration](docs/user/CONFIGURATION.md) — annotated `YADG.md` schema-v1 and direct `--config` reference.
+- [Command-line behavior](docs/user/COMMAND-LINE.md) — help and version, stdout and stderr, exit codes, configuration selection, and Ctrl+C cancellation.
 - [DOCX template authoring](https://github.com/carlrabbit/yadg/blob/main/docs/user/DOCX-TEMPLATE-AUTHORING.md) — visible tags, front matter, styles, prototypes, and template presentation.
 - [Troubleshooting](https://github.com/carlrabbit/yadg/blob/main/docs/user/TROUBLESHOOTING.md) — diagnostics, DiagramForge failures, renderers, and YOLO behavior.
 

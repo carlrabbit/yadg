@@ -36,6 +36,8 @@ public static class Publisher
             var published = 0;
             foreach (var input in inputs)
             {
+                // Each file is an independent publication unit; earlier committed siblings remain published on cancellation.
+                OperationCancellation.Checkpoint("publish-unit");
                 var final = Path.Combine(destination!, Path.GetFileName(input));
                 var temp = Path.Combine(destination!, ".yadg-publish-" + Guid.NewGuid().ToString("N") + ".tmp");
                 try
@@ -44,7 +46,7 @@ public static class Publisher
                     File.Move(temp, final, true);
                     published++;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCancelledException)
                 {
                     diagnostics.Add(new("YADG-PUBLISH-007", $"Unable to publish '{input}' to '{final}': {ex.Message}", true, input));
                     try { if (File.Exists(temp)) File.Delete(temp); } catch { }
@@ -53,7 +55,7 @@ public static class Publisher
             }
             return new(true, diagnostics, destination, published);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCancelledException)
         {
             diagnostics.Add(new("YADG-PUBLISH-008", $"Unable to prepare publication destination '{destination}': {ex.Message}", true, destination));
             return new(false, diagnostics, destination);
