@@ -191,7 +191,19 @@ Run `./eng/validate.ps1` with the small added regressions; use `./eng/pack.ps1` 
 
 **Retrospective planner feedback:** The earlier validation design multiplied unchanged Office consumer and caption/reference contracts by the new producer, leading to unnecessary attempts to construct a Writer-native caption fixture. Review confirmed the existing embedding/caption mechanisms were reused. A3 corrects the actual planning over-specification. The old signal test's implementation is inconclusive; the newly authorized diagnostic separates OS signal verification from existing deterministic product boundary checks.
 
-## Completion note (historical A2 report; superseded by A3)
+## Completion note
+
+**Current status after A3 (2026-11-29): not COMPLETE.** Implementation and nonhuman validation are complete except for one interactive check. The final candidate is `Yadg.1.2.0` (SHA256 `6fe552db9a9d8fcfd2abf01f0b0be391f286c3a5cf3baa63fcf88fa39c03d154`), code revision `46f0bb2` plus milestone documentation.
+
+- Validation: `eng/validate.ps1` clean run 216/216 with exit 0; `eng/pack.ps1` passes. Isolated install from the package reports version 1.2.0; `debug --help` exits 0; the DOCX authored by the candidate carries three SVG parts and the PPTX carries its SVG picture part.
+- AC-11.1 (compositional native check): satisfied by a PowerPoint 16.0 render of a gradient-enabled theme deck built with the installed candidate (gradients, arrowhead markers and text visible), together with the reused A2 Word, PowerPoint and LibreOffice evidence.
+- AC-17 (`yadg debug cancellation`): command, readiness line, bounded 60-second wait and exit 2 with `YADG-DEBUG-001` verified on the installed candidate. **Not verified: a real Ctrl+C.** Scripted console Ctrl+C was not delivered in this environment (a control run against a plain `ping.exe` also was not interrupted), so the observation must be made in an interactive Windows console: start `yadg debug cancellation`, wait for `READY_FOR_CANCELLATION`, press Ctrl+C, and confirm the `debug-cancellation` notice and exit 130.
+- AC-16 depends on that same real-process observation; all in-process safe-boundary checks pass.
+- HR-M0021-01 is withdrawn by A3 and is not a gate. No approval, rejection or waiver was recorded.
+
+Completion requires only the interactive Ctrl+C observation above. No merge, version bump or publication has been performed.
+
+## Historical A2 completion note (superseded by A3)
 
 **Historical status after A2 (2026-11-29):** A2 corrections are implemented on `planning/M0021-diagramforge` at code revision `55a75787c34e110bace51bbba86964f6c86bc825`. The canonical `eng/validate.ps1` passes under pwsh 7 (211/211 tests, fixture verifiers, hygiene); `eng/pack.ps1` passes and the isolated install of the repacked candidate (SHA256 `D19E1188…`) reports version 1.2.0, help exit 0 and SVG parts in authored DOCX and PPTX. Native Word, PowerPoint and LibreOffice evidence was regenerated for this candidate and the review manifest rebound to it.
 

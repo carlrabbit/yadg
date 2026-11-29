@@ -22,6 +22,6 @@
 | M0018 | Template-based editable PowerPoint presentations | complete | Author editable PPTX slides from Markdown and prepared prototypes while preserving the established DOCX contract; both Office-origin validation paths and blocking artifact review are complete. |
 | M0019 | Unified authoring pipeline and cross-format consistency | complete | Harmonize DOCX/PPTX Markdown policy, values, Mermaid production, YOLO recovery, direct and selected authoring; prove real Office and installed-tool consumption and blocking artifact review. |
 | M0020 | Shared SVG box diagrams in PowerPoint and complete authoring guides | complete | Reuse the shared character-grid SVG in PPTX image regions; add user guides, native-origin validation, installed-tool consumer evidence and blocking artifact review. |
-| M0021 | Embedded DiagramForge and retirement of external Mermaid | ready — A3 reduced validation and cancellation diagnostic pending | Add a fork-backed pinned source dependency and native DiagramForge vector diagrams in DOCX/PPTX; retire Mermaid; verify Office and installed-tool integration. |
+| M0021 | Embedded DiagramForge and retirement of external Mermaid | A3 applied; not complete — real Ctrl+C observation (AC-17, AC-16) needs an interactive console run; HR-M0021-01 withdrawn | Add a fork-backed pinned source dependency and native DiagramForge vector diagrams in DOCX/PPTX; retire Mermaid; verify Office and installed-tool integration. |
 
 Milestone implementation starts from the active milestone document and its explicitly listed authority.
