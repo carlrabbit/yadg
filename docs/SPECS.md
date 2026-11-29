@@ -8,6 +8,10 @@ Detailed normative behavior lives in focused files under `docs/specs/`.
 
 When a focused specification explicitly states that it supersedes an earlier rule, the newer focused specification governs that overlapping subject.
 
+## CLI and process contract
+
+- `docs/specs/CLI-CONTRACT.md` — cross-cutting invocation, stdout/stderr, exit classes, configuration precedence, help/version and bounded cooperative interruption (M0021 A1); command-specific semantics remain in focused specifications.
+
 ## Core authoring and composition
 
 - `docs/specs/AUTHORING-EXPERIENCE.md` — workspace bootstrap, configurable Markdown authoring policies, diagnostics, `check --list`, and authoring-oriented CLI behavior.
