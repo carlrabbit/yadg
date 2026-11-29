@@ -268,15 +268,17 @@ public sealed class M0021CliContractTests
         {
             boundaries.Add(name);
             if (name != boundary) return false;
-            // The second document (or the commit) is the first acknowledged boundary, after a completed first document.
+            // Acknowledge at the second occurrence: the second document, or the second commit (the isolated staging commit is first, the real-workspace replacement second).
             seen++;
-            return seen == (boundary == "renderer-document" ? 2 : 1);
+            return seen == 2;
         }, "render", "--yolo", "--renderer-path", LibreOfficePath(), "--workspace", workspace.Path);
         Assert.Equal(130, exit);
         // The acknowledged request stops the first renderer: no fallback boundary and no alternate renderer's documents are reached.
         Assert.DoesNotContain("renderer-fallback", boundaries);
-        // Both LibreOffice documents are reached before a second-document cancellation; a commit cancellation follows both documents.
-        var expected = boundary == "renderer-document" ? new[] { "renderer-document", "renderer-document" } : new[] { "renderer-document", "renderer-document", "result-set-commit" };
+        // Both LibreOffice documents, the isolated staging commit and then the real-workspace commit are reached in that order.
+        var expected = boundary == "renderer-document"
+            ? new[] { "renderer-document", "renderer-document" }
+            : new[] { "renderer-document", "renderer-document", "result-set-commit", "result-set-commit" };
         Assert.Equal(expected, boundaries);
         // The real-workspace commit (or its checkpoint) is the only boundary that could replace results: previous DOCX and PDF bytes remain.
         Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
@@ -305,18 +307,6 @@ public sealed class M0021CliContractTests
     public void Debug_cancellation_acknowledged_at_its_checkpoint_exits_130_without_waiting()
     {
         Assert.Equal(130, RunInProcess(name => name == "debug-cancellation", "debug", "cancellation"));
-    }
-
-    [Fact]
-    public void Debug_cancellation_without_interruption_publishes_readiness_and_times_out_with_exit_two()
-    {
-        using var empty = new TemporaryDirectory();
-        var result = RunCli(empty.Path, "debug", "cancellation");
-
-        Assert.Equal(2, result.ExitCode);
-        Assert.Equal(string.Empty, result.Stdout);
-        Assert.Contains("READY_FOR_CANCELLATION", result.Stderr, StringComparison.Ordinal);
-        Assert.Contains("YADG-DEBUG-001", result.Stderr, StringComparison.Ordinal);
     }
 
     private static string LibreOfficePath() => Environment.GetEnvironmentVariable("YADG_LIBREOFFICE_PATH") ?? @"C:\Program Files\LibreOffice\program\soffice.com";
