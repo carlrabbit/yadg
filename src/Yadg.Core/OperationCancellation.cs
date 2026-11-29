@@ -30,6 +30,12 @@ public static class OperationCancellation
     public static void Request() => Interlocked.Exchange(ref _requested, 1);
 
     /// <summary>
+    /// Clears a production request at the start of each CLI invocation so that a request acknowledged in one in-process
+    /// invocation does not cancel the next. The deterministic test probe is not affected.
+    /// </summary>
+    public static void Reset() => Interlocked.Exchange(ref _requested, 0);
+
+    /// <summary>
     /// Deterministic test seam: when set on the current logical execution context, the probe is asked at each checkpoint
     /// and a <see langword="true"/> answer acknowledges cancellation at that boundary. Production code never sets it.
     /// </summary>

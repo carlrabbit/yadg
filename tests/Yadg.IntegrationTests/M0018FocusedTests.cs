@@ -11,6 +11,7 @@ using System.Diagnostics;
 
 namespace Yadg.IntegrationTests;
 
+[Collection(CliProcessCollection.Name)]
 public sealed class M0018FocusedTests
 {
     private const string M0020Diagram = "┌────────────┐\n│ Outer      │\n│ ┌──────┐   │\n│ │Inner │   │\n│ └──────┘   │\n└────────────┘\n  ↓\n  ↓";

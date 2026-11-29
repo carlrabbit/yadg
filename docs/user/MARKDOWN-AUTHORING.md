@@ -2,7 +2,7 @@
 
 This is the canonical source-authoring guide for YADG.
 
-Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, external producers, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
+Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, the DiagramForge theme, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
 
 For template construction, see [DOCX template authoring](DOCX-TEMPLATE-AUTHORING.md).
 

@@ -2,7 +2,7 @@
 
 ## Status and precedence
 
-Normative M0020 specialization of `TEXT-DIAGRAMS.md`, `PRESENTATION-AUTHORING.md`, and `CROSS-FORMAT-AUTHORING.md` for **built-in** character-grid diagrams rendered inside PPTX image regions. Existing DOCX diagram semantics and external Mermaid/PNG producer semantics remain in force. This file overrides older PPTX image-region text that lists only PNG/JPEG and Mermaid for this one additional source type.
+Normative M0020 specialization of `TEXT-DIAGRAMS.md`, `PRESENTATION-AUTHORING.md`, and `CROSS-FORMAT-AUTHORING.md` for **built-in** character-grid diagrams rendered inside PPTX image regions. Existing DOCX diagram semantics remain in force; external Mermaid production was retired in M0021 (see `DIAGRAMFORGE.md`). This file overrides older PPTX image-region text that lists only PNG/JPEG and Mermaid for this one additional source type.
 
 ## Product boundary
 
@@ -48,7 +48,7 @@ The explicit fence requires a stable ID using existing ID syntax and permits onl
 
 ## Strict, YOLO and transactions
 
-Use the **existing** shared text-diagram parse/error semantics for invalid explicit geometry, ambiguous occlusion, missing ID and malformed attributes. These remain **fatal under strict and YOLO**; do not recover by inventing shapes, omitting content or using an arbitrary placeholder. Qualifying auto-detection uses the established conservative success/false-negative rules, rather than claiming recoveries for weak candidates. SVG authoring/packaging/interoperability failure is fatal with contextual slide/region/source diagnostic and must leave existing deck output bytes unchanged, including selected-deck and direct one-file transactions. No silently substituted PNG-only output or fallback to a different template. An explicit diagram does not require or invoke `producers.mermaid`.
+Use the **existing** shared text-diagram parse/error semantics for invalid explicit geometry, ambiguous occlusion, missing ID and malformed attributes. These remain **fatal under strict and YOLO**; do not recover by inventing shapes, omitting content or using an arbitrary placeholder. Qualifying auto-detection uses the established conservative success/false-negative rules, rather than claiming recoveries for weak candidates. SVG authoring/packaging/interoperability failure is fatal with contextual slide/region/source diagnostic and must leave existing deck output bytes unchanged, including selected-deck and direct one-file transactions. No silently substituted PNG-only output or fallback to a different template. An explicit diagram does not require or invoke any external producer.
 
 ## Validation and compatibility
 

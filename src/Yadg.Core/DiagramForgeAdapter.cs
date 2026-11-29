@@ -67,7 +67,8 @@ public static class DiagramForgeAdapter
         var replacements = new Dictionary<string, YadgFigure>(StringComparer.Ordinal);
         foreach (var figure in document.Figures.Values.Where(f => f.GeneratedSource is not null && f.GeneratedSvg is null))
         {
-            var rendered = Render(figure.GeneratedSource!, themeJson, figure.SourcePath, figure.Id);
+            var location = figure.SourceLine is { } line ? $"{figure.SourcePath}:{line}" : figure.SourcePath;
+            var rendered = Render(figure.GeneratedSource!, themeJson, location, figure.Id);
             diagnostics.AddRange(rendered.Diagnostics);
             if (rendered.Svg is null) continue;
             replacements[figure.Id] = figure with { GeneratedSvg = rendered.Svg };

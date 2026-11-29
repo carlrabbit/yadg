@@ -179,7 +179,7 @@ public static class PresentationMarkdownParser
                 if (!match.Success) { diagnostics.Add(new(MarkdownDocumentParser.DiagramForgeFenceCode, "DiagramForge fence requires exactly a stable ID and optional caption=\"...\" attribute.", true, Location(sourcePath, block.Line))); return null; }
                 var forgeSource = fenced.Lines.ToString();
                 if (string.IsNullOrWhiteSpace(forgeSource)) { diagnostics.Add(new(MarkdownDocumentParser.DiagramForgeEmptyCode, "DiagramForge source must not be empty.", true, Location(sourcePath, block.Line))); return null; }
-                return new PresentationDiagramForgeSource(forgeSource, match.Groups["id"].Value, match.Groups["caption"].Success ? match.Groups["caption"].Value : null, sourcePath);
+                return new PresentationDiagramForgeSource(forgeSource, match.Groups["id"].Value, match.Groups["caption"].Success ? match.Groups["caption"].Value : null, sourcePath, block.Line + 1);
             }
             if (language == "diagram")
             {

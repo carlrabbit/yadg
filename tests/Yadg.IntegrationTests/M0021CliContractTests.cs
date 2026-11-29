@@ -7,6 +7,7 @@ using Yadg.Core;
 namespace Yadg.IntegrationTests;
 
 /// <summary>M0021 A1 CLI contract: real process streams, exit classes, configuration isolation, help/version and cooperative cancellation.</summary>
+[Collection(CliProcessCollection.Name)]
 public sealed class M0021CliContractTests
 {
     private const string Semantic = "flowchart LR\n  A[Plan] --> B[Build]";
@@ -189,6 +190,100 @@ public sealed class M0021CliContractTests
         var exit = RunInProcess(name => name == "presentation-commit", "presentation", "build", "--id", "deck", "--workspace", workspace.Path);
         Assert.Equal(130, exit);
         Assert.Equal(previous, File.ReadAllBytes(output));
+    }
+
+    [Fact]
+    public void Workspace_check_cancellation_exits_130_and_a_later_in_process_invocation_is_not_cancelled()
+    {
+        using var workspace = new TemporaryDirectory();
+        File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(Path.Combine(workspace.Path, "content.md"), "# Architecture {#architecture}\n\nHello.");
+        CreateDocxTemplate(Path.Combine(workspace.Path, "YadgTemplates", "a.docx"), "{{content:architecture}}", null);
+        CreateDocxTemplate(Path.Combine(workspace.Path, "YadgTemplates", "b.docx"), "{{content:architecture}}", null);
+        try
+        {
+            // The first invocation acknowledges a production request at the first template boundary; the next template is never checked.
+            var checks = 0;
+            var first = RunInProcess(name =>
+            {
+                if (name != "check-template") return false;
+                checks++;
+                if (checks == 1) OperationCancellation.Request();
+                return false;
+            }, "check", "--workspace", workspace.Path);
+            Assert.Equal(130, first);
+            Assert.Equal(1, checks);
+
+            // A successive invocation in the same process resets the production request and runs to completion.
+            Assert.Equal(0, RunInProcess(null, "check", "--workspace", workspace.Path));
+        }
+        finally { OperationCancellation.Reset(); }
+    }
+
+    [Theory]
+    [InlineData("libreoffice", "renderer-document")]
+    [InlineData("libreoffice", "result-set-commit")]
+    [InlineData("word", "renderer-document")]
+    [InlineData("word", "result-set-commit")]
+    public void Strict_render_cancellation_at_a_safe_boundary_exits_130_and_keeps_previous_outputs(string renderer, string boundary)
+    {
+        using var workspace = new TemporaryDirectory();
+        var words = Path.Combine(workspace.Path, "YadgWords");
+        Directory.CreateDirectory(words);
+        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous");
+        CopyRenderInputs(workspace.Path);
+
+        var arguments = renderer == "word"
+            ? new[] { "render", "--renderer", renderer, "--workspace", workspace.Path }
+            : new[] { "render", "--renderer", renderer, "--renderer-path", LibreOfficePath(), "--workspace", workspace.Path };
+        var exit = RunInProcess(name => name == boundary, arguments);
+        Assert.Equal(130, exit);
+        Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(words, "previous.docx")));
+    }
+
+    [Theory]
+    [InlineData("renderer-document")]
+    [InlineData("result-set-commit")]
+    public void Yolo_render_cancellation_exits_130_without_fallback_and_keeps_previous_outputs(string boundary)
+    {
+        using var workspace = new TemporaryDirectory();
+        var words = Path.Combine(workspace.Path, "YadgWords");
+        Directory.CreateDirectory(words);
+        File.WriteAllText(Path.Combine(words, "previous.docx"), "previous");
+        CopyRenderInputs(workspace.Path);
+
+        var seen = 0;
+        var boundaries = new List<string>();
+        var exit = RunInProcess(name =>
+        {
+            boundaries.Add(name);
+            if (name != boundary) return false;
+            // The second document (or the commit) is the first acknowledged boundary, after a completed first document.
+            seen++;
+            return seen == (boundary == "renderer-document" ? 2 : 1);
+        }, "render", "--yolo", "--renderer-path", LibreOfficePath(), "--workspace", workspace.Path);
+        Assert.Equal(130, exit);
+        // The acknowledged request stops the first renderer: no fallback boundary and no alternate renderer's documents are reached.
+        Assert.DoesNotContain("renderer-fallback", boundaries);
+        // Both LibreOffice documents are reached before a second-document cancellation; a commit cancellation follows both documents.
+        var expected = boundary == "renderer-document" ? new[] { "renderer-document", "renderer-document" } : new[] { "renderer-document", "renderer-document", "result-set-commit" };
+        Assert.Equal(expected, boundaries);
+        Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(words, "previous.docx")));
+    }
+
+    private static string LibreOfficePath() => Environment.GetEnvironmentVariable("YADG_LIBREOFFICE_PATH") ?? @"C:\Program Files\LibreOffice\program\soffice.com";
+
+    /// <summary>Authors two real DOCX inputs through the CLI, as the product does, so renderers receive authored PreWords.</summary>
+    private static void CopyRenderInputs(string workspaceRoot)
+    {
+        File.WriteAllText(Path.Combine(workspaceRoot, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(Path.Combine(workspaceRoot, "content.md"), "# Architecture {#architecture}\n\nHello.");
+        CreateDocxTemplate(Path.Combine(workspaceRoot, "YadgTemplates", "a.docx"), "{{content:architecture}}", null);
+        CreateDocxTemplate(Path.Combine(workspaceRoot, "YadgTemplates", "b.docx"), "{{content:architecture}}", null);
+        Assert.Equal(0, RunInProcess(null, "build", "--workspace", workspaceRoot));
+        Assert.Equal(2, Directory.GetFiles(Path.Combine(workspaceRoot, "YadgPreWords"), "*.docx").Length);
     }
 
     /// <summary>

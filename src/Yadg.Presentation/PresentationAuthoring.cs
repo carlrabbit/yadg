@@ -131,7 +131,8 @@ public static class PresentationAuthoring
 
     private static PresentationBlock ResolveDiagramForge(PresentationDiagramForgeSource source, string? themeJson, List<Diagnostic> diagnostics)
     {
-        var rendered = DiagramForgeAdapter.Render(source.Source, themeJson, source.SourcePath, source.Id);
+        var location = source.SourceLine is { } line ? $"{source.SourcePath}:{line}" : source.SourcePath;
+        var rendered = DiagramForgeAdapter.Render(source.Source, themeJson, location, source.Id);
         diagnostics.AddRange(rendered.Diagnostics);
         if (rendered.Svg is null) return source;
         // Caption is accessibility metadata for the picture; without one, use the diagram's own text labels.

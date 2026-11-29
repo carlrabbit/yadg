@@ -42,6 +42,8 @@ public static class Program
             return SuccessExitCode;
         }
         _operationExitCode = null;
+        // A request acknowledged by an earlier in-process invocation must not cancel this one.
+        OperationCancellation.Reset();
         ConsoleCancelEventHandler interruption = (_, eventArgs) =>
         {
             // The first request is cooperative; a second request uses the default process termination.
@@ -80,7 +82,8 @@ public static class Program
         }
         catch (OperationCancelledException ex)
         {
-            Console.Error.WriteLine($"cancelled: interruption acknowledged at safe boundary '{ex.Boundary}'; no further work was started and no new output was committed. Previously committed outputs are unchanged.");
+            // Work that finished and committed before this boundary in this invocation is kept; the unit at the boundary was not committed.
+            Console.Error.WriteLine($"cancelled: interruption acknowledged at safe boundary '{ex.Boundary}'; no further work was started and the output at that boundary was not committed. Outputs committed earlier in this invocation are retained; all other outputs are unchanged.");
             return CancelledExitCode;
         }
         catch (Exception ex)
@@ -609,6 +612,7 @@ public static class Program
         var diagnostics = new List<Diagnostic>();
         foreach (var deck in workspace.Presentations)
         {
+            OperationCancellation.Checkpoint("check-presentation");
             try
             {
                 var sources = deck.SourcePaths.Select(path => new PresentationSource(path, File.ReadAllText(path))).ToArray();
@@ -693,6 +697,7 @@ public static class Program
         var usable = 0;
         foreach (var template in workspace.Templates)
         {
+            OperationCancellation.Checkpoint("check-template");
             try
             {
                 var analysis = WordAuthoring.Analyze(template, workspace.Document, workspace.Values.Values, yolo);
@@ -870,7 +875,7 @@ public static class Program
             FinalizedOutputCommit.Commit(workspaceRoot, Path.Combine(stage, "YadgWords"), result.ActualRenderer == "libreoffice" ? Path.Combine(stage, "YadgPdfs") : null);
             return result;
         }
-        catch (Exception ex) { return new(false, new[] { new RendererDiagnostic("YADG-YOLO-STAGE-001", $"Staged renderer output could not be committed safely: {ex.Message}") }, ActualRenderer: rendererId); }
+        catch (Exception ex) when (ex is not OperationCancelledException) { return new(false, new[] { new RendererDiagnostic("YADG-YOLO-STAGE-001", $"Staged renderer output could not be committed safely: {ex.Message}") }, ActualRenderer: rendererId); }
         finally { try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch { } }
     }
 }

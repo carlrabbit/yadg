@@ -230,7 +230,8 @@ public static class MarkdownDocumentParser
                 diagnostics.Add(Positioned(DiagramForgeEmptyCode, "DiagramForge source must not be empty.", block, location));
                 return null;
             }
-            return new YadgFigure(forgeMetadata.Groups["id"].Value, forgeMetadata.Groups["caption"].Value, "<generated-diagramforge.svg>", location, null, forgeSource);
+            // The opening fence line is kept separately from the real file path so native diagnostics can name the exact fence.
+            return new YadgFigure(forgeMetadata.Groups["id"].Value, forgeMetadata.Groups["caption"].Value, "<generated-diagramforge.svg>", location, null, forgeSource) { SourceLine = block.Line + 1 };
         }
         if (block is ParagraphBlock paragraph)
         {

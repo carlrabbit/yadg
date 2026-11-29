@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Yadg.Core;
 using Yadg.Renderer;
 
 namespace Yadg.WordRenderer;
@@ -25,7 +26,13 @@ public sealed class WordRenderer
         var stage = Path.Combine(session, "stage");
         Directory.CreateDirectory(stage);
         var result = new RenderResult(false, diagnostics, ActualRenderer: "word");
-        var thread = new Thread(() => result = RenderOnSta(root, inputs, stage, diagnostics)) { IsBackground = true, Name = "YADG Microsoft Word renderer" };
+        // Cancellation is acknowledged on the STA worker after its owned Word cleanup and is relayed here, never left unhandled on the worker.
+        OperationCancelledException? cancelled = null;
+        var thread = new Thread(() =>
+        {
+            try { result = RenderOnSta(root, inputs, stage, diagnostics); }
+            catch (OperationCancelledException ex) { cancelled = ex; }
+        }) { IsBackground = true, Name = "YADG Microsoft Word renderer" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         if (!thread.Join(TimeoutMs))
@@ -34,6 +41,7 @@ public sealed class WordRenderer
             result = new(false, diagnostics, ActualRenderer: "word");
         }
         try { if (Directory.Exists(session)) Directory.Delete(session, true); } catch { }
+        if (cancelled is not null) throw cancelled;
         return result;
     }
 
@@ -54,6 +62,8 @@ public sealed class WordRenderer
             try { word.AutomationSecurity = 3; } catch { }
             foreach (var input in inputs)
             {
+                // Each document is an independent unit: the request is acknowledged before Word opens it.
+                OperationCancellation.Checkpoint("renderer-document");
                 var stagedInput = Path.Combine(stage, "input-" + Path.GetFileName(input));
                 var stagedOutput = Path.Combine(stage, Path.GetFileName(input));
                 File.Copy(input, stagedInput, true);
@@ -84,6 +94,11 @@ public sealed class WordRenderer
             foreach (var input in inputs) File.Move(Path.Combine(stage, Path.GetFileName(input)), Path.Combine(output, Path.GetFileName(input)));
             FinalizedOutputCommit.Commit(root, output, null);
             return new(true, diagnostics, version, ActualRenderer: "word");
+        }
+        catch (OperationCancelledException)
+        {
+            // Not a Word failure: no fallback. The finally below releases Word before the request is relayed to the caller.
+            throw;
         }
         catch (COMException ex)
         {

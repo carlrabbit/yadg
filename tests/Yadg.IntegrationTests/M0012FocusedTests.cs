@@ -6,6 +6,7 @@ using Yadg.Word;
 
 namespace Yadg.IntegrationTests;
 
+[Collection(CliProcessCollection.Name)]
 public sealed class M0012FocusedTests
 {
     [Fact]

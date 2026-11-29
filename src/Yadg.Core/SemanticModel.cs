@@ -35,6 +35,9 @@ public sealed record YadgBlockQuote(IReadOnlyList<YadgBlock> Blocks) : YadgBlock
 public sealed record YadgFigure(string Id, string AltText, string AssetPath, string SourcePath, ImageAsset? Asset = null, string? GeneratedSource = null) : YadgBlock
 {
     public string? GeneratedSvg { get; init; }
+
+    /// <summary>One-based line of the opening fence in <see cref="SourcePath"/>; diagnostics only, never used for path resolution.</summary>
+    public int? SourceLine { get; init; }
 }
 public sealed record YadgDiagram(string SvgContent, string SourcePath) : YadgBlock;
 

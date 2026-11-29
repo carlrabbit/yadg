@@ -31,7 +31,7 @@ public static partial class DiagramForgeSvgValidator
     private static readonly Regex Length = LengthPattern();
     private static readonly Regex UrlFunction = UrlFunctionPattern();
     private static readonly Regex LocalUrlTarget = LocalUrlTargetPattern();
-    private static readonly Regex ViewBoxNumber = ViewBoxPattern();
+    private static readonly Regex ViewBox = ViewBoxPattern();
 
     public static SvgValidationResult Validate(string svg)
     {
@@ -49,6 +49,9 @@ public static partial class DiagramForgeSvgValidator
         }
         var root = document.Root;
         if (root is null || root.Name != SvgNs + "svg") return Invalid("the root element is not an SVG svg element");
+        // Any processing instruction (including xml-stylesheet links) is an active or external hook; the XML declaration is not a node.
+        if (document.DescendantNodes().OfType<XProcessingInstruction>().Any())
+            return Invalid("processing instructions (including external stylesheet links) are not permitted in embedded figures");
 
         foreach (var element in root.DescendantsAndSelf())
         {
@@ -89,8 +92,16 @@ public static partial class DiagramForgeSvgValidator
         var height = ParseLength(root.Attribute("height")?.Value);
         var viewBox = root.Attribute("viewBox")?.Value;
         if (width is null || height is null || viewBox is null) return null;
-        var parts = ViewBoxNumber.Matches(viewBox).Select(m => ParseNumber(m.Value)).ToArray();
-        if (parts.Length != 4 || parts[2] is null || parts[3] is null || parts[2] <= 0 || parts[3] <= 0) return null;
+        // The whole attribute must be exactly four SVG numbers separated by whitespace and/or one comma; extra or malformed text is invalid.
+        var match = ViewBox.Match(viewBox);
+        if (!match.Success) return null;
+        var minX = ParseNumber(match.Groups["x"].Value);
+        var minY = ParseNumber(match.Groups["y"].Value);
+        var extentWidth = ParseNumber(match.Groups["w"].Value);
+        var extentHeight = ParseNumber(match.Groups["h"].Value);
+        if (minX is null || minY is null || extentWidth is null || extentHeight is null) return null;
+        // Origins may be zero or negative; the extent must be strictly positive.
+        if (extentWidth <= 0 || extentHeight <= 0) return null;
         return new(width.Value, height.Value);
     }
 
@@ -135,7 +146,7 @@ public static partial class DiagramForgeSvgValidator
         return double.IsFinite(number) ? number : null;
     }
 
-    [GeneratedRegex(@"^\s*(?<number>[+]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(?:px)?\s*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[ \t\r\n]*(?<number>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:px)?[ \t\r\n]*$", RegexOptions.CultureInvariant)]
     private static partial Regex LengthPattern();
 
     [GeneratedRegex(@"url\(\s*(?<target>[^)]*)\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -144,6 +155,6 @@ public static partial class DiagramForgeSvgValidator
     [GeneratedRegex(@"^#[A-Za-z0-9_\-.:]+$", RegexOptions.CultureInvariant)]
     private static partial Regex LocalUrlTargetPattern();
 
-    [GeneratedRegex(@"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[ \t\r\n]*(?<x>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:[ \t\r\n]*,[ \t\r\n]*|[ \t\r\n]+)(?<y>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:[ \t\r\n]*,[ \t\r\n]*|[ \t\r\n]+)(?<w>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:[ \t\r\n]*,[ \t\r\n]*|[ \t\r\n]+)(?<h>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\r\n]*$", RegexOptions.CultureInvariant)]
     private static partial Regex ViewBoxPattern();
 }

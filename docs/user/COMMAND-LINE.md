@@ -40,14 +40,14 @@ Each command reads only the configuration it documents:
 
 ## Cancellation (Ctrl+C)
 
-On Windows, pressing Ctrl+C asks YADG to stop cooperatively. YADG checks for the request before it starts each new document, deck or publication unit, before a renderer fallback, and before it commits each output set. When a request is acknowledged at one of those points, YADG:
+On Windows, pressing Ctrl+C asks YADG to stop cooperatively. YADG checks for the request before it starts each workspace check unit, each DOCX template or presentation build unit, each renderer document, each publication file, before a renderer fallback, before each file replacement, and before it commits each output set. When a request is acknowledged at one of those points, YADG:
 
 - stops further processing and starts no new commit;
 - prints a concise notice on stderr and exits with `130`;
-- leaves previously committed outputs unchanged, and keeps independent results that were already committed (for example, earlier published files);
+- leaves the output at that point uncommitted; outputs committed earlier in the same invocation (for example, earlier published files) are kept, and everything else is unchanged;
 - removes its own staging files on a best-effort basis, and does not stop unrelated Office processes.
 
-Cancellation is not immediate. A synchronous renderer, Office automation call or filesystem copy that is already running finishes before YADG reaches the next checkpoint. A second Ctrl+C uses the normal process termination and is not a cooperative cancellation; the shell or operating system then reports the status.
+Cancellation is not immediate. A synchronous renderer, Office automation call, DiagramForge render or filesystem copy that is already running finishes before YADG reaches the next checkpoint. Interruption does not reach inside those calls. A second Ctrl+C uses the normal process termination and is not a cooperative cancellation; the shell or operating system then reports the status.
 
 ## Scripting notes
 
