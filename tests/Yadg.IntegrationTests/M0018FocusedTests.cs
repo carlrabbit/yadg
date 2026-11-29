@@ -141,7 +141,7 @@ public sealed class M0018FocusedTests
     {
         var docs = FindRepositoryRoot();
         var diagramGuide = File.ReadAllText(Path.Combine(docs, "docs", "user", "BOX-DIAGRAMS.md"));
-        var diagramBlocks = System.Text.RegularExpressions.Regex.Matches(diagramGuide, "(?ms)^```diagram\\s+\\{#(?<info>[^}]+)\\}\\r?\\n(?<body>.*?)\\r?\\n```$");
+        var diagramBlocks = System.Text.RegularExpressions.Regex.Matches(diagramGuide, "(?ms)^```diagram\\s+\\{#(?<info>[^}]+)\\}\\r?\\n(?<body>.*?)\\r?\\n```\\r?$");
         Assert.True(diagramBlocks.Count >= 3, "The box-diagram guide must provide multiple explicit, copy-ready examples.");
         foreach (System.Text.RegularExpressions.Match block in diagramBlocks)
         {
