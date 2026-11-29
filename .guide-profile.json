@@ -2,12 +2,15 @@
   "schemaVersion": 2,
   "guideSystem": {
     "repository": "carlrabbit/agentic-project-guides",
-    "version": "0.8.0"
+    "version": "1.1.1",
+    "tag": "v1.1.1",
+    "revision": "29589dc860a57b077a619a52cfe33f9f933713b8",
+    "localPath": ".guide/system"
   },
   "appliedProfiles": [
     {
       "id": "base",
-      "version": "0.8.0",
+      "version": "1.1.1",
       "scopes": [
         {
           "kind": "repository"
@@ -16,7 +19,16 @@
     },
     {
       "id": "artifact-first-runtime",
-      "version": "0.8.0",
+      "version": "1.1.1",
+      "scopes": [
+        {
+          "kind": "repository"
+        }
+      ]
+    },
+    {
+      "id": "cli-tool",
+      "version": "1.1.1",
       "scopes": [
         {
           "kind": "repository"
@@ -28,7 +40,7 @@
   "maturityStage": "initial-implementation",
   "executionModel": {
     "baselineImplementationModel": "GPT-5.6 Luna",
-    "defaultImplementationMode": "ai-executed-human-reviewed",
+    "defaultImplementationMode": "ai-executed",
     "documentationSync": "separate-pass",
     "releaseReadiness": "separate-pass",
     "humanReview": "milestone-scoped"
@@ -52,7 +64,7 @@
   "inactiveDocumentationLayers": [
     "tbps",
     "issue-templates",
-    "repository-guide-copies",
+    "unmanaged-guide-copies",
     "research"
   ]
 }
