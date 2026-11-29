@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using DiagramForge.Models;
 
 namespace Yadg.Core;
@@ -13,6 +14,12 @@ public static class DiagramForgeThemeConfiguration
     public const string ConfigCode = "YADG-DIAGRAMFORGE-CONFIG-001";
     public const string PathCode = "YADG-DIAGRAMFORGE-THEME-001";
     public const string JsonCode = "YADG-DIAGRAMFORGE-THEME-002";
+
+    // DiagramForge serializes Theme with camelCase names; these are the only top-level keys it reads.
+    private static readonly HashSet<string> KnownCamelCaseProperties = typeof(Theme)
+        .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+        .Select(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..])
+        .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Returns the validated theme JSON text, or null with fatal diagnostics.</summary>
     public static string? LoadThemeJson(string configDirectory, string relativePath, string configLocation, List<Diagnostic> diagnostics)
@@ -68,8 +75,20 @@ public static class DiagramForgeThemeConfiguration
         {
             // Validate the native contract now; each render re-deserializes the text for fresh per-render state.
             Theme.FromJson(text);
+            // DiagramForge ignores unknown keys, so a misspelled or wrongly cased property would silently keep the default theme.
+            var known = KnownCamelCaseProperties;
+            using var document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("the theme must be a JSON object");
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (!known.Contains(property.Name))
+                {
+                    diagnostics.Add(new(JsonCode, $"diagrams.diagramforgeTheme has an unknown theme property '{property.Name}' (theme property names are camelCase, for example nodeFillColor): '{relativePath}'.", true, fullPath));
+                    return null;
+                }
+            }
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or JsonException)
         {
             diagnostics.Add(new(JsonCode, $"diagrams.diagramforgeTheme is not a valid DiagramForge theme: '{relativePath}' ({ex.Message}).", true, fullPath));
             return null;

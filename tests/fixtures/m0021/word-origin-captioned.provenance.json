@@ -1,0 +1,15 @@
+{
+  "id": "word-origin-captioned",
+  "path": "tests/fixtures/m0021/word-origin-captioned.docx",
+  "sha256": "B14E1079446E6F67784F38552FB7C19DA89E8661785812E21922E13AF041C3FE",
+  "originApplication": "Microsoft Word",
+  "applicationVersion": "16.0.20625",
+  "platform": "Microsoft Windows 10.0.26300",
+  "createdAtUtc": "2026-11-29T09:05:42.0725819Z",
+  "sourceFixture": {
+    "path": "tests/fixtures/m0010/word-origin.docx",
+    "sha256": "B1350E47584A6102A5B2BB5B3F3F5B4F056740B0101B16441EFF3214A1F1C78A"
+  },
+  "creationMethod": "Copied from the committed M0010 Word-origin fixture and extended through the real desktop Microsoft Word COM object model: a figure caption prototype (marker paragraphs, a Caption-styled paragraph with a real SEQ Figure field and {{caption}}) was added immediately after the front matter, a figureCaption binding was added to the front matter prototypes, and a {{figure:sample-figure}} placement token was added after the prototype. No other template content was changed.",
+  "purpose": "M0021 Tier 3 representative DOCX evidence: numbered figure caption and figure reference on a Word-origin template."
+}

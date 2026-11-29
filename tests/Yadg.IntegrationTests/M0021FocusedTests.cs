@@ -154,6 +154,30 @@ public sealed class M0021FocusedTests
     }
 
     [Fact]
+    public void Theme_files_with_misspelled_or_wrongly_cased_properties_are_fatal_not_silently_defaulted()
+    {
+        using var directory = new TemporaryDirectory();
+        var yadg = Path.Combine(directory.Path, "YADG.md");
+        File.WriteAllText(Path.Combine(directory.Path, "pascal.json"), "{ \"NodeFillColor\": \"#123456\" }");
+        File.WriteAllText(Path.Combine(directory.Path, "typo.json"), "{ \"nodeFillColour\": \"#123456\" }");
+        File.WriteAllText(Path.Combine(directory.Path, "camel.json"), "{ \"nodeFillColor\": \"#123456\" }");
+
+        foreach (var name in new[] { "pascal.json", "typo.json" })
+        {
+            File.WriteAllText(yadg, $"---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: {name}\n---\n");
+            var diagnostics = new List<Diagnostic>();
+            var values = WorkspaceValuesParser.Parse(yadg, diagnostics);
+            Assert.Null(values.DiagramForgeThemeJson);
+            Assert.Contains(diagnostics, d => d.Code == DiagramForgeThemeConfiguration.JsonCode && d.IsError && d.Message.Contains("unknown theme property", StringComparison.Ordinal));
+        }
+
+        File.WriteAllText(yadg, "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: camel.json\n---\n");
+        var valid = new List<Diagnostic>();
+        Assert.NotNull(WorkspaceValuesParser.Parse(yadg, valid).DiagramForgeThemeJson);
+        Assert.DoesNotContain(valid, d => d.IsError);
+    }
+
+    [Fact]
     public void Retired_producers_root_and_mermaid_fences_produce_explicit_migration_errors()
     {
         var diagnostics = new List<Diagnostic>();
