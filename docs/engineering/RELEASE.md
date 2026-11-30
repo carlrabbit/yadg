@@ -12,7 +12,7 @@ Historical release milestones remain historical evidence; this document describe
 YADG 1.2.0
 ```
 
-M0015 produces a validated release candidate and does not publish externally.
+M0015 is the intended release-readiness milestone and must be replanned before execution: its original pre-M0021 contract is historical and does not cover the current feature set. No validated release candidate or publication is claimed by this synchronization.
 
 ## Distribution
 
@@ -244,10 +244,12 @@ Tier-3 evidence must belong to the same repository revision used for the release
 
 ## Tier 4 — packaged consumer validation
 
+The original M0015 runner is absent. Replanning must establish an executable current release-validation path, reusing existing checks economically. The list below is a release planning input, not a completed or currently runnable gate.
+
 Canonical command:
 
 ```powershell
-./eng/test-m0015-tier4.ps1
+<current release consumer validation command to be selected by the replanned M0015>
 ```
 
 Install the freshly packed `Yadg 1.2.0` into an isolated tool directory and invoke the installed command.
@@ -291,6 +293,9 @@ yadg inspect template --help
 yadg build --help
 yadg render --help
 yadg publish --help
+yadg document --help
+yadg presentation --help
+yadg debug cancellation --help
 ```
 
 Help must accurately communicate:
@@ -307,7 +312,7 @@ README/examples must agree with actual help.
 
 ## Documentation release surface
 
-The M0015 planning package supplies the intended documentation content.
+Current user guides and active specs supply the intended documentation content; the replanned M0015 verifies them against the exact release candidate.
 
 Release implementation verifies rather than rewrites it.
 

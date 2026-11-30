@@ -1,7 +1,7 @@
 # Milestone — Embedded DiagramForge and retirement of external Mermaid
 
 **ID:** M0021  
-**State:** ready  
+**State:** complete (merged; not released)  
 **Type:** feature + migration
 
 **Amendments:** A1 — CLI contract closure; A2 — focused corrections; A3 (2026-11-29) — compositional validation, withdrawal of dedicated human gate and deterministic cancellation diagnostic. A4 (2026-11-29) — final test-only corrections and owner acceptance of residual signal verification risk. A4 is the latest binding amendment.
