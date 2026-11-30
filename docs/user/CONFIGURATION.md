@@ -15,7 +15,6 @@ markdown:
   codeInline: style
 diagrams:
   autoDetect: false
-  diagramforgeTheme: themes/brand.json
 references:
   headings: number
   figures: number
@@ -32,7 +31,7 @@ publish:
 Workspace notes may follow the closing delimiter.
 ```
 
-This example assumes the named template, source and native JSON theme file already exist. Omit optional settings and unused deck declarations; the minimal bootstrap enables none of them.
+This example assumes the named template and source already exist. Omit optional settings and unused deck declarations; the minimal bootstrap enables none of them. `diagrams.diagramforgeTheme` is omitted here because it requires an existing native theme file; see [Diagrams and the DiagramForge theme](#diagrams-and-the-diagramforge-theme).
 
 All keys are case-sensitive. Values are parsed as YAML and validated by the section that owns them.
 
