@@ -85,9 +85,7 @@ public sealed class M0008IntegrationTests
                 new Dictionary<string, Yadg.Core.YadgTable>(),
                 new Dictionary<string, Yadg.Core.YadgFigure> { [figure.Id] = figure }
             );
-            var values = new Yadg.Core.WorkspaceValues(
-                new Dictionary<string, string>()
-            )
+            var values = new Yadg.Core.WorkspaceValues(new Dictionary<string, string>())
             {
                 Producers = new Dictionary<string, Yadg.Core.MermaidProducerConfiguration>
                 {
@@ -196,9 +194,7 @@ public sealed class M0008IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new(
-            Path.Combine(AppContext.BaseDirectory, "yadg.exe")
-        )
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -305,9 +301,7 @@ public sealed class M0008IntegrationTests
 
     private static ProcessResult RunProcess(string executable, params string[] arguments)
     {
-        ProcessStartInfo info = new(
-            executable
-        )
+        ProcessStartInfo info = new(executable)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,

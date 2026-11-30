@@ -89,9 +89,7 @@ public sealed class M0019FocusedTests
     public void Source_value_substitution_is_literal_nonrecursive_and_missing_values_follow_mode()
     {
         List<Diagnostic> diagnostics = new();
-        Dictionary<string, string> values = new(
-            StringComparer.Ordinal
-        )
+        Dictionary<string, string> values = new(StringComparer.Ordinal)
         {
             ["name"] = "{{value:missing}}"
         };
@@ -129,9 +127,7 @@ public sealed class M0019FocusedTests
         Assert.DoesNotContain(parsed.Diagnostics, diagnostic => diagnostic.IsError);
 
         List<Diagnostic> diagnostics = new();
-        Dictionary<string, string> values = new(
-            StringComparer.Ordinal
-        )
+        Dictionary<string, string> values = new(StringComparer.Ordinal)
         {
             ["caption"] = "Q4 {{value:later}}"
         };

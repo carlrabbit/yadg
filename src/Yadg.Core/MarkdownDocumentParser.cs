@@ -746,12 +746,7 @@ public static class MarkdownDocumentParser
             ).ToArray()
         ).ToArray();
 
-        return new YadgTable(
-            id,
-            legacyHeader,
-            legacyRows,
-            caption
-        )
+        return new YadgTable(id, legacyHeader, legacyRows, caption)
         {
             GridHeader = isGridTable ? gridHeader : null,
             GridRows = isGridTable ? dataRows : null,

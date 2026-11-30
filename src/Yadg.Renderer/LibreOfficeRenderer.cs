@@ -375,9 +375,7 @@ public sealed class LibreOfficeRenderer
         int timeoutMs = TimeoutMs
     )
     {
-        ProcessStartInfo info = new(
-            python
-        )
+        ProcessStartInfo info = new(python)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -717,10 +715,7 @@ public sealed class LibreOfficeRenderer
         try
         {
             using var process = Process.Start(
-                new ProcessStartInfo(
-                    executable,
-                    "--version"
-                )
+                new ProcessStartInfo(executable, "--version")
                 {
                     UseShellExecute = false,
                     RedirectStandardOutput = true,

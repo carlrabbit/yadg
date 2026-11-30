@@ -915,9 +915,7 @@ public static class WorkspaceValuesParser
 
         var presentations = ParsePresentations(lines, close, location, diagnostics);
 
-        return new(
-            values
-        )
+        return new(values)
         {
             PublishPath = publishPath,
             ThematicBreakPolicy = thematicBreak,
@@ -926,9 +924,7 @@ public static class WorkspaceValuesParser
             References = new(headingReferences, figureReferences, tableReferences),
             Producers = producerExecutable is null
                 ? new Dictionary<string, MermaidProducerConfiguration>(StringComparer.Ordinal)
-                : new Dictionary<string, MermaidProducerConfiguration>(
-                    StringComparer.Ordinal
-                )
+                : new Dictionary<string, MermaidProducerConfiguration>(StringComparer.Ordinal)
                 {
                     ["mermaid"] = new(producerExecutable, producerArguments)
                 },

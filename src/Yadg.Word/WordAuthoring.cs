@@ -57,9 +57,7 @@ public sealed record TemplateMetadata(
     );
     public static TemplateMetadata Defaults => new(
         0,
-        new Dictionary<string, string>(
-            StringComparer.Ordinal
-        )
+        new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["heading1"] = "Heading1",
             ["heading2"] = "Heading2",
@@ -2079,10 +2077,7 @@ public static class WordAuthoring
         }
 
         var selector = metadata.Styles.GetValueOrDefault("codeInline", "__missing_codeInline__");
-        Dictionary<string, string> stylesMap = new(
-            metadata.Styles,
-            StringComparer.Ordinal
-        )
+        Dictionary<string, string> stylesMap = new(metadata.Styles, StringComparer.Ordinal)
         {
             ["codeInline"] = selector
         };

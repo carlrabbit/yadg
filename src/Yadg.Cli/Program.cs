@@ -50,21 +50,15 @@ public static class Program
             "check",
             "Validate one YADG workspace; --yolo enables explicit best-effort recoveries."
         );
-        Option<DirectoryInfo?> workspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
-        Option<bool> list = new(
-            "--list"
-        )
+        Option<bool> list = new("--list")
         {
             Description = "List discovered sources, templates, and references."
         };
-        Option<bool> yolo = new(
-            "--yolo"
-        )
+        Option<bool> yolo = new("--yolo")
         {
             Description = "Explicit best-effort authoring with visible, deterministic degradations."
         };
@@ -133,15 +127,11 @@ public static class Program
             "build",
             "Build authored DOCX templates; --yolo enables explicit best-effort presentation recoveries."
         );
-        Option<DirectoryInfo?> workspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
-        Option<bool> yolo = new(
-            "--yolo"
-        )
+        Option<bool> yolo = new("--yolo")
         {
             Description = "Explicit best-effort authoring with visible, deterministic degradations."
         };
@@ -312,34 +302,24 @@ public static class Program
             "render",
             "Finalize authored DOCX files; --yolo may use the alternate supported renderer."
         );
-        Option<DirectoryInfo?> workspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
-        Option<string> renderer = new(
-            "--renderer"
-        )
+        Option<string> renderer = new("--renderer")
         {
             Description = "Renderer ID: libreoffice (default) or word.",
             DefaultValueFactory = _ => "libreoffice"
         };
-        Option<FileInfo?> rendererPath = new(
-            "--renderer-path"
-        )
+        Option<FileInfo?> rendererPath = new("--renderer-path")
         {
             Description = "Explicit LibreOffice soffice executable path."
         };
-        Option<bool> yolo = new(
-            "--yolo"
-        )
+        Option<bool> yolo = new("--yolo")
         {
             Description = "Explicit best-effort rendering; may use the alternate supported renderer."
         };
-        Option<bool> verbose = new(
-            "--verbose"
-        )
+        Option<bool> verbose = new("--verbose")
         {
             Description = "Write invocation-local renderer phase timings to stderr."
         };
@@ -478,15 +458,11 @@ public static class Program
     private static Command CreatePublishCommand(Action fail)
     {
         Command command = new("publish", "Copy finalized DOCX files to an explicit delivery destination.");
-        Option<DirectoryInfo?> workspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
-        Option<DirectoryInfo?> publishPath = new(
-            "--publish-path"
-        )
+        Option<DirectoryInfo?> publishPath = new("--publish-path")
         {
             Description = "Delivery directory; overrides YADG.md publish.path."
         };
@@ -557,27 +533,19 @@ public static class Program
         var checkTemplate = RepeatedOption("--template", "PowerPoint .pptx template path.");
         var checkSource = RepeatedOption("--source", "Markdown slide source path; repeat to preserve source order.");
         var checkOutput = RepeatedOption("--output", "Not valid with presentation check.");
-        Option<FileInfo?> checkConfig = new(
-            "--config"
-        )
+        Option<FileInfo?> checkConfig = new("--config")
         {
             Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
         };
-        Option<bool> checkYolo = new(
-            "--yolo"
-        )
+        Option<bool> checkYolo = new("--yolo")
         {
             Description = "Enable only the documented authoring recoveries for this invocation."
         };
-        Option<string?> checkId = new(
-            "--id"
-        )
+        Option<string?> checkId = new("--id")
         {
             Description = "Validate one configured presentation by ID."
         };
-        Option<DirectoryInfo?> checkWorkspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> checkWorkspace = new("--workspace")
         {
             Description = "Workspace root for --id mode; defaults to the current directory."
         };
@@ -678,27 +646,19 @@ public static class Program
         var buildTemplate = RepeatedOption("--template", "PowerPoint .pptx template path.");
         var buildSource = RepeatedOption("--source", "Markdown slide source path; repeat to preserve source order.");
         var buildOutput = RepeatedOption("--output", "Explicit output .pptx path.");
-        Option<FileInfo?> buildConfig = new(
-            "--config"
-        )
+        Option<FileInfo?> buildConfig = new("--config")
         {
             Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
         };
-        Option<bool> buildYolo = new(
-            "--yolo"
-        )
+        Option<bool> buildYolo = new("--yolo")
         {
             Description = "Enable only the documented authoring recoveries for this invocation."
         };
-        Option<string?> buildId = new(
-            "--id"
-        )
+        Option<string?> buildId = new("--id")
         {
             Description = "Build one configured presentation by ID."
         };
-        Option<DirectoryInfo?> buildWorkspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> buildWorkspace = new("--workspace")
         {
             Description = "Workspace root for --id mode; defaults to the current directory."
         };
@@ -856,15 +816,11 @@ public static class Program
         var checkTemplate = RepeatedOption("--template", "One DOCX template path.");
         var checkSource = RepeatedOption("--source", "Markdown source path; repeat to preserve source order.");
         var checkOutput = RepeatedOption("--output", "Not valid with document check.");
-        Option<bool> checkYolo = new(
-            "--yolo"
-        )
+        Option<bool> checkYolo = new("--yolo")
         {
             Description = "Enable only the documented authoring recoveries for this invocation."
         };
-        Option<FileInfo?> checkConfig = new(
-            "--config"
-        )
+        Option<FileInfo?> checkConfig = new("--config")
         {
             Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
         };
@@ -911,15 +867,11 @@ public static class Program
         var buildTemplate = RepeatedOption("--template", "One DOCX template path.");
         var buildSource = RepeatedOption("--source", "Markdown source path; repeat to preserve source order.");
         var buildOutput = RepeatedOption("--output", "One explicit output .docx path.");
-        Option<bool> buildYolo = new(
-            "--yolo"
-        )
+        Option<bool> buildYolo = new("--yolo")
         {
             Description = "Enable only the documented authoring recoveries for this invocation."
         };
-        Option<FileInfo?> buildConfig = new(
-            "--config"
-        )
+        Option<FileInfo?> buildConfig = new("--config")
         {
             Description = "Explicit schema-v1 direct authoring config; no config is read implicitly."
         };
@@ -2036,9 +1988,7 @@ public static class Program
     private static Command CreateInitCommand(Action fail)
     {
         Command command = new("init", "Create a starter YADG workspace without overwriting existing files.");
-        Option<DirectoryInfo?> workspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
@@ -2090,15 +2040,11 @@ public static class Program
     {
         Command command = new("inspect", "Inspect template resources.");
         Command styles = new("styles", "List Word styles, aliases, visibility, and numbering information.");
-        Option<DirectoryInfo?> workspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
-        Option<string?> template = new(
-            "--template"
-        )
+        Option<string?> template = new("--template")
         {
             Description = "One top-level DOCX template filename."
         };
@@ -2167,15 +2113,11 @@ public static class Program
             "template",
             "Explain YADG presentation roles, examples, locations, and fallback choices."
         );
-        Option<DirectoryInfo?> templateWorkspace = new(
-            "--workspace"
-        )
+        Option<DirectoryInfo?> templateWorkspace = new("--workspace")
         {
             Description = "Workspace root; defaults to the current directory."
         };
-        Option<string?> templateFile = new(
-            "--template"
-        )
+        Option<string?> templateFile = new("--template")
         {
             Description = "One top-level DOCX template filename."
         };

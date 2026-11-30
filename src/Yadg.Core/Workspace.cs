@@ -89,14 +89,7 @@ public static class WorkspaceLoader
             );
         }
 
-        return new(
-            root,
-            Array.Empty<string>(),
-            Array.Empty<string>(),
-            EmptyDocument(),
-            values,
-            diagnostics
-        )
+        return new(root, Array.Empty<string>(), Array.Empty<string>(), EmptyDocument(), values, diagnostics)
         {
             Presentations = selected
         };

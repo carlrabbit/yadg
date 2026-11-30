@@ -138,9 +138,7 @@ public sealed class M0003IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new(
-            Path.Combine(AppContext.BaseDirectory, "yadg.exe")
-        )
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,

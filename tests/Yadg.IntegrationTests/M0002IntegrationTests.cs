@@ -188,9 +188,7 @@ public sealed class M0002IntegrationTests
     )
     {
         var executable = Path.Combine(AppContext.BaseDirectory, "yadg.exe");
-        ProcessStartInfo startInfo = new(
-            executable
-        )
+        ProcessStartInfo startInfo = new(executable)
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,

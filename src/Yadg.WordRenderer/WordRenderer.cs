@@ -63,9 +63,7 @@ public sealed class WordRenderer
         Directory.CreateDirectory(stage);
 
         var result = new RenderResult(false, diagnostics, ActualRenderer: "word");
-        Thread thread = new(
-            () => result = RenderOnSta(root, inputs, stage, diagnostics)
-        )
+        Thread thread = new(() => result = RenderOnSta(root, inputs, stage, diagnostics))
         {
             IsBackground = true,
             Name = "YADG Microsoft Word renderer"

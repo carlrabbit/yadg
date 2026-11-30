@@ -130,10 +130,7 @@ public sealed class M0005IntegrationTests
     )
     {
         using var process = Process.Start(
-            new ProcessStartInfo(
-                executable,
-                arguments
-            )
+            new ProcessStartInfo(executable, arguments)
             {
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
@@ -152,9 +149,7 @@ public sealed class M0005IntegrationTests
         params string[] arguments
     )
     {
-        ProcessStartInfo info = new(
-            Path.Combine(AppContext.BaseDirectory, "yadg.exe")
-        )
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -356,9 +351,7 @@ public sealed class M0005IntegrationTests
                                             new A.Offset { X = 0L, Y = 0L },
                                             new A.Extents { Cx = 3657600, Cy = 1371600 }
                                         ),
-                                        new A.PresetGeometry(
-                                            new A.AdjustValueList()
-                                        )
+                                        new A.PresetGeometry(new A.AdjustValueList())
                                         {
                                             Preset = A.ShapeTypeValues.Rectangle
                                         }

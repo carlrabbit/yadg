@@ -1653,9 +1653,7 @@ public sealed class M0018FocusedTests
 
     private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string workingDirectory, params string[] arguments)
     {
-        ProcessStartInfo start = new(
-            "dotnet"
-        )
+        ProcessStartInfo start = new("dotnet")
         {
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,

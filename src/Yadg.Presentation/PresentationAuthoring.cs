@@ -134,10 +134,7 @@ public static class PresentationAuthoring
         try
         {
             document = ResolveImages(document, effectiveRoot, producers, diagnostics, temporary, yolo);
-            return new(
-                document,
-                diagnostics
-            )
+            return new(document, diagnostics)
             {
                 TemporaryProducerDirectories = temporary,
                 Values = values ?? new Dictionary<string, string>(StringComparer.Ordinal),
