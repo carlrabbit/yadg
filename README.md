@@ -27,7 +27,7 @@ cd MyReport
 yadg init
 ```
 
-Add a prepared Word template at `YadgTemplates/report.docx` with the visible tag `{{content:introduction}}`, then author Markdown in `content.md`. YADG uses visible text tags rather than Word content controls.
+`init` creates a documented `YADG.md`, starter `content.md` and an empty `YadgTemplates/`. For DOCX, add a prepared Word template at `YadgTemplates/report.docx` with the visible tag `{{content:introduction}}`, then author Markdown in `content.md`. For PPTX-only or mixed workspaces, follow [the presentation startup walkthrough](docs/user/GETTING-STARTED.md#presentation-only-and-mixed-workspaces). YADG uses visible text tags rather than Word content controls.
 
 ```powershell
 yadg check --list
@@ -38,7 +38,7 @@ yadg publish --publish-path ./Published
 
 LibreOffice is the default renderer and can be selected explicitly with `yadg render --renderer libreoffice`. LibreOffice also produces PDF output. Publishing copies finalized DOCX only; it does not build, render, parse Markdown, or render diagrams.
 
-Successful build and render replace their YADG-owned generated result sets (`YadgPreWords`, `YadgWords`, and `YadgPdfs`). Keep unrelated files elsewhere.
+Successful build and render replace their YADG-owned generated result sets (`YadgPreWords`, `YadgPresentations`, `YadgWords`, and `YadgPdfs` as applicable). DOCX and PPTX commits are independent; `render` and `publish` are DOCX-only. Keep unrelated files elsewhere.
 
 ## Choose a diagramming path
 
@@ -71,14 +71,15 @@ YOLO reports each recovery as a visible degradation and still fails when it cann
 
 ## Guides
 
-- [Getting started](https://github.com/carlrabbit/yadg/blob/main/docs/user/GETTING-STARTED.md) — guided workspace tutorial.
-- [Markdown authoring](https://github.com/carlrabbit/yadg/blob/main/docs/user/MARKDOWN-AUTHORING.md) — source grammar, figures, text diagrams, DiagramForge diagrams, IDs, and references.
+- [Getting started](docs/user/GETTING-STARTED.md) — guided workspace tutorial.
+- [Markdown authoring](docs/user/MARKDOWN-AUTHORING.md) — source grammar, figures, text diagrams, DiagramForge diagrams, IDs, and references.
 - [Box diagrams](docs/user/BOX-DIAGRAMS.md) — Unicode and ASCII examples, validation rules, and DOCX/PPTX placement.
+- [PowerPoint presentations](docs/user/PRESENTATIONS.md) — named decks, slide source, templates and direct commands.
 - [Configuration](docs/user/CONFIGURATION.md) — annotated `YADG.md` schema-v1 and direct `--config` reference.
 - [Command-line behavior](docs/user/COMMAND-LINE.md) — help and version, stdout and stderr, exit codes, configuration selection, and Ctrl+C cancellation.
-- [DOCX template authoring](https://github.com/carlrabbit/yadg/blob/main/docs/user/DOCX-TEMPLATE-AUTHORING.md) — visible tags, front matter, styles, prototypes, and template presentation.
-- [Troubleshooting](https://github.com/carlrabbit/yadg/blob/main/docs/user/TROUBLESHOOTING.md) — diagnostics, DiagramForge failures, renderers, and YOLO behavior.
+- [DOCX template authoring](docs/user/DOCX-TEMPLATE-AUTHORING.md) — visible tags, front matter, styles, prototypes, and template presentation.
+- [Troubleshooting](docs/user/TROUBLESHOOTING.md) — diagnostics, DiagramForge failures, renderers, and YOLO behavior.
 
-The historical [AUTHORING.md](https://github.com/carlrabbit/yadg/blob/main/docs/user/AUTHORING.md) and [TEMPLATES.md](https://github.com/carlrabbit/yadg/blob/main/docs/user/TEMPLATES.md) paths remain as maintained links to the canonical guides.
+The historical [AUTHORING.md](docs/user/AUTHORING.md) and [TEMPLATES.md](docs/user/TEMPLATES.md) paths remain as maintained links to the canonical guides.
 
 YADG is licensed under MIT. Microsoft Word, LibreOffice, .NET dependencies, and other third-party software remain subject to their own licenses and terms. The embedded DiagramForge library (MIT, see its notice in the package under `THIRD-PARTY-NOTICES/DiagramForge/`) is bundled with YADG.

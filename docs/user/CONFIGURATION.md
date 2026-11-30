@@ -15,6 +15,7 @@ markdown:
   codeInline: style
 diagrams:
   autoDetect: false
+  diagramforgeTheme: themes/brand.json
 references:
   headings: number
   figures: number
@@ -31,6 +32,8 @@ publish:
 Workspace notes may follow the closing delimiter.
 ```
 
+This example assumes the named template, source and native JSON theme file already exist. Omit optional settings and unused deck declarations; the minimal bootstrap enables none of them.
+
 All keys are case-sensitive. Values are parsed as YAML and validated by the section that owns them.
 
 | Root | Type and default | Allowed children and behavior |
@@ -42,7 +45,7 @@ All keys are case-sensitive. Values are parsed as YAML and validated by the sect
 | `references` | Optional mapping | `headings`: `number` (default); `figures`: `number` (default) or `label-number`; `tables`: `number` (default) or `label-number`. Controls generated `[@id]` display and relies on real template caption/numbering mechanics. |
 | `presentations` | Optional non-empty sequence; no decks by default | Each deck has exactly `id`, `template`, `sources`, and `output`. `id` is unique; `template` is a PPTX template path; `sources` is a non-empty ordered list of Markdown paths; `output` is a unique `.pptx` basename. Declared sources are excluded from DOCX discovery. See [PowerPoint presentations](PRESENTATIONS.md). |
 | `publish` | Optional mapping; no default destination | `path`: publication destination. An explicit `--publish-path` overrides it. Publishing copies finalized DOCX and does not parse authoring sources or render diagrams. |
-| `producers` | Retired | Not supported. Its presence (even empty) is the error `YADG-MIGRATE-PRODUCERS-001` in every mode. Remove the root and run `yadg check`. External producers and the Mermaid executable configuration were removed in M0021. |
+| `producers` | Retired | Not supported. Its presence (even empty) is the error `YADG-MIGRATE-PRODUCERS-001` in authoring configuration (strict and YOLO). Downstream render/publish do not load unrelated authoring settings. Remove the root and run `yadg check`. External producers and the Mermaid executable configuration were removed in M0021. |
 
 `YADG.md` without front matter is valid and means empty values, default Markdown policies, auto-detection off, no DiagramForge theme, no presentation declarations, and no publication destination. Front matter opens on the first effective line with exactly `---` and closes on the next exact `---`; an unclosed region is an error. UTF-8 BOM is allowed.
 
@@ -54,15 +57,16 @@ Workspace template and source paths follow the workspace presentation rules. Loc
 
 ## Direct `--config`
 
-Direct `yadg presentation check/build --template ... --source ... --output ...` commands do not discover a workspace or read ambient `YADG.md`. An explicit `--config <file>` is one YAML mapping document without Markdown front matter. It is not a workspace marker. Allowed roots are `yadg`, `markdown`, `values`, `diagrams`, and `references`; `presentations`, `publish` and the retired `producers` are not allowed. `yadg.version` must be `1`. Detection is off unless this file explicitly sets `diagrams.autoDetect: true`.
+Direct `yadg document check/build` and `yadg presentation check/build` commands with explicit `--template` and ordered `--source` do not discover a workspace or read ambient `YADG.md`. Build requires `--output`; check does not accept it. An explicit `--config <file>` is one YAML mapping document without Markdown front matter. It is not a workspace marker. Allowed roots are `yadg`, `markdown`, `values`, `diagrams`, and `references`; `presentations`, `publish` and the retired `producers` are not allowed. `yadg.version` must be `1`. Detection is off unless this file explicitly sets `diagrams.autoDetect: true`.
 
 Direct source and template paths resolve from the caller's working directory. Image paths retain direct-authoring root and source-file constraints. A `diagrams.diagramforgeTheme` path in a direct config resolves relative to the config file's directory. No other workspace source or template is discovered. `--yolo` is invocation-local and does not change configuration.
 
 ## Diagrams and the DiagramForge theme
 
-`diagrams.diagramforgeTheme` is an optional relative path to a native DiagramForge JSON theme file, for example `themes/brand.json`. It applies to every `diagramforge` fence in the workspace or direct deck.
+`diagrams.diagramforgeTheme` is an optional relative path to a native DiagramForge JSON theme file, for example `themes/brand.json`. It applies to every `diagramforge` fence in the applicable workspace, direct document or direct deck.
 
 - Absolute paths, paths that leave the configuration directory, wildcards, URLs, missing files, unreadable files and malformed theme JSON are errors, even when no diagram uses the theme. Diagnostics: `YADG-DIAGRAMFORGE-THEME-001` (path or file) and `YADG-DIAGRAMFORGE-THEME-002` (invalid theme).
+- Theme JSON must be an object using native camelCase property names; unknown or incorrectly cased properties are errors (`YADG-DIAGRAMFORGE-THEME-002`). For example, a file with `{"nodeFillColor":"#123456"}` overrides the native default for that property.
 - Without this key, DiagramForge's default theme is used.
 - Native source front matter (for example `theme: forest`) and native per-source options take precedence over the configured theme. YADG adds no theme schema.
 
