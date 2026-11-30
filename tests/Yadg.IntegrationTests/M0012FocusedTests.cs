@@ -51,9 +51,21 @@ public sealed class M0012FocusedTests
         try
         {
             Assert.Equal(0, Program.Main(new[] { "init", "--workspace", root }));
-            Assert.True(File.Exists(Path.Combine(root, "YADG.md")));
+            Assert.Equal(new[] { "YADG.md", "YadgTemplates", "content.md" }, Directory.EnumerateFileSystemEntries(root).Select(path => Path.GetFileName(path)!).OrderBy(name => name, StringComparer.Ordinal).ToArray());
+            Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(root, "YadgTemplates")));
+            var marker = Path.Combine(root, "YADG.md");
+            var starter = File.ReadAllText(marker);
+            Assert.Contains("#   diagramforgeTheme: themes/brand.json", starter, StringComparison.Ordinal);
+            Assert.Contains("# presentations:", starter, StringComparison.Ordinal);
+            Assert.Contains("PPTX-only", starter, StringComparison.Ordinal);
+            var diagnostics = new List<Diagnostic>();
+            var values = WorkspaceValuesParser.Parse(marker, diagnostics);
+            Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
+            Assert.Empty(values.Values);
+            Assert.Empty(values.Presentations);
+            Assert.False(values.DiagramsAutoDetect);
+            Assert.Null(values.DiagramForgeThemeJson);
             Assert.Contains("introduction", File.ReadAllText(Path.Combine(root, "content.md")), StringComparison.Ordinal);
-            Assert.False(Directory.Exists(Path.Combine(root, "YadgPreWords")));
             File.WriteAllText(Path.Combine(root, "content.md"), "keep");
             Assert.Equal(2, Program.Main(new[] { "init", "--workspace", root }));
             Assert.Equal("keep", File.ReadAllText(Path.Combine(root, "content.md")));

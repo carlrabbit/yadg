@@ -4,6 +4,8 @@ YADG can create editable PowerPoint decks from Markdown and a prepared `.pptx` t
 
 ## Configure named decks
 
+For a new presentation-only workspace, follow [the starter walkthrough](GETTING-STARTED.md#presentation-only-and-mixed-workspaces). `init` creates a DOCX-oriented starter `content.md`; remove it if unused, or replace its contents with slides and declare it as a deck source. Unassigned Markdown is discovered for DOCX.
+
 Add a `presentations` sequence to `YADG.md`. Each entry has a unique `id`, a PPTX `template` under `YadgTemplates/`, an ordered non-empty list of Markdown `sources`, and a unique `.pptx` output basename.
 
 ```yaml
@@ -72,7 +74,7 @@ YADG clones only selected prototypes in Markdown order, removes control markers,
 
 ## Standalone commands
 
-For a one-off deck, use direct commands. They do not read or require `YADG.md` and do not run DOCX authoring or render diagrams with a configuration other than the explicit `--config` file.
+For a one-off deck, use direct commands. They do not read or require `YADG.md`, run DOCX authoring, finalize documents or publish. DiagramForge renders in process using native defaults unless the explicit `--config` supplies a theme (native source overrides still apply).
 
 ```powershell
 yadg presentation check --template ./templates/corporate.pptx --source ./slides/part1.md --source ./slides/part2.md
@@ -81,7 +83,7 @@ yadg presentation build --template ./templates/corporate.pptx --source ./slides/
 
 Pass one template and one or more ordered sources. `check` does not accept `--output`; `build` requires one. Direct build writes only the named file and preserves an existing output if validation or generation fails.
 
-An optional explicit `--config authoring.yaml` enables schema-v1 authoring settings, values, and diagram auto-detection. Direct commands do not read an ambient `YADG.md`. See [Configuration](CONFIGURATION.md) for the allowed roots and path behavior. `--yolo` enables only the documented invocation-local recoveries.
+An optional explicit `--config authoring.yaml` enables schema-v1 authoring settings, values, diagram auto-detection and the native DiagramForge theme. Direct commands do not read an ambient `YADG.md`. See [Configuration](CONFIGURATION.md) for the allowed roots and path behavior. `--yolo` enables only the documented invocation-local recoveries.
 
 For a configured workspace, select one declared deck without checking unrelated deck inputs:
 
@@ -103,7 +105,7 @@ flowchart LR
 ```
 ````
 
-The DiagramForge ID must be unique within the deck. Its optional caption is accessibility metadata and is not rendered as a slide caption; without one, the picture uses the diagram's text labels. The diagram is rendered in process and embedded as a native vector picture contained in the region, with its aspect ratio preserved. An invalid body, unsupported syntax or unsafe generated output fails check and build in both strict and YOLO mode; no placeholder is substituted for a failed DiagramForge diagram.
+The DiagramForge ID must be unique within the deck. Its optional caption is accessibility metadata and is not rendered as a slide caption; without one, the picture uses the diagram's text labels or the figure ID when no labels are available. The diagram is rendered in process and embedded as a native vector picture contained in the region, with its aspect ratio preserved. An invalid body, unsupported syntax or unsafe generated output fails check and build in both strict and YOLO mode; no placeholder is substituted for a failed DiagramForge diagram.
 
 ## Diagnostics and limitations
 

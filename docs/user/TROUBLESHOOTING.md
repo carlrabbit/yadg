@@ -220,7 +220,9 @@ DiagramForge is embedded, so there is no external command to configure. Check:
 - the configured `diagrams.diagramforgeTheme` path is relative, inside the configuration directory, present, and a valid DiagramForge theme (`YADG-DIAGRAMFORGE-THEME-001` and `-THEME-002`);
 - the generated SVG was accepted as passive vector output (`YADG-DIAGRAMFORGE-004`). Unsafe or unsupported generated output is never stripped or replaced.
 
-A warning such as `YADG-DIAGRAMFORGE-WARN-001` (for example, an icon pack that is not registered) does not stop the build; the diagram is still produced. Failures are fatal in strict and YOLO mode, and a failed build leaves previous outputs unchanged.
+A warning such as `YADG-DIAGRAMFORGE-WARN-001` (for example, an icon pack that is not registered) does not stop the build; the diagram is still produced. Failures are fatal in strict and YOLO mode. The affected uncommitted output set (or single direct/selected output) is preserved; an earlier independent DOCX set may already have committed before a failing PPTX stage.
+
+If a wireframe label is invisible or clipped, check native theme text/background contrast and simplify long labels. See the [native syntax and limitations](MARKDOWN-AUTHORING.md#diagramforge-diagrams).
 
 ## Retired Mermaid configuration
 

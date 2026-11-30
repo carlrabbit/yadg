@@ -114,7 +114,7 @@ Its `path` is a publication default, not a redefinition of workspace output dire
 
 Values are source-controlled data, not secrets.
 
-The retired `producers` root is rejected in every mode; no executable configuration exists since M0021.
+The retired `producers` root is rejected in strict and YOLO authoring configuration; no executable configuration exists since M0021. Downstream render/publish retain their independent input boundaries.
 
 Publication configuration is filesystem destination configuration and defines no credential or remote protocol.
 

@@ -1,6 +1,6 @@
 # Getting started
 
-YADG turns source-controlled Markdown into prepared Word documents while keeping presentation in DOCX templates.
+YADG turns source-controlled Markdown into authored DOCX documents and editable PPTX presentations while keeping presentation in prepared Office templates.
 
 The ownership model is:
 
@@ -8,7 +8,8 @@ The ownership model is:
 Markdown        -> maintainable semantic content
 YADG.md         -> workspace values/policies/diagram theme/publication config
 DOCX template   -> layout, styles, numbering, fields, Word-native structure
-YADG            -> authoring, validation, finalization orchestration
+PPTX template   -> slide layouts, regions, formatting examples and static artwork
+YADG            -> authoring, validation, DOCX finalization orchestration
 ```
 
 ## Requirements
@@ -40,7 +41,9 @@ content.md
 YadgTemplates/
 ```
 
-It never overwrites those owned starter paths.
+`YADG.md` contains schema-v1 front matter with commented optional settings and guidance after the closing delimiter. Only `yadg.version: 1` is active. `content.md` contains a starter section `# Introduction {#introduction}`. `YadgTemplates/` is empty. No template or generated output is synthesized. If any of these paths exists, `init` fails before changing any of them. Use `yadg init --workspace <path>` to select a different root.
+
+Choose the DOCX walkthrough below, or [start a presentation-only or mixed workspace](#presentation-only-and-mixed-workspaces).
 
 ## 2. Add a prepared DOCX
 
@@ -75,7 +78,6 @@ The workflow is:
 2. Build DOCX.
 3. Finalize through Word or LibreOffice.
 
-See Section [@introduction].
 ```
 
 Stable IDs use:
@@ -84,7 +86,7 @@ Stable IDs use:
 {#id}
 ```
 
-Semantic numeric references use:
+If your prepared template provides the relevant numbered heading or caption, semantic numeric references use:
 
 ```text
 [@id]
@@ -100,7 +102,7 @@ yadg check --list
 
 `check` validates without producing normal generated documents.
 
-`--list` also shows discovered Markdown sources, DOCX templates, and referenceable semantic objects.
+`--list` also shows discovered Markdown sources, DOCX templates, referenceable semantic objects and configured presentation decks.
 
 Fix strict errors before production output.
 
@@ -187,6 +189,68 @@ yadg publish
 
 Publishing does not build/render and does not reload authoring content or render diagrams. It copies current top-level finalized `YadgWords/*.docx`.
 
+## Presentation-only and mixed workspaces
+
+After `yadg init`, a PPTX-only workspace can use the existing starter `content.md` as its declared slide source (replace its contents), or delete it and create `slides/overview.md`. The latter layout is shown here. **Do not leave unused Markdown files outside declared decks**: workspace discovery treats them as DOCX sources and will require a DOCX template.
+
+Prepare `YadgTemplates/overview.pptx` with a `content` prototype: dedicated `{{slide:content}}` marker, `{{title}}` shape, and a `{{content}}` text region with an ordinary paragraph formatting example. See [PowerPoint presentations](PRESENTATIONS.md#prepare-the-template).
+
+Create `slides/overview.md`:
+
+```markdown
+# Overview {#content}
+
+This is our first slide.
+```
+
+Add the named deck to the existing front matter in `YADG.md` (do not duplicate the root):
+
+```yaml
+---
+yadg:
+  version: 1
+presentations:
+  - id: overview
+    template: YadgTemplates/overview.pptx
+    sources:
+      - slides/overview.md
+    output: overview.pptx
+---
+```
+
+Then run:
+
+```powershell
+yadg check --list
+yadg build
+```
+
+The deck is written to `YadgPresentations/overview.pptx`. Open it in PowerPoint or Impress to inspect layout. No render or publish step is required for PPTX.
+
+For a mixed workspace, keep `content.md` and add a prepared top-level DOCX template alongside the PPTX template. Both are built by `yadg build`; declared deck sources are excluded from DOCX discovery. Use `yadg presentation build --id overview` to replace only one named deck.
+
+## Workspace layout and ownership
+
+Example mixed workspace after authoring and finalization:
+
+```text
+MyWorkspace/
+  YADG.md
+  content.md
+  slides/overview.md
+  themes/brand.json
+  images/context.png
+  YadgTemplates/report.docx
+  YadgTemplates/overview.pptx
+  YadgPreWords/report.docx
+  YadgPresentations/overview.pptx
+  YadgWords/report.docx
+  YadgPdfs/report.pdf
+  Published/report.docx
+```
+
+Only the marker, starter content and empty template directory come from `init`. The source, image and theme subdirectories are optional conventions. Build owns `YadgPreWords/` and `YadgPresentations/`; render owns `YadgWords/` and (for LibreOffice) `YadgPdfs/`. These are independently committed result sets: a DOCX set may have been committed before a PPTX failure. Publication copies finalized DOCX to an explicitly configured or selected destination, not a reserved folder. Keep unrelated files out of generated sets. Recursive Markdown discovery excludes template/generated directories and dot directories; put explanatory workspace notes in `YADG.md`, not an unassigned README.md.
+
 ## Add values
 
 In `YADG.md`:
@@ -212,7 +276,7 @@ in supported visible DOCX template text, for example:
 Document version: {{value:document-version}}
 ```
 
-Workspace values are not Markdown-source interpolation.
+The same token is supported in eligible Markdown source text in DOCX and PPTX, including DiagramForge captions. Values are literal, nonrecursive substitutions; they do not generate Markdown structure or rewrite fenced diagram source. See [Markdown authoring](MARKDOWN-AUTHORING.md) for the supported positions and [Configuration](CONFIGURATION.md) for explicit direct configuration.
 
 ## Add a figure
 
@@ -268,7 +332,7 @@ Use a built-in text-grid diagram when the source characters should set each elem
 
 Use `diagramforge` when DiagramForge's semantic, conceptual or wireframe syntax and automatic layout fit better. In DOCX, both identified diagram types behave as figures in the prepared template. In PPTX, either occupies an existing image region as an SVG picture. See [Box diagrams](BOX-DIAGRAMS.md).
 
-See [Markdown authoring](MARKDOWN-AUTHORING.md#diagramforge-diagrams) for full syntax, samples for each family, and theme configuration. Retired `mermaid` fences and the `producers` root are errors; see the migration steps there.
+See [Markdown authoring](MARKDOWN-AUTHORING.md#diagramforge-diagrams) for examples of each family, the pinned native syntax reference and theme configuration. Retired `mermaid` fences and the `producers` root are errors; see the migration steps there.
 
 ## Strict versus YOLO
 
@@ -311,4 +375,7 @@ Use strict mode for production/CI gates.
 
 - [Markdown authoring](MARKDOWN-AUTHORING.md) — source grammar, IDs, values, figures, and diagrams
 - [DOCX template authoring](DOCX-TEMPLATE-AUTHORING.md) — placements, styles, prototypes, and presentation
+- [PowerPoint presentations](PRESENTATIONS.md) — deck configuration, slide syntax and prepared templates
+- [Configuration](CONFIGURATION.md) — workspace schema and direct authoring
+- [Command-line behavior](COMMAND-LINE.md) — process contract and diagnostics
 - [Troubleshooting](TROUBLESHOOTING.md) — diagnostics and YOLO recovery

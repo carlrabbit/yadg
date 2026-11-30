@@ -1,10 +1,16 @@
 # Research — DiagramForge integration and source dependency ownership
 
-Status: current (technical source evidence and fork verified; Office integration unverified)
+Status: retained historical research and current architectural rationale; implementation completed in M0021 (A4). Initial spike observations below are historical, not current validation obligations.
 
-Last verified: 2026-11-29
+Initial research verified: 2026-11-29. Disposition updated: 2026-11-30.
 
-Related authority: `docs/milestones/M0021-diagramforge.md`; after delivery, the active DiagramForge specification, architecture and engineering docs.
+Current authority: [DiagramForge specification](../specs/DIAGRAMFORGE.md), [maintenance workflow](../engineering/DIAGRAMFORGE-WORKFLOW.md), [architecture](../ARCHITECTURE.md) and [engineering](../ENGINEERING.md). [M0021](../milestones/M0021-diagramforge.md) is completed implementation history.
+
+## Post-implementation disposition
+
+M0021 is merged to main. The fork's `yadg` integration branch was established; at the 2026-11-30 audit its HEAD, parent gitlink and pin JSON agreed on the initial tested revision. Build through ProjectReference, dependency packaging, native SVG consumption and isolated installed-tool checks were reported successful. Canonical validation was reported 215/215 at A4; actual interactive Ctrl+C delivery remained unobserved and was accepted as residual risk. See the completion note for provenance and limitations.
+
+A3 replaced the initial broad native-validation proposal with compositional verification: validate the new SVG producer and existing embedding boundary, reuse prior consumer/caption/reference evidence and check materially new SVG features only. The dedicated M0021 human gate was withdrawn; do not reconstruct it from the historical research below. Future pin updates follow the maintenance workflow, with changed-contract verification and separate release-readiness policy. Initial native layout limitations remain observations at that revision; recheck when relevant.
 
 ## Question
 
@@ -58,21 +64,21 @@ If upstream stops development, keep the same fork, pin and direct reference; no 
 
 Use one explicit diagramforge fence (native content dispatch) and keep diagram; retire the legacy Mermaid fence and producers root rather than maintain redundant engines or silently redirect sources. Use existing figure IDs, captions, references, SVG parts and PPTX typed image-region geometry. Native internal styling belongs to DiagramForge; workspace JSON can serve as native theme default, native source overrides remain native. Office templates retain document presentation and placement. No generic external SVG authorization. Generated SVG validation must account for legitimate native defs/gradients/markers and ensure passive self-contained output. Reuse shared service boundary without merging ASTs.
 
-## Uncertainty
+## Initial uncertainty (historical, before M0021)
 
 - Fork existence, parent, exact revision and connected read/write permissions now verified. Implementer's credential and dedicated integration branch still require routine preflight/setup; no need to change the dependency decision.
 - Direct library compilation in the parent/submodule context, nested central package management/MinVer, dependency closure and MIT notice inside the final tool package require verification; CLI packing in the spike does not prove this.
 - Native Office SVG rendering (especially richer defs/gradients/icons/text, aspect ratios and fallback behavior) is untested for DiagramForge. Existing M0020 proves box SVG only. Native Word/Writer/PowerPoint/Impress checks and human artifact review are justified.
 - Native DSL/theme support may evolve, and the reported layout limitations may have been fixed upstream. No claim about latest release state is needed for the exact initial pin.
 
-## Implications and authority promotion
+## Initial implications and authority promotion (historical)
 
 | Conclusion promoted | Authority path | Status |
 |---|---|---|
 | One semantic engine, explicit fence, preserved box engine, retirement/migration rules | M0021 architecture and acceptance | promoted to ready contract |
 | Fork, submodule, pinned SHA, ProjectReference, clean pack and independent ownership | M0021 dependency workflow | promoted to ready contract |
 | Native theme semantics, SVG validation, Office and installed-tool checks | M0021 authoring and validation | promoted to ready contract |
-| Ongoing normative architecture/spec/engineering documentation | M0021 DOC-01/DOC-02 | pending implementation |
+| Ongoing normative architecture/spec/engineering documentation | Active DiagramForge spec, architecture and maintenance workflow | implemented; synchronized after M0021 |
 
 ## Revalidation triggers
 

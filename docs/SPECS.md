@@ -46,17 +46,17 @@ YADG remains template-first:
 
 ```text
 Markdown/workspace data own maintainable semantic content.
-Prepared DOCX templates own presentation and Word-native structure.
-YADG authors Office-independent DOCX.
+Prepared DOCX/PPTX templates own presentation and native structure.
+YADG authors Office-independent DOCX and PPTX.
 A selected renderer finalizes fields/index/layout-dependent state.
 Publishing copies finalized DOCX explicitly.
 ```
 
-Text diagrams are source-authored geometry. Their generated SVG is a derived authoring product, analogous to other generated figure payloads, and is not source authority.
+Built-in text diagrams preserve source-authored geometry; DiagramForge produces SVG from native semantic/conceptual/wireframe source. Both use derived SVG image payloads, not source authority.
 
 YADG 1.1 improves authoring/discovery ergonomics without changing that ownership model.
 
-For M0012, `YadgTemplates` is user/template input. `YadgPreWords`, `YadgWords`, and `YadgPdfs` are YADG-owned generated result sets and must not hold unrelated persistent files. Recursive Markdown discovery excludes those directories and dot directories. Publication is downstream-only and does not load authoring inputs or render diagrams; successful rendering replaces its complete finalized result set.
+`YadgTemplates` is user/template input. `YadgPreWords`, `YadgPresentations`, `YadgWords`, and `YadgPdfs` are YADG-owned generated result sets and must not hold unrelated persistent files. Recursive Markdown discovery excludes those directories and dot directories. DOCX and PPTX sets commit independently. Publication is downstream-only and does not load authoring inputs or render diagrams; successful rendering replaces its complete finalized result set.
 
 ## Presentation and authoring resilience authority
 
