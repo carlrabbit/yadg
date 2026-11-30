@@ -2,54 +2,48 @@
 
 ## [Unreleased]
 
-### M0021 embedded DiagramForge (breaking)
+### YADG 1.2.0
+
+YADG 1.2 adds editable PowerPoint presentations next to DOCX output, built-in diagrams with no external tool, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
+
+Release date is assigned only at explicit publication.
 
 #### Added
 
-- built-in `diagramforge {#id caption="..."}` fences render native DiagramForge semantic, conceptual and wireframe source in process to validated vector SVG, embedded in DOCX figures and PPTX image regions;
-- optional `diagrams.diagramforgeTheme` relative path to a native DiagramForge JSON theme;
-- DiagramForge is a pinned source submodule (`third-party/DiagramForge`, fork-backed) bundled with the tool; its MIT notice ships in the package.
+- Markdown authoring for paragraphs and inline content, lists, tables, file-backed figures, captions and references, with an explicit Markdown policy for thematic breaks and inline code.
+- Built-in box diagrams: `diagram {#id caption="..."}` fences convert Unicode or ASCII source-grid boxes, arrows and nested boxes into vector SVG embedded in DOCX figures and PPTX image regions. Strong diagram geometry inside unlabeled or `text` fences can be detected by opting in with `diagrams.autoDetect`.
+- Embedded DiagramForge: `diagramforge {#id caption="..."}` fences render native semantic, conceptual and wireframe DiagramForge source in process as validated SVG. `diagrams.diagramforgeTheme` selects an optional native JSON theme. The pinned DiagramForge (MIT) library and its notice are bundled in the package; no separate DiagramForge package, executable or feed is required.
+- Template-based editable PowerPoint presentations: named decks in `YADG.md`, slide prototypes in a prepared PPTX template with sixteen layouts, native text and table structures, and SVG diagram pictures placed in template-owned image regions. Decks can be built from the workspace (`presentation build --id`) or directly from explicit template, source, output and config options.
+- Workspace values and document-wide visible-text value substitution in DOCX, with strict mode by default and invocation-local `--yolo` for truthful best-effort output.
+- `yadg init` creates a self-describing schema-v1 workspace: a documented `YADG.md`, a starter `content.md` and an empty `YadgTemplates/`. It never overwrites an existing owned path and creates no generated output.
+- `yadg debug cancellation`, a developer diagnostic that exercises the same Ctrl+C handling as ordinary operations.
+
+#### Changed (breaking for scripts)
+
+- Stdout carries only successful results, requested listings, help and version. Invalid-operation summaries, errors, warnings, YOLO degradation notices, verbose progress and cancellation notices go to stderr.
+- Exit codes are distinct: `0` success (including permitted YOLO degradations, help and version), `1` invalid invocation, `2` failed operation, `130` an acknowledged Ctrl+C at a safe boundary.
+- Ctrl+C on Windows requests cooperative cancellation at the next safe checkpoint. It does not interrupt a running renderer, Office call or DiagramForge render, and it never starts a new commit. Outputs committed earlier in the same invocation are kept.
+- `publish --publish-path` resolves a relative path against the workspace. Explicit publication does not read authoring configuration, and it publishes finalized DOCX only.
+- Successful build and render still replace their YADG-owned generated result sets; DOCX and PPTX commits are independent.
 
 #### Removed (breaking)
 
-- the external Mermaid integration: `mermaid` fences and the `producers` configuration root are retired. Both are explicit migration errors in strict and YOLO mode. Replace compatible fence labels with `diagramforge`, remove the `producers` root and run `yadg check`; there is no automatic translation.
+- The external Mermaid integration. `mermaid` fences are now an error (`YADG-MIGRATE-MERMAID-001`) in strict and YOLO mode, and the `producers` configuration root is an error (`YADG-MIGRATE-PRODUCERS-001`), even when empty. Mermaid executable configuration is removed.
 
-#### Changed (CLI contract, breaking for scripts)
+#### Migration
 
-- invalid-operation summaries such as `check: invalid` now go to stderr; stdout carries only successful results, listings, help and version;
-- invalid invocations (unknown commands or options, missing required arguments, incompatible option combinations) exit `1`; failed operations exit `2`; an acknowledged Ctrl+C at a safe boundary exits `130`;
-- `publish --publish-path` is workspace-relative when relative, and does not read authoring configuration;
-- see `docs/user/COMMAND-LINE.md`.
+1. Replace each compatible `mermaid {#id caption="..."}` fence label with `diagramforge {#id caption="..."}`, keeping the ID and caption. YADG does not translate Mermaid automatically; adapt any unsupported native syntax by hand.
+2. Remove the `producers` root from `YADG.md`.
+3. Run `yadg check` until it reports no migration diagnostics.
+4. Update scripts that read stdout for failure text, that treated any non-zero exit as one failure, or that depended on a relative publish path resolving from the current directory. Read diagnostics from stderr, handle `1`, `2` and `130` separately, and pass workspace-relative destinations to `publish`.
 
-### YADG 1.2.0
+See the [command-line behavior](docs/user/COMMAND-LINE.md), [Markdown authoring](docs/user/MARKDOWN-AUTHORING.md#migrating-from-mermaid), [box diagrams](docs/user/BOX-DIAGRAMS.md), [PowerPoint presentations](docs/user/PRESENTATIONS.md) and [configuration](docs/user/CONFIGURATION.md) guides for the complete contracts.
 
-YADG 1.2 adds built-in source-grid text diagrams and makes the authoring documentation boundary explicit.
+#### Compatibility
 
-#### Added
-
-- built-in `diagram` fenced blocks that convert source-authored Unicode/ASCII character-grid geometry into passive SVG embedded in DOCX;
-- supported orthogonal box drawing, arrows, nested boxes, connector crossings, and conservative overlap/occlusion reconstruction;
-- opt-in `diagrams.autoDetect` for strong diagram geometry inside unlabeled or exact lowercase `text` fenced blocks;
-- anonymous natural rendering for auto-detected diagrams without stable IDs;
-- a dedicated Markdown authoring guide covering both built-in text diagrams and Mermaid;
-- a dedicated DOCX template authoring guide covering placements, styles, prototypes, prepared tables, captions/references, values, and inspection.
-
-#### Changed
-
-- README/getting-started documentation distinguishes the two diagramming choices: built-in source-grid diagrams versus externally produced Mermaid diagrams;
-- historical `docs/user/AUTHORING.md` and `docs/user/TEMPLATES.md` paths become compatibility landing pages pointing to the dedicated authoring guides;
-- release/consumer validation covers built-in text diagrams and real Mermaid production from the installed package.
-
-#### Compatibility and release notes
-
-- workspace schema remains version 1;
-- text-diagram auto-detection is off by default, so existing workspaces keep their previous fenced-block behavior unless they opt in;
-- explicit `diagram` fences are built in and require no external diagram executable;
-- Mermaid remains a separately configured trusted external producer and continues through its PNG figure path;
-- source-file figures remain PNG/JPEG; YADG's internal SVG generation does not enable arbitrary source SVG figures;
-- package/runtime platform policy remains the YADG 1.1 model: framework-dependent `net10.0`, x64, with Windows x64 as the authoritative full-product validation locus.
-
-Do not assign a 1.2.0 release date or publish externally as part of M0015. Publication is a separate explicitly authorized operation.
+- Workspace schema remains version 1. Text-diagram auto-detection is off by default.
+- The package is a framework-dependent `net10.0` .NET tool for x64. Windows x64 is the authoritative full-product validation target. Word rendering requires activated desktop Word in an interactive logged-on session; LibreOffice rendering requires Writer.
+- Source-file figures remain PNG or JPEG. Internal SVG generation does not enable arbitrary source SVG figures.
 
 ## 1.1.0 — 2026-09-30
 

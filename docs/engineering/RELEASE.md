@@ -241,7 +241,15 @@ Record current candidate native consumption observations and runtime versions. R
 
 ## Tier 4 — packaged consumer validation
 
-M0015 implements a small reusable consumer smoke command (intended `eng/test-m0015-tier4.ps1`, or equivalent documented command) that accepts the already packed exact candidate. Install in an isolated tool directory with controlled candidate package resolution, not a global installation or source build. Use the installed shim. No repack inside consumer validation.
+M0015 implements the reusable consumer smoke command `eng/test-m0015-tier4.ps1`. It accepts the already packed exact candidate, installs that package into an isolated tool directory with a disposable NuGet config whose only source is the candidate directory, and drives the installed shim. It never builds or repacks.
+
+Run it after `./eng/pack.ps1` on Windows x64 in an interactive session with activated desktop Word and PowerPoint, and LibreOffice Writer and Impress:
+
+```powershell
+./eng/test-m0015-tier4.ps1 -PackagePath artifacts/package/Yadg.1.2.0.nupkg
+```
+
+Optional `-EvidenceRoot` (default `artifacts/release/evidence/M0015`) and `-LibreOfficePath` (default `C:\Program Files\LibreOffice\program\soffice.com`; use the console launcher, not `soffice.exe`) select locations. Each run writes `run-<timestamp>/` with sanitized command `logs/`, `outputs/` (finalized and authored artifacts), `observations/` (PowerPoint/Impress slide images) and `release-evidence.json`. The sample inputs are `tests/release/m0015-consumer/workspace/`; the script copies the committed template fixtures `tests/fixtures/m0021/word-origin-captioned.docx` and `tests/fixtures/m0018/powerpoint-origin.pptx` into a disposable workspace. `eng/export-pdf-page.ps1` rasterizes one Impress PDF page with Windows PowerShell 5.1 for inspection. The earlier M0014–M0021 origin-specific Tier 3 scripts are historical evidence; this smoke does not re-run their matrices.
 
 The active M0015 acceptance contract defines the representative startup, init, mixed DOCX/PPTX and direct/selected authoring, both built-in diagram engines, real supported Office consumption, renderer/publish lifecycle, CLI success/failure and local-only push checks. Run ordinary regressions once; do not requalify each historical feature through every consumer. M0021 A4's accepted actual-signal-delivery uncertainty remains recorded; no signal harness is required. After implementation document the actual runnable command here.
 
