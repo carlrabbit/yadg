@@ -852,9 +852,45 @@ public static class Program
             {
                 Directory.CreateDirectory(root);
                 Directory.CreateDirectory(Path.Combine(root, "YadgTemplates"));
-                File.WriteAllText(Path.Combine(root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+                File.WriteAllText(Path.Combine(root, "YADG.md"),
+                    """
+                    ---
+                    yadg:
+                      version: 1
+                    # Optional workspace settings (uncomment only what you use):
+                    # values:
+                    #   release: "1.2"
+                    # markdown:
+                    #   thematicBreak: error
+                    #   codeInline: style
+                    # diagrams:
+                    #   autoDetect: false
+                    #   diagramforgeTheme: themes/brand.json
+                    # references:
+                    #   figures: number
+                    # presentations:
+                    #   - id: overview
+                    #     template: YadgTemplates/overview.pptx
+                    #     sources:
+                    #       - slides/overview.md
+                    #     output: overview.pptx
+                    # publish:
+                    #   path: ./Published
+                    ---
+                    
+                    # Workspace guidance
+                    
+                    - DOCX: add a prepared template in YadgTemplates with {{content:introduction}}.
+                    - PPTX: configure a named deck in presentations and add a prepared PPTX template and slide Markdown. For PPTX-only use, remove or repurpose the starter content.md; unassigned Markdown is discovered as DOCX content.
+                    - DiagramForge is built in; no external producer or theme is required.
+                    - Run yadg check --list, then yadg build. Render and publish are DOCX-only.
+                    
+                    Guides: https://github.com/carlrabbit/yadg/blob/main/docs/user/GETTING-STARTED.md
+                    Configuration: https://github.com/carlrabbit/yadg/blob/main/docs/user/CONFIGURATION.md
+                    Presentations: https://github.com/carlrabbit/yadg/blob/main/docs/user/PRESENTATIONS.md
+                    """ + "\n");
                 File.WriteAllText(Path.Combine(root, "content.md"), "# Introduction {#introduction}\n\nAdd your document content here.\n");
-                Console.WriteLine($"Initialized workspace at {root}. Add a prepared DOCX template with {{content:introduction}} in YadgTemplates, then run yadg check.");
+                Console.WriteLine($"Initialized workspace at {root}. For DOCX, add a prepared template with {{{{content:introduction}}}} in YadgTemplates. For PPTX, configure a named deck in YADG.md and remove or repurpose content.md if no DOCX is needed. See YADG.md, then run yadg check --list.");
             }
             catch (Exception ex) { Console.Error.WriteLine($"error YADG-INIT-002: {ex.Message}"); fail(); }
         });

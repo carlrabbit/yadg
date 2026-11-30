@@ -2,7 +2,11 @@
 
 ## Authoring
 
-Office-independent transformation of workspace/Markdown semantics and prepared templates into `YadgPreWords/*.docx`.
+Office-independent transformation of workspace/Markdown semantics and prepared templates into authored DOCX (`YadgPreWords/*.docx`) and PPTX (`YadgPresentations/*.pptx`), or a single explicit output in direct mode.
+
+## DiagramForge pin
+
+Exact source revision in the parent gitlink and `eng/diagramforge-pin.json`, reachable from the fork integration branch `yadg`. The fork branch may advance without changing a checked-out YADG version. See [maintenance workflow](engineering/DIAGRAMFORGE-WORKFLOW.md).
 
 ## Presentation prototype
 
