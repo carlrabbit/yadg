@@ -7,8 +7,8 @@ Authoritative for root `YADG.md` front matter and workspace scalar values.
 Other root mappings are specialized by:
 
 - `markdown` -> `docs/specs/AUTHORING-EXPERIENCE.md`
-- `producers` -> `docs/specs/CONTENT-PRODUCERS.md`
-- `diagrams` -> `docs/specs/TEXT-DIAGRAMS.md`
+- `producers` -> retired by M0021 (`YADG-MIGRATE-PRODUCERS-001`); see `docs/specs/DIAGRAMFORGE.md`
+- `diagrams` -> `docs/specs/TEXT-DIAGRAMS.md` and `docs/specs/DIAGRAMFORGE.md` (`diagramforgeTheme`)
 - `publish` -> `docs/specs/PUBLISHING.md`
 - `presentations` -> `docs/specs/PRESENTATION-AUTHORING.md` (M0018)
 
@@ -22,7 +22,7 @@ Document-wide visible-text replacement behavior is specialized by:
 
 `YADG.md` remains the workspace marker. It may contain optional YAML front matter followed by human-facing notes that are not document source.
 
-A file without front matter remains valid and defines empty values, no producers, diagram auto-detection disabled, no publication default, and no presentations declaration.
+A file without front matter remains valid and defines empty values, no DiagramForge theme, diagram auto-detection disabled, no publication default, and no presentations declaration.
 
 ## Front-matter syntax
 
@@ -43,13 +43,12 @@ yadg:
 
 M0010 does not increment it.
 
-Allowed root keys are:
+Allowed root keys are (the retired `producers` root is a migration error, not an allowed key):
 
 ```text
 yadg
 values
 markdown
-producers
 diagrams
 publish
 presentations
@@ -115,13 +114,13 @@ Its `path` is a publication default, not a redefinition of workspace output dire
 
 Values are source-controlled data, not secrets.
 
-Producer configuration remains trusted executable configuration.
+The retired `producers` root is rejected in every mode; no executable configuration exists since M0021.
 
 Publication configuration is filesystem destination configuration and defines no credential or remote protocol.
 
 ## Compatibility
 
-Existing schema-v1 workspaces containing only `yadg`, `values`, and/or `producers` remain valid. M0012 adds the optional `markdown` mapping and M0014 adds the optional `diagrams` mapping without changing the schema version. Diagram auto-detection defaults to off. M0018 adds the optional `presentations` sequence without changing the schema version; its declared sources are excluded from DOCX discovery.
+Existing schema-v1 workspaces containing only `yadg` and `values` remain valid. The `producers` root is no longer accepted (M0021 migration error). M0021 adds the optional `diagrams.diagramforgeTheme` key without changing the schema version. M0012 adds the optional `markdown` mapping and M0014 adds the optional `diagrams` mapping without changing the schema version. Diagram auto-detection defaults to off. M0018 adds the optional `presentations` sequence without changing the schema version; its declared sources are excluded from DOCX discovery.
 
 M0010 changes where existing `{{value:<id>}}` tags are supported; it does not add new workspace value syntax.
 

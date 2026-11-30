@@ -1327,8 +1327,9 @@ public static class WordAuthoring
     private static Paragraph CreateSvgParagraph(string svg, string name, Paragraph anchor, WordprocessingDocument document)
     {
         var root = System.Xml.Linq.XDocument.Parse(svg).Root ?? throw new InvalidDataException("Generated diagram SVG has no root element.");
-        var sourceWidth = double.Parse(root.Attribute("width")!.Value, System.Globalization.CultureInfo.InvariantCulture);
-        var sourceHeight = double.Parse(root.Attribute("height")!.Value, System.Globalization.CultureInfo.InvariantCulture);
+        var dimensions = Yadg.Core.DiagramForgeSvgValidator.ReadDimensions(root) ?? throw new InvalidDataException($"Generated diagram '{name}' SVG has invalid intrinsic dimensions.");
+        var sourceWidth = dimensions.Width;
+        var sourceHeight = dimensions.Height;
         var main = document.MainDocumentPart!;
         var part = main.AddImagePart(ImagePartType.Svg);
         using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg))) part.FeedData(stream);

@@ -167,7 +167,7 @@ PackageReadmeFile        README.md
 PackageLicenseExpression MIT
 ```
 
-README/license wording must not imply Microsoft Word, LibreOffice, Mermaid tooling, or other third-party components are relicensed under MIT.
+README/license wording must not imply Microsoft Word, LibreOffice, or other third-party components are relicensed under MIT. Packaged DiagramForge (MIT) is bundled with its notice under THIRD-PARTY-NOTICES/DiagramForge/.
 
 ## Package-content validation
 
@@ -266,7 +266,7 @@ Validate:
 10. representative strict/YOLO authoring recovery;
 11. an identified built-in text diagram with nested/occluded geometry and a standalone arrow;
 12. auto-detection positive case, weak negative case, and default-off behavior;
-13. a real configured Mermaid producer through the installed package;
+13. a real DiagramForge diagram (semantic, conceptual and wireframe) through the installed package, with the pinned revision and clean submodule verified;
 14. real Microsoft Word and LibreOffice rendering of output containing a built-in text diagram;
 15. representative YOLO renderer fallback;
 16. downstream-only publish;

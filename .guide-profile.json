@@ -59,12 +59,12 @@
     "milestones",
     "specs",
     "architecture",
-    "terminology"
+    "terminology",
+    "research"
   ],
   "inactiveDocumentationLayers": [
     "tbps",
     "issue-templates",
-    "unmanaged-guide-copies",
-    "research"
+    "unmanaged-guide-copies"
   ]
 }

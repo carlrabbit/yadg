@@ -7,16 +7,16 @@ namespace Yadg.Core;
 public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
 {
     public ReferenceFormatting References { get; init; } = ReferenceFormatting.Default;
-    public IReadOnlyDictionary<string, MermaidProducerConfiguration> Producers { get; init; } = new Dictionary<string, MermaidProducerConfiguration>(StringComparer.Ordinal);
     public string? PublishPath { get; init; }
     public string ThematicBreakPolicy { get; init; } = "error";
     public string CodeInlinePolicy { get; init; } = "style";
     public bool DiagramsAutoDetect { get; init; }
+    /// <summary>Validated native DiagramForge theme JSON from <c>diagrams.diagramforgeTheme</c>; null uses DiagramForge's default theme.</summary>
+    public string? DiagramForgeThemeJson { get; init; }
     public IReadOnlyList<PresentationDeclaration> Presentations { get; init; } = Array.Empty<PresentationDeclaration>();
     public static WorkspaceValues Empty { get; } = new(new Dictionary<string, string>(StringComparer.Ordinal));
 }
 
-public sealed record MermaidProducerConfiguration(string Executable, IReadOnlyList<string> Arguments);
 public sealed record PresentationDeclaration(string Id, string Template, IReadOnlyList<string> Sources, string Output);
 
 public static class WorkspaceValuesParser
@@ -122,18 +122,15 @@ public static class WorkspaceValuesParser
         var rootKeys = new HashSet<string>(StringComparer.Ordinal);
         var yadgKeys = new HashSet<string>(StringComparer.Ordinal);
         var valueKeys = new HashSet<string>(StringComparer.Ordinal);
-        var producerKeys = new HashSet<string>(StringComparer.Ordinal);
         var publishKeys = new HashSet<string>(StringComparer.Ordinal);
-        var mermaidKeys = new HashSet<string>(StringComparer.Ordinal);
         var markdownKeys = new HashSet<string>(StringComparer.Ordinal);
         var diagramsKeys = new HashSet<string>(StringComparer.Ordinal);
         var referenceKeys = new HashSet<string>(StringComparer.Ordinal);
-        var producerArguments = new List<string>();
-        string? producerExecutable = null;
         string? publishPath = null;
         var thematicBreak = "error";
         var codeInline = "style";
         var diagramsAutoDetect = false;
+        string? diagramForgeThemePath = null;
         var headingReferences = "number";
         var figureReferences = "number";
         var tableReferences = "number";
@@ -149,15 +146,7 @@ public static class WorkspaceValuesParser
             var line = raw.Trim();
             if (line.StartsWith("#", StringComparison.Ordinal)) continue;
             if (section == "presentations" && indent > 0) continue;
-            if (section == "producers.mermaid.arguments" && indent == 6)
-            {
-                if (!line.StartsWith("-", StringComparison.Ordinal)) { Error(diagnostics, "YADG-PRODUCER-004", "Mermaid arguments must be a YAML sequence of strings.", location, i); continue; }
-                var item = line[1..].Trim();
-                if (!TryStringScalar(item, out var argument)) Error(diagnostics, "YADG-PRODUCER-004", "Mermaid arguments must contain only string scalars.", location, i);
-                else if (argument is "-i" or "--input" or "-o" or "--output") Error(diagnostics, "YADG-PRODUCER-006", "Mermaid input/output flags are reserved by YADG.", location, i);
-                else producerArguments.Add(argument);
-                continue;
-            }
+            if (section == "producers-retired" && indent > 0) continue; // Children of the retired root are reported once by the migration diagnostic.
             var colon = line.IndexOf(':');
             if (colon <= 0)
             {
@@ -170,8 +159,13 @@ public static class WorkspaceValuesParser
             if (indent == 0)
             {
                 if (!rootKeys.Add(key)) Error(diagnostics, "YADG-VALUES-006", $"Duplicate front matter key '{key}'.", location, i);
+                if (key == "producers")
+                {
+                    Error(diagnostics, MigrationProducersCode, ProducersRetiredMessage, location, i);
+                    section = "producers-retired"; continue;
+                }
                 if (key == "presentation") Error(diagnostics, "YADG-PRESENTATION-CONFIG-001", "The singular 'presentation' key is unsupported; use the 'presentations' sequence.", location, i);
-                else if (key is not "yadg" and not "values" and not "producers" and not "publish" and not "markdown" and not "diagrams" and not "references" and not "presentations") Error(diagnostics, "YADG-VALUES-007", $"Unknown front matter key '{key}'.", location, i);
+                else if (key is not "yadg" and not "values" and not "publish" and not "markdown" and not "diagrams" and not "references" and not "presentations") Error(diagnostics, "YADG-VALUES-007", $"Unknown front matter key '{key}'.", location, i);
                 if (rawValue.Length != 0) Error(diagnostics, "YADG-VALUES-005", $"Mapping key '{key}' must not have an inline value.", location, i);
                 if (key == "publish") publishSeen = true;
                 section = key; continue;
@@ -207,6 +201,12 @@ public static class WorkspaceValuesParser
             if (section == "diagrams" && indent == 2)
             {
                 if (!diagramsKeys.Add(key)) { Error(diagnostics, "YADG-VALUES-006", $"Duplicate diagrams key '{key}'.", location, i); continue; }
+                if (key == "diagramforgeTheme")
+                {
+                    if (!TryStringScalar(rawValue, out var themePath) || string.IsNullOrWhiteSpace(themePath)) Error(diagnostics, DiagramForgeThemeConfiguration.ConfigCode, "diagrams.diagramforgeTheme must be a non-empty string path.", location, i);
+                    else diagramForgeThemePath = themePath;
+                    continue;
+                }
                 if (key != "autoDetect") { Error(diagnostics, "YADG-VALUES-007", $"Unknown diagrams key '{key}'.", location, i); continue; }
                 if (rawValue.Equals("true", StringComparison.OrdinalIgnoreCase)) diagramsAutoDetect = true;
                 else if (rawValue.Equals("false", StringComparison.OrdinalIgnoreCase)) diagramsAutoDetect = false;
@@ -225,13 +225,6 @@ public static class WorkspaceValuesParser
                 else tableReferences = mode;
                 continue;
             }
-            if (section == "producers" && indent == 2)
-            {
-                if (key != "mermaid") { Error(diagnostics, "YADG-PRODUCER-001", $"Unsupported producer kind '{key}'.", location, i); continue; }
-                if (!producerKeys.Add(key)) Error(diagnostics, "YADG-VALUES-006", "Duplicate producer configuration 'mermaid'.", location, i);
-                if (rawValue.Length != 0) Error(diagnostics, "YADG-PRODUCER-002", "Producer kind must be a mapping.", location, i);
-                section = "producers.mermaid"; continue;
-            }
             if (section == "publish" && indent == 2)
             {
                 if (!publishKeys.Add(key)) { Error(diagnostics, "YADG-VALUES-006", $"Duplicate publish key '{key}'.", location, i); continue; }
@@ -240,30 +233,28 @@ public static class WorkspaceValuesParser
                 else publishPath = path;
                 continue;
             }
-            if (section == "producers.mermaid" && indent == 4)
-            {
-                if (!mermaidKeys.Add(key)) { Error(diagnostics, "YADG-VALUES-006", $"Duplicate producer key 'mermaid.{key}'.", location, i); continue; }
-                if (key == "executable")
-                {
-                    if (!TryStringScalar(rawValue, out var executable) || string.IsNullOrWhiteSpace(executable)) Error(diagnostics, "YADG-PRODUCER-003", "Mermaid executable must be a non-empty string.", location, i);
-                    else producerExecutable = executable;
-                    continue;
-                }
-                if (key == "arguments")
-                {
-                    if (rawValue == "[]") { section = "producers.mermaid"; continue; }
-                    if (rawValue.Length != 0) Error(diagnostics, "YADG-PRODUCER-004", "Mermaid arguments must be a YAML sequence of strings.", location, i);
-                    section = "producers.mermaid.arguments"; continue;
-                }
-                Error(diagnostics, "YADG-PRODUCER-005", $"Unknown Mermaid producer key '{key}'.", location, i); continue;
-            }
             Error(diagnostics, "YADG-VALUES-007", $"Unsupported or incorrectly indented front matter key '{key}'.", location, i);
         }
         if (!rootKeys.Contains("yadg") || !versionSeen) diagnostics.Add(new("YADG-VALUES-008", "Workspace front matter must declare yadg.version: 1.", true, location));
-        if (producerKeys.Contains("mermaid") && producerExecutable is null) diagnostics.Add(new("YADG-PRODUCER-003", "Mermaid producer configuration requires executable.", true, location));
         if (publishSeen && publishPath is null) diagnostics.Add(new("YADG-PUBLISH-001", "publish.path must be a non-empty string.", true, location));
         var presentations = ParsePresentations(lines, close, location, diagnostics);
-        return new(values) { PublishPath = publishPath, ThematicBreakPolicy = thematicBreak, CodeInlinePolicy = codeInline, DiagramsAutoDetect = diagramsAutoDetect, References = new(headingReferences, figureReferences, tableReferences), Producers = producerExecutable is null ? new Dictionary<string, MermaidProducerConfiguration>(StringComparer.Ordinal) : new Dictionary<string, MermaidProducerConfiguration>(StringComparer.Ordinal) { ["mermaid"] = new(producerExecutable, producerArguments) }, Presentations = presentations };
+        // A configured theme is validated whether or not any diagramforge fence uses it.
+        string? themeJson = null;
+        if (diagramForgeThemePath is not null)
+        {
+            var configDirectory = ConfigDirectory(location);
+            if (configDirectory is not null) themeJson = DiagramForgeThemeConfiguration.LoadThemeJson(configDirectory, diagramForgeThemePath, location, diagnostics);
+        }
+        return new(values) { PublishPath = publishPath, ThematicBreakPolicy = thematicBreak, CodeInlinePolicy = codeInline, DiagramsAutoDetect = diagramsAutoDetect, References = new(headingReferences, figureReferences, tableReferences), DiagramForgeThemeJson = themeJson, Presentations = presentations };
+    }
+
+    internal const string MigrationProducersCode = "YADG-MIGRATE-PRODUCERS-001";
+    internal const string ProducersRetiredMessage = "The producers configuration root is retired with external Mermaid rendering; remove the producers root. DiagramForge is embedded and needs no producer configuration. Run yadg check after removing it.";
+
+    private static string? ConfigDirectory(string location)
+    {
+        try { return Path.GetDirectoryName(Path.GetFullPath(location)) ?? Directory.GetCurrentDirectory(); }
+        catch (Exception) { return null; }
     }
 
     private static IReadOnlyList<PresentationDeclaration> ParsePresentations(string[] lines, int close, string location, List<Diagnostic> diagnostics)

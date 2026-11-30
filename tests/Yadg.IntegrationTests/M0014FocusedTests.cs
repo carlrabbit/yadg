@@ -8,6 +8,7 @@ using Yadg.Word;
 
 namespace Yadg.IntegrationTests;
 
+[Collection(CliProcessCollection.Name)]
 public sealed class M0014FocusedTests
 {
     private const string NestedBoxes = "┌────────────┐\n│ Outer      │\n│ ┌──────┐   │\n│ │Inner │   │\n│ └──────┘   │\n└────────────┘";

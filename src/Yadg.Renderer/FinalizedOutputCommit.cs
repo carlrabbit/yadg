@@ -1,9 +1,13 @@
+using Yadg.Core;
+
 namespace Yadg.Renderer;
 
 public static class FinalizedOutputCommit
 {
     public static void Commit(string workspaceRoot, string stagedWords, string? stagedPdfs)
     {
+        // Every renderer and YOLO staged-to-real commit passes here before any previous result set is moved aside.
+        OperationCancellation.Checkpoint("result-set-commit");
         var root = Path.GetFullPath(workspaceRoot);
         var transaction = Path.Combine(root, ".yadg-render-commit-" + Guid.NewGuid().ToString("N"));
         var words = Path.Combine(root, "YadgWords");

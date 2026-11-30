@@ -37,7 +37,7 @@ Without `--template`, inspect all top-level `YadgTemplates/*.docx`.
 
 `--template` selects one top-level workspace template by filename. It must not escape `YadgTemplates`.
 
-The command inspects the DOCX directly and does not require Markdown parsing, producer execution, or a valid `check`.
+The command inspects the DOCX directly and does not require Markdown parsing, diagram rendering, or a valid `check`.
 
 For every concrete style definition, output enough information to answer what a template author can configure:
 

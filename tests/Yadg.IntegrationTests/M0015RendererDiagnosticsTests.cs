@@ -2,6 +2,7 @@ using Yadg.Renderer;
 
 namespace Yadg.IntegrationTests;
 
+[Collection(CliProcessCollection.Name)]
 public sealed class M0015RendererDiagnosticsTests
 {
     [Fact]

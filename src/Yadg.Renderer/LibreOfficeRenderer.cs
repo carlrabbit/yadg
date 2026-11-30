@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Yadg.Core;
 
 namespace Yadg.Renderer;
 
@@ -73,6 +74,8 @@ public sealed class LibreOfficeRenderer
             Timed($"isolated session/process start; session={sessionId}", phaseClock);
             foreach (var input in inputs)
             {
+                // Each document is an independent unit: a request is acknowledged here, never inside the synchronous sidecar.
+                OperationCancellation.Checkpoint("renderer-document");
                 var inputName = Path.GetFileName(input);
                 var inputClock = Stopwatch.StartNew();
                 var stagedInput = Path.Combine(stage, "input-" + Path.GetFileName(input));
@@ -103,7 +106,7 @@ public sealed class LibreOfficeRenderer
             Timed("output validation/commit", phaseClock);
             return new(true, diagnostics, version, executable, sessionId, "libreoffice");
         }
-        catch (Exception ex) { return Fail(diagnostics, "YADG-RENDER-016", $"LibreOffice rendering failed: {ex.Message}", version, executable, sessionId); }
+        catch (Exception ex) when (ex is not OperationCancelledException) { return Fail(diagnostics, "YADG-RENDER-016", $"LibreOffice rendering failed: {ex.Message}", version, executable, sessionId); }
         finally
         {
             phaseClock.Restart();

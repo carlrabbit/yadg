@@ -9,6 +9,7 @@ using WordRendererEngine = Yadg.WordRenderer.WordRenderer;
 
 namespace Yadg.IntegrationTests;
 
+[Collection(CliProcessCollection.Name)]
 public sealed class M0009IntegrationTests
 {
     [Fact]

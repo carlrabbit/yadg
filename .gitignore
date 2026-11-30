@@ -6,3 +6,6 @@ TestResults/
 .execution/
 .review/
 artifacts/
+
+# LibreOffice/Office editor lock files (transient, never fixtures)
+.~lock.*#

@@ -11,13 +11,17 @@ namespace Yadg.Core;
 
 public static class MarkdownDocumentParser
 {
+    public const string MermaidRetiredCode = "YADG-MIGRATE-MERMAID-001";
+    public const string MermaidRetiredMessage = "Mermaid fences are retired and unsupported; replace the fence label with `diagramforge {#id caption=\"...\"}` keeping the ID and caption, then run yadg check. Adapt unsupported native Mermaid syntax manually; there is no automatic translation.";
+    public const string DiagramForgeFenceCode = "YADG-DIAGRAMFORGE-001";
+    public const string DiagramForgeEmptyCode = "YADG-DIAGRAMFORGE-002";
+
     private static readonly Regex StableId = new(@"^(?<text>.*?)\s*\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\s*$", RegexOptions.Compiled);
     private static readonly Regex TableId = new("^\\s*\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\\\"(?<caption>[^\\\"]*)\\\")?\\}\\s*$", RegexOptions.Compiled);
     private static readonly Regex FigureLine = new("^\\s*!\\[(?<alt>.*?)\\]\\((?<path>[^\\s\\)]+)(?:\\s+\"(?<title>[^\"]*)\")?\\)\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)\\}\\s*$", RegexOptions.Compiled);
-    private static readonly Regex MermaidInfo = new("^mermaid\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
+    private static readonly Regex DiagramForgeInfo = new("^diagramforge\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
     private static readonly Regex DiagramInfo = new("^diagram\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
     private static readonly Regex TextDiagramInfo = new("^text\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$", RegexOptions.Compiled);
-    private static readonly Regex MermaidOpening = new("^\\s*`{3,}\\s*(?<info>mermaid.*)$", RegexOptions.Compiled);
 
     public static ParseResult Parse(string markdown, string location = "<input>", string thematicBreakPolicy = "error", string codeInlinePolicy = "style", bool diagramsAutoDetect = false)
     {
@@ -42,14 +46,8 @@ public static class MarkdownDocumentParser
             .Where(m => m.Success).Select(m => (Text: Regex.Replace(m.Groups["text"].Value.Trim(), @"\s*\{#[A-Za-z][A-Za-z0-9_-]*\}$", ""), Id: m.Groups["id"].Success ? m.Groups["id"].Value : null)).ToArray();
         var figureMetadata = lines.Select(line => FigureLine.Match(line)).Where(m => m.Success)
             .Select(m => (Id: m.Groups["id"].Value, Alt: m.Groups["alt"].Value, Path: m.Groups["path"].Value, HasTitle: m.Groups["title"].Success)).ToArray();
-        var mermaidMetadata = lines.Select(line => MermaidOpening.Match(line)).Where(m => m.Success).Select(m =>
-        {
-            var match = MermaidInfo.Match(m.Groups["info"].Value.Trim());
-            if (!match.Success) { diagnostics.Add(new("YADG-MERMAID-001", "Mermaid fence requires exactly a stable ID and optional caption attribute.", true, location)); return (Id: (string?)null, Caption: (string?)null); }
-            return (Id: (string?)match.Groups["id"].Value, Caption: match.Groups["caption"].Success ? match.Groups["caption"].Value : null);
-        }).ToArray();
         var blocks = new List<YadgBlock>();
-        var headingOrdinal = 0; var figureOrdinal = 0; var mermaidOrdinal = 0;
+        var headingOrdinal = 0; var figureOrdinal = 0;
         var astBlocks = ast.ToArray();
         var attachedTableAttributeLines = new HashSet<int>();
         for (var astIndex = 0; astIndex < astBlocks.Length; astIndex++)
@@ -73,7 +71,7 @@ public static class MarkdownDocumentParser
                 if (convertedTable is not null) blocks.Add(convertedTable);
                 continue;
             }
-            var converted = ConvertBlock(block, diagnostics, location, headingMetadata, ref headingOrdinal, figureMetadata, ref figureOrdinal, mermaidMetadata, ref mermaidOrdinal, thematicBreakPolicy, codeInlinePolicy, diagramsAutoDetect, lines);
+            var converted = ConvertBlock(block, diagnostics, location, headingMetadata, ref headingOrdinal, figureMetadata, ref figureOrdinal, thematicBreakPolicy, codeInlinePolicy, diagramsAutoDetect, lines);
             if (converted is not null) blocks.Add(converted);
         }
         foreach (var attributeLine in tableAttributeLines.Keys.Except(attachedTableAttributeLines)) diagnostics.Add(new("YADG-TABLE-005", "Table attribute line must immediately follow exactly one parsed Markdig table.", true, $"{location}:{attributeLine + 1}:1"));
@@ -124,7 +122,7 @@ public static class MarkdownDocumentParser
         if (!target.TryAdd(id, value)) diagnostics.Add(new("YADG-REF-002", $"Duplicate stable ID '{id}'.", true, location));
     }
 
-    private static YadgBlock? ConvertBlock(Block block, List<Diagnostic> diagnostics, string location, IReadOnlyList<(string Text, string? Id)> headings, ref int headingOrdinal, IReadOnlyList<(string Id, string Alt, string Path, bool HasTitle)> figures, ref int figureOrdinal, IReadOnlyList<(string? Id, string? Caption)> mermaidMetadata, ref int mermaidOrdinal, string thematicBreakPolicy, string codeInlinePolicy, bool diagramsAutoDetect, string[] sourceLines)
+    private static YadgBlock? ConvertBlock(Block block, List<Diagnostic> diagnostics, string location, IReadOnlyList<(string Text, string? Id)> headings, ref int headingOrdinal, IReadOnlyList<(string Id, string Alt, string Path, bool HasTitle)> figures, ref int figureOrdinal, string thematicBreakPolicy, string codeInlinePolicy, bool diagramsAutoDetect, string[] sourceLines)
     {
         if (block is ThematicBreakBlock)
         {
@@ -151,7 +149,7 @@ public static class MarkdownDocumentParser
             foreach (var child in quote)
             {
                 if (child is not ParagraphBlock and not QuoteBlock) { diagnostics.Add(Positioned("YADG-QUOTE-001", $"Blockquote content '{child.GetType().Name}' is unsupported; only paragraphs and nested blockquotes are supported.", child, location)); continue; }
-                var converted = ConvertBlock(child, diagnostics, location, Array.Empty<(string, string?)>(), ref nestedHeadingOrdinal, figures, ref figureOrdinal, mermaidMetadata, ref mermaidOrdinal, thematicBreakPolicy, codeInlinePolicy, diagramsAutoDetect, sourceLines);
+                var converted = ConvertBlock(child, diagnostics, location, Array.Empty<(string, string?)>(), ref nestedHeadingOrdinal, figures, ref figureOrdinal, thematicBreakPolicy, codeInlinePolicy, diagramsAutoDetect, sourceLines);
                 if (converted is not null) children.Add(converted);
             }
             return new YadgBlockQuote(children);
@@ -213,20 +211,27 @@ public static class MarkdownDocumentParser
                 }
             }
             NotDiagramCandidate:
-            if (!string.Equals(language, "mermaid", StringComparison.OrdinalIgnoreCase)) return new YadgCodeBlock(fenced.Lines.ToString(), fenced.Info?.Trim());
-            if (mermaidOrdinal >= mermaidMetadata.Count || mermaidMetadata[mermaidOrdinal].Id is null)
+            if (string.Equals(language, "mermaid", StringComparison.OrdinalIgnoreCase))
             {
-                diagnostics.Add(Positioned("YADG-MD-UNSUPPORTED", "Only Mermaid fenced blocks with a stable ID are supported.", block, location));
+                diagnostics.Add(Positioned(MermaidRetiredCode, MermaidRetiredMessage, block, location));
                 return null;
             }
-            var metadata = mermaidMetadata[mermaidOrdinal++];
-            var source = fenced.Lines.ToString().Trim();
-            if (source.Length == 0)
+            if (!string.Equals(language, "diagramforge", StringComparison.Ordinal)) return new YadgCodeBlock(fenced.Lines.ToString(), fenced.Info?.Trim());
+            var forgeMetadata = DiagramForgeInfo.Match(info);
+            if (!forgeMetadata.Success)
             {
-                diagnostics.Add(Positioned("YADG-MERMAID-003", "Mermaid source must not be empty.", block, location));
+                diagnostics.Add(Positioned(DiagramForgeFenceCode, "DiagramForge fence requires exactly a stable ID and optional caption=\"...\" attribute.", block, location));
                 return null;
             }
-            return new YadgFigure(metadata.Id!, metadata.Caption ?? string.Empty, "<generated-mermaid.png>", location, null, source);
+            // Native source is kept verbatim (front matter, indentation, line breaks); it is rendered after value resolution.
+            var forgeSource = fenced.Lines.ToString();
+            if (string.IsNullOrWhiteSpace(forgeSource))
+            {
+                diagnostics.Add(Positioned(DiagramForgeEmptyCode, "DiagramForge source must not be empty.", block, location));
+                return null;
+            }
+            // The opening fence line is kept separately from the real file path so native diagnostics can name the exact fence.
+            return new YadgFigure(forgeMetadata.Groups["id"].Value, forgeMetadata.Groups["caption"].Value, "<generated-diagramforge.svg>", location, null, forgeSource) { SourceLine = block.Line + 1 };
         }
         if (block is ParagraphBlock paragraph)
         {

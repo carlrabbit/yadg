@@ -15,7 +15,7 @@ workspace/content semantics
 
 ## Authoring core
 
-Owns workspace/front-matter discovery, Markdown parsing, semantic objects, values, references, built-in text-diagram parsing/geometry, and producer-independent validation.
+Owns workspace/front-matter discovery, Markdown parsing, semantic objects, values, references, built-in text-diagram parsing/geometry, embedded DiagramForge rendering validation, and engine-independent validation.
 
 It must not depend on Microsoft Word COM automation.
 
@@ -89,19 +89,19 @@ Each paragraph/text-container scope is processed independently so nested text bo
 
 This is template text substitution, not semantic Markdown authoring in those stories.
 
-## External content producers
+## Embedded diagram engines
 
-Remain separate-process source adapters.
+External content producers and the Mermaid process boundary were retired in M0021. There is no external producer, no producer configuration and no temporary producer file.
 
-Mermaid output becomes an ordinary semantic figure before Word authoring.
+DiagramForge is an in-process, source-distributed .NET dependency built from the pinned submodule `third-party/DiagramForge` through a `ProjectReference` from `Yadg.Core`. A single shared adapter (`DiagramForgeAdapter`) renders native `diagramforge` source to passive SVG, validates the output and reports warnings and contextual failures. Both Markdown parsers keep their own ASTs and call the adapter after value resolution. Text diagrams (`diagram`, auto-detected text) remain the separate character-grid engine and are unchanged.
 
-Text diagrams are not external producers.
+Generated SVG is ephemeral derived data. Word and presentation authoring embed it as a native vector picture in an identified figure or typed image region. See [specs/DIAGRAMFORGE.md](specs/DIAGRAMFORGE.md) and [engineering/DIAGRAMFORGE-WORKFLOW.md](engineering/DIAGRAMFORGE-WORKFLOW.md).
 
 ## M0019 shared authoring service boundary
 
-Common Markdown policy interpretation, source-authored value resolution, configured Mermaid process execution, validated transient PNG asset ownership, strict/YOLO degradation classification, and structured diagnostics belong to reusable authoring services that do not depend on either Office package format or Office automation. These services may be called by the existing Word and presentation parsers without imposing a shared document/slide AST.
+Common Markdown policy interpretation, source-authored value resolution, strict/YOLO degradation classification, and structured diagnostics belong to reusable authoring services that do not depend on either Office package format or Office automation. These services may be called by the existing Word and presentation parsers without imposing a shared document/slide AST.
 
-DOCX continues to own section-level semantics, global semantic identities, Word references/captions, story-wide template value substitution, and Word-specific figure/diagram placement. PPTX continues to own slide-scoped selectors, named typed regions, editable native slide/text/picture/table objects, and template prototype formatting. The PPTX image region can consume a validated generated Mermaid PNG through the same asset boundary as Word figure authoring; it does not become a Word semantic figure or a new PPTX layout.
+DOCX continues to own section-level semantics, global semantic identities, Word references/captions, story-wide template value substitution, and Word-specific figure/diagram placement. PPTX continues to own slide-scoped selectors, named typed regions, editable native slide/text/picture/table objects, and template prototype formatting. The PPTX image region consumes a validated generated DiagramForge SVG through the same embedded-SVG placement used for built-in diagrams; it does not become a Word semantic figure or a new PPTX layout.
 
 Direct document/presentation commands resolve explicitly supplied sources/templates and optional authoring configuration without workspace discovery. Configured selected-deck commands read only needed declaration/target authoring inputs, while workspace-wide commands retain ordinary discovery and independent output result-set ownership. The existing renderer/finalization and publisher boundaries do not become part of direct authoring.
 
@@ -151,7 +151,7 @@ explicit filesystem destination/*.docx
 
 The publisher copies bytes; it does not open or modify Word documents.
 
-Publication reads finalized inputs and publication destination configuration only. An explicit `--publish-path` does not read `YADG.md`; a configured destination reads only the `publish.path` portion needed for delivery. Publication never loads Markdown, templates, figures, or content producers.
+Publication reads finalized inputs and publication destination configuration only. An explicit `--publish-path` does not read `YADG.md`; a configured destination reads only the `publish.path` portion needed for delivery. Publication never loads Markdown, templates, figures, or diagram engines.
 
 ## Dependency direction
 

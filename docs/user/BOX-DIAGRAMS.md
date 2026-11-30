@@ -65,7 +65,7 @@ The grid controls the drawing geometry.
 ```
 ````
 
-One image region accepts one local PNG/JPEG, one identified Mermaid fence, or one qualifying built-in diagram fence. YADG contains the SVG within the template region without changing the aspect ratio or template layout. The caption becomes picture accessibility metadata, not visible slide text. PPTX diagram IDs are deck-scoped and do not join the DOCX global figure/reference namespace. Arbitrary `.svg` files are unsupported.
+One image region accepts one local PNG/JPEG, one identified `diagramforge` fence, or one qualifying built-in diagram fence. YADG contains the SVG within the template region without changing the aspect ratio or template layout. The caption becomes picture accessibility metadata, not visible slide text. PPTX diagram IDs are deck-scoped and do not join the DOCX global figure/reference namespace. Arbitrary `.svg` files are unsupported.
 
 In DOCX, identified diagrams remain semantic figures with the existing Word template placement, caption, numbering, and reference rules.
 

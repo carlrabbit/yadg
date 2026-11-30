@@ -62,7 +62,7 @@ Level-2 headings select regions. Their text is only an authoring label and is no
 | `text-table` | `text:text`, `table:table` |
 | `table-text` | `table:table`, `text:text` |
 
-Text regions support paragraphs, composed bold/italic/strikethrough, inline code, supported external hyperlinks, content headings and nested lists. Image regions accept one local PNG/JPEG Markdown image, one identified Mermaid block, or one built-in `diagram` fence. Text-grid diagrams reuse the shared character-grid parser and embed as self-contained SVG vector pictures, contained within the template region. They remain one picture object; component shapes are not generated. See [Box diagrams](BOX-DIAGRAMS.md). Table regions accept one pipe table with a header and at least one body row; its column count must match the prepared native table. Source values are substituted literally in titles, text, lists and table cells.
+Text regions support paragraphs, composed bold/italic/strikethrough, inline code, supported external hyperlinks, content headings and nested lists. Image regions accept one local PNG/JPEG Markdown image, one identified `diagramforge` fence, or one built-in `diagram` fence. Text-grid diagrams reuse the shared character-grid parser and embed as self-contained SVG vector pictures, contained within the template region. They remain one picture object; component shapes are not generated. See [Box diagrams](BOX-DIAGRAMS.md). Table regions accept one pipe table with a header and at least one body row; its column count must match the prepared native table. Source values are substituted literally in titles, text, lists and table cells.
 
 ## Prepare the template
 
@@ -72,7 +72,7 @@ YADG clones only selected prototypes in Markdown order, removes control markers,
 
 ## Standalone commands
 
-For a one-off deck, use direct commands. They do not read or require `YADG.md` and do not run DOCX authoring or configured producers.
+For a one-off deck, use direct commands. They do not read or require `YADG.md` and do not run DOCX authoring or render diagrams with a configuration other than the explicit `--config` file.
 
 ```powershell
 yadg presentation check --template ./templates/corporate.pptx --source ./slides/part1.md --source ./slides/part2.md
@@ -92,18 +92,18 @@ yadg presentation build --id overview --yolo
 
 Selected build replaces only that deck's output file. Ordinary workspace `yadg build` still replaces the complete configured presentation output set.
 
-Mermaid can replace the single image in an `image` region:
+A DiagramForge diagram can replace the single image in an `image` region:
 
 ````markdown
 ## Diagram {#image}
 
-```mermaid {#architecture-flow caption="Architecture flow"}
+```diagramforge {#architecture-flow caption="Architecture flow"}
 flowchart LR
-  A --> B
+  A[Source] --> B[Deck]
 ```
 ````
 
-The Mermaid ID must be unique within the deck. Its optional caption is metadata and is not rendered as a slide caption. The trusted configured producer runs during check/build; YADG does not install or sandbox it. Under YOLO, a missing image or unavailable/failed Mermaid producer produces a visible editable placeholder in the image region.
+The DiagramForge ID must be unique within the deck. Its optional caption is accessibility metadata and is not rendered as a slide caption; without one, the picture uses the diagram's text labels. The diagram is rendered in process and embedded as a native vector picture contained in the region, with its aspect ratio preserved. An invalid body, unsupported syntax or unsafe generated output fails check and build in both strict and YOLO mode; no placeholder is substituted for a failed DiagramForge diagram.
 
 ## Diagnostics and limitations
 

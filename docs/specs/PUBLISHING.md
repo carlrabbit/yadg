@@ -53,7 +53,7 @@ It must not:
 - parse Markdown content;
 - inspect or validate DOCX templates;
 - validate authoring figures/assets;
-- execute Mermaid or any external content producer;
+- render DiagramForge or other diagrams, or execute any external process;
 - require list/style/prototype resolution;
 - require an authoring `check` to pass.
 
@@ -160,11 +160,11 @@ Only `publish` performs destination runtime validation.
 
 The publisher copies bytes and does not modify/recalculate document contents.
 
-## Producer non-execution acceptance
+## Diagram non-rendering acceptance
 
-Validation must prove that publication does not execute external producers.
+Validation must prove that publication does not render diagrams or execute external processes.
 
-A test should configure a producer whose invocation would be observable, place an existing finalized DOCX in `YadgWords`, invoke `publish`, and prove successful delivery without producer invocation.
+A test should place an existing finalized DOCX in `YadgWords`, invoke `publish`, and prove successful delivery without diagram rendering or external process invocation.
 
 Also prove explicit `--publish-path` can publish finalized output while current Markdown/template authoring is invalid.
 

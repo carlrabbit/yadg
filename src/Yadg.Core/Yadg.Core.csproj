@@ -1,4 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><AssemblyName>Yadg.Core</AssemblyName><RootNamespace>Yadg.Core</RootNamespace></PropertyGroup>
   <ItemGroup><PackageReference Include="Markdig" Version="0.38.0" /></ItemGroup>
+  <ItemGroup>
+    <!-- Pinned DiagramForge source (third-party/DiagramForge gitlink). Built in-process; no separate package or executable. -->
+    <ProjectReference Include="..\..\third-party\DiagramForge\src\DiagramForge\DiagramForge.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DiagramForgeProjectPath>$(MSBuildThisFileDirectory)..\..\third-party\DiagramForge\src\DiagramForge\DiagramForge.csproj</DiagramForgeProjectPath>
+  </PropertyGroup>
+  <!-- Fail early with checkout instructions instead of an opaque project-reference error. -->
+  <Target Name="YadgRequireDiagramForgeCheckout" BeforeTargets="Restore;ResolveProjectReferences">
+    <Error Condition="!Exists('$(DiagramForgeProjectPath)')"
+           Text="DiagramForge source is missing at third-party/DiagramForge. Run 'git submodule update --init --recursive' (or clone with 'git clone --recurse-submodules'), then retry. Do not download a different DiagramForge revision; see docs/engineering/DIAGRAMFORGE-WORKFLOW.md." />
+  </Target>
 </Project>

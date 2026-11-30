@@ -70,13 +70,13 @@ Identified semantic tables and figures can be placed directly:
 
 Direct placement suppresses the corresponding natural Markdown emission for that template.
 
-Built-in text diagrams and Mermaid diagrams both reach template authoring as figure-like content when they have stable IDs. The template can place either through the same:
+Built-in text diagrams and DiagramForge diagrams both reach template authoring as figure-like content when they have stable IDs. The template can place either through the same:
 
 ```text
 {{figure:id}}
 ```
 
-mechanism. The DOCX template does not define text-diagram geometry and does not run Mermaid.
+mechanism. The DOCX template does not define text-diagram geometry and does not run DiagramForge.
 
 Anonymous auto-detected text diagrams have no stable identity and therefore render only at their natural source position.
 
@@ -301,7 +301,7 @@ Table [SEQ Table field]: {{caption}}
 {{/yadg:prototype:table-caption}}
 ````
 
-This applies equally to ordinary image figures, identified built-in text diagrams, and Mermaid figures because all are figure semantics at the template boundary.
+This applies equally to ordinary image figures, identified built-in text diagrams, and DiagramForge figures because all are figure semantics at the template boundary.
 
 Root `YADG.md` may select how generated `[@id]` references display:
 

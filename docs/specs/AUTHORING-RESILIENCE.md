@@ -114,7 +114,7 @@ Retain the defined recoveries:
 - missing value token preserved visibly;
 - unresolved reference preserved visibly;
 - missing in-workspace figure asset -> visible placeholder;
-- Mermaid producer failure -> visible placeholder;
+- DiagramForge rendering failure -> fatal diagnostic in strict and YOLO (no placeholder);
 - missing/unusable list presentation -> related resource/built-in/plain;
 - caption semantics -> plain caption without invented numbering;
 - recoverable single-template skip when another useful output remains.
@@ -189,7 +189,7 @@ Use result-set staging/commit so prior finalized artifacts are not deleted merel
 
 Publishing is downstream of authoring.
 
-`publish` does not use the authoring pipeline, parse Markdown, inspect templates, validate figures, or execute content producers.
+`publish` does not use the authoring pipeline, parse Markdown, inspect templates, validate figures, or render diagrams.
 
 With explicit `--publish-path`, current authoring validity is irrelevant to an already-finalized `YadgWords` artifact.
 
@@ -230,7 +230,7 @@ Tests also prove:
 - link creation privilege is not a product prerequisite;
 - recursive linked directories are skipped non-fatally when testable;
 - stale PreWords and finalized outputs do not survive successful result-set replacement;
-- publisher independence from authoring/producers;
+- publisher independence from authoring and diagram rendering;
 - actual renderer provenance/degradation counting.
 
 ## Tier-3 fixture rule

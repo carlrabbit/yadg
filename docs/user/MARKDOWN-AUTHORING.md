@@ -2,7 +2,7 @@
 
 This is the canonical source-authoring guide for YADG.
 
-Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, external producers, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
+Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, the DiagramForge theme, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
 
 For template construction, see [DOCX template authoring](DOCX-TEMPLATE-AUTHORING.md).
 
@@ -268,25 +268,25 @@ Revenue for {{value:period}} was {{value:revenue}}.
 
 Values come from the workspace `values` mapping or an explicitly supplied direct-authoring config. Missing values are errors in strict mode. YOLO retains a valid unresolved token visibly and records a degradation; malformed value tokens remain errors.
 
-Ordinary fenced and indented code blocks are emitted as literal code. Explicit `mermaid` fences and the supported text-diagram fence forms described below retain their diagram behavior.
+Ordinary fenced and indented code blocks are emitted as literal code. Explicit `diagramforge` fences and the supported text-diagram fence forms described below retain their diagram behavior. The retired `mermaid` fence is an error.
 
 # Diagramming in Markdown
 
 YADG has two intentionally different diagramming paths.
 
-## Text diagram or Mermaid?
+## Text diagram or DiagramForge?
 
-| Need | Built-in text diagram | Mermaid |
+| Need | Built-in text diagram | DiagramForge (`diagramforge`) |
 |---|---|---|
-| Layout authority | the character grid you type | Mermaid graph/diagram semantics |
-| External tool required | no | yes, configured trusted producer |
-| YADG intermediate image | generated SVG | producer-generated PNG |
-| Best for | compact architecture sketches, flows, nested boxes, hand-positioned diagrams | larger semantic graphs, automatic layout, Mermaid-supported diagram types |
+| Layout authority | the character grid you type | DiagramForge semantics and automatic layout |
+| External tool required | no | no; embedded in YADG |
+| YADG intermediate image | generated SVG | generated SVG, validated before use |
+| Best for | compact architecture sketches, flows, nested boxes, hand-positioned diagrams | semantic graphs, conceptual diagrams and wireframes with automatic layout |
 | Placement/reference | ordinary semantic figure when identified | ordinary semantic figure |
 | Auto-detection | optional for unlabeled/`text` fences | no |
-| Network required by YADG | no | no; producer/tool provisioning is external to YADG |
+| Network required by YADG | no | no |
 
-Choose a text diagram when the plain-text layout itself is useful source and you want exact source-controlled positioning. Choose Mermaid when the diagram should be described semantically and laid out by Mermaid.
+Choose a text diagram when the plain-text layout itself is useful source and you want exact source-controlled positioning. Choose DiagramForge when the diagram should be described semantically or as a conceptual or wireframe design and laid out by the renderer.
 
 They are not aliases for the same renderer.
 
@@ -455,35 +455,71 @@ A successfully detected exact `text` fence can become an identified figure when 
 ```
 ````
 
-## Mermaid diagrams
+## DiagramForge diagrams
 
-Mermaid remains an external content-producer feature.
+Use a `diagramforge` fence for semantic diagrams, conceptual diagrams and wireframes. DiagramForge is built into YADG; no external tool, configuration or network access is needed. The fence label is lower-case and the attributes are a stable figure ID and an optional caption:
 
-Configure a trusted producer in `YADG.md`, for example:
-
-<!-- M0015-example: mermaid-producer-config -->
-```yaml
-producers:
-  mermaid:
-    executable: mmdc
-    arguments: []
-```
-
-Then author:
-
-<!-- M0015-example: mermaid-source-fence -->
 ````markdown
-```mermaid {#mermaid-system-flow caption="System flow"}
+```diagramforge {#system-flow caption="System flow"}
 flowchart LR
-    A --> B
+  A[Plan] --> B[Build]
+  B --> C{Review}
+  C -->|approve| D[Release]
 ```
 ````
 
-A Mermaid block is a semantic figure. YADG runs the configured external producer with the user's permissions and consumes its PNG result through the normal figure path.
+The body is native DiagramForge input, so it can use DiagramForge's own syntax families. Each family is selected automatically from the body.
 
-YADG does not install Mermaid tooling automatically and does not treat the producer as sandboxed code.
+Conceptual pillars (two to five pillars):
 
-Under YOLO, an external-producer failure may become an obvious placeholder according to the existing resilience contract. Built-in text diagrams do not use that external producer path.
+````markdown
+```diagramforge {#process-pillars caption="Process pillars"}
+diagram: pillars
+pillars:
+  - title: Process
+    segments:
+      - Intake
+      - Delivery [icon:builtin:database]
+  - title: Review
+    segments:
+      - Check
+```
+````
+
+Wireframe with a text input, an image placeholder, a checkbox and buttons:
+
+````markdown
+```diagramforge {#settings-dialog caption="Settings dialog"}
+wireframe: Settings Dialog
+::: HEADER :::
+  # Preferences
+--- END ---
+[ text: Display name ]
+[ IMG: Logo ]
+[v] Theme {Light, Dark, System}
+[ Save ](#save)
+[ Cancel ]
+```
+````
+
+Rules:
+
+- The ID follows the normal stable-ID rules and is referenced as `[@system-flow]` where the template supports figure references.
+- The body is not value-substituted; `{{value:...}}` in the body is passed to DiagramForge unchanged. Captions do accept workspace values.
+- Front matter inside the body is native DiagramForge front matter. YADG does not read it as workspace configuration.
+- In DOCX the diagram is an ordinary figure. In PPTX it occupies one identified image region; the caption becomes accessibility text and is not shown as a slide caption.
+- A DiagramForge warning (for example, an unregistered icon pack) is reported as a warning and the diagram is still produced. An invalid body, unsupported syntax or unsafe generated output fails the build in both strict and YOLO mode, with the figure ID and source location. YADG never substitutes a placeholder for it.
+- Theme: set `diagrams.diagramforgeTheme` in `YADG.md` to a native DiagramForge theme file, or use a native `theme:` line in the diagram's front matter. The native front matter wins. See [Configuration](CONFIGURATION.md#diagrams-and-the-diagramforge-theme).
+
+### Migrating from Mermaid
+
+The `mermaid` fence and the `producers` configuration root were removed. Both are errors in strict and YOLO mode with migration diagnostics (`YADG-MIGRATE-MERMAID-001` and `YADG-MIGRATE-PRODUCERS-001`). YADG does not translate Mermaid automatically:
+
+1. Replace a compatible fence label `mermaid {#id caption="..."}` with `diagramforge {#id caption="..."}`, keeping the ID and caption.
+2. Remove the `producers` root from `YADG.md`.
+3. Run `yadg check` and adapt any unsupported native Mermaid syntax manually.
+
+DiagramForge implements a subset of Mermaid syntax. Unsupported syntax is reported as an error rather than approximated. Layout and text metrics are not promised to be identical across operating systems, fonts or Office versions.
 
 ## Strict and YOLO for source authors
 

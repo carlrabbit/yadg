@@ -10,6 +10,7 @@ using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
 
 namespace Yadg.IntegrationTests;
 
+[Collection(CliProcessCollection.Name)]
 public sealed class M0005IntegrationTests
 {
     [Fact]

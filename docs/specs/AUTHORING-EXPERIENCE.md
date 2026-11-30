@@ -283,7 +283,7 @@ The user documentation must cover:
 - supported Markdown and unsupported/configurable constructs;
 - stable IDs, sections/content, references;
 - figures/tables/prepared tables;
-- values and Mermaid;
+- values and DiagramForge diagrams;
 - template control/front matter;
 - style discovery and style-selector rules;
 - list style/prototype approaches;
