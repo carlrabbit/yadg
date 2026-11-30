@@ -2,7 +2,7 @@
 
 ## Status
 
-Authoritative for YADG 1.2 release engineering after M0015.
+Authoritative for YADG 1.2 release engineering. M0015 was replanned after M0021 on 2026-11-30.
 
 Historical release milestones remain historical evidence; this document describes the current release target and reusable packaging contract.
 
@@ -12,7 +12,7 @@ Historical release milestones remain historical evidence; this document describe
 YADG 1.2.0
 ```
 
-M0015 is the intended release-readiness milestone and must be replanned before execution: its original pre-M0021 contract is historical and does not cover the current feature set. No validated release candidate or publication is claimed by this synchronization.
+[M0015](../milestones/M0015-v1.2-release-readiness.md) governs qualification of the merged 1.2 product. Its pre-M0021 contract is historical. Qualification and owner approval precede separately authorized publication; no validated release candidate or publication is claimed by this plan.
 
 ## Distribution
 
@@ -225,11 +225,7 @@ This remains the ordinary source-tree validation layer.
 
 ## Tier 3
 
-Current authoritative real Office integration for the 1.2 feature line:
-
-```powershell
-./eng/test-m0014-tier3.ps1
-```
+Use M0015's representative actual installed-candidate Word/Writer and PowerPoint/Impress consumer scenarios, with relevant prior feature-origin evidence reused. The historical M0014-only Tier 3 check is not a standalone fresh release gate.
 
 Required locus:
 
@@ -237,47 +233,17 @@ Required locus:
 Windows x64
 interactive user session
 Microsoft Word installed/activated/COM-registered
-LibreOffice Writer installed
+LibreOffice Writer and Impress installed
+Microsoft PowerPoint installed/activated
 ```
 
-Tier-3 evidence must belong to the same repository revision used for the release candidate.
+Record current candidate native consumption observations and runtime versions. Reuse earlier origin-specific evidence only when materially applicable, with its actual revision and scope. No exhaustive repeated feature matrix.
 
 ## Tier 4 — packaged consumer validation
 
-The original M0015 runner is absent. Replanning must establish an executable current release-validation path, reusing existing checks economically. The list below is a release planning input, not a completed or currently runnable gate.
+M0015 implements a small reusable consumer smoke command (intended `eng/test-m0015-tier4.ps1`, or equivalent documented command) that accepts the already packed exact candidate. Install in an isolated tool directory with controlled candidate package resolution, not a global installation or source build. Use the installed shim. No repack inside consumer validation.
 
-Canonical command:
-
-```powershell
-<current release consumer validation command to be selected by the replanned M0015>
-```
-
-Install the freshly packed `Yadg 1.2.0` into an isolated tool directory and invoke the installed command.
-
-Validate:
-
-1. package metadata/content;
-2. absence of Office interop wrappers;
-3. isolated .NET tool installation;
-4. installed `yadg --version`;
-5. root and command-specific help;
-6. `init`;
-7. strict `check --list`;
-8. `inspect styles` and `inspect template`;
-9. strict installed-package authoring;
-10. representative strict/YOLO authoring recovery;
-11. an identified built-in text diagram with nested/occluded geometry and a standalone arrow;
-12. auto-detection positive case, weak negative case, and default-off behavior;
-13. a real DiagramForge diagram (semantic, conceptual and wireframe) through the installed package, with the pinned revision and clean submodule verified;
-14. real Microsoft Word and LibreOffice rendering of output containing a built-in text diagram;
-15. representative YOLO renderer fallback;
-16. downstream-only publish;
-17. default render output remains unchanged and installed LibreOffice `render --verbose` reports ordered phase timings;
-18. documented command/YAML/Markdown/template/link and compatibility-page audit;
-19. no dependency on repository `bin/obj`;
-20. exact revision/package-bound release evidence declaring no external publication.
-
-Tier 4 proves the installed consumer surface. It does not replace Tier 3.
+The active M0015 acceptance contract defines the representative startup, init, mixed DOCX/PPTX and direct/selected authoring, both built-in diagram engines, real supported Office consumption, renderer/publish lifecycle, CLI success/failure and local-only push checks. Run ordinary regressions once; do not requalify each historical feature through every consumer. M0021 A4's accepted actual-signal-delivery uncertainty remains recorded; no signal harness is required. After implementation document the actual runnable command here.
 
 ## Help release surface
 
@@ -312,7 +278,7 @@ README/examples must agree with actual help.
 
 ## Documentation release surface
 
-Current user guides and active specs supply the intended documentation content; the replanned M0015 verifies them against the exact release candidate.
+Current user guides and active specs supply the intended documentation content; M0015 consolidates [Unreleased] release notes and verifies the relevant guidance against the exact release candidate.
 
 Release implementation verifies rather than rewrites it.
 
@@ -351,53 +317,11 @@ Write ignored evidence under:
 artifacts/release/evidence/M0015/
 ```
 
-Record at least:
-
-- exact repository revision;
-- working tree status;
-- release version;
-- package path/hash;
-- package inspection result;
-- package content summary;
-- .NET SDK;
-- Windows version;
-- Word version;
-- LibreOffice version;
-- M0014 Tier-3 evidence reference/revision;
-- isolated tool-install result;
-- installed version/help;
-- bootstrap/strict authoring/inspection/build;
-- YOLO authoring;
-- Word/LibreOffice render;
-- YOLO renderer fallback;
-- publish;
-- documentation/example audit;
-- verbose renderer phase timing, quiet-output compatibility, timeout-path diagnostics, and the unchanged 30-second LibreOffice operation bound;
-- external publication = none.
-
-If production code/package/docs change, regenerate affected evidence.
+Record the full clean candidate revision, package ID/version/SHA256, DiagramForge pin, package inspection and isolated install, actual checks/results and host/runtime versions, representative native outputs and input identities, applicable reused evidence and remaining limitations, and external publication = none. One concise evidence summary is sufficient; do not require new receipt registries. Copy the exact package, representative native files, actual inputs and review instructions to the owner-designated Transfer directory as specified by M0015; verify copied bytes, keep local original, and record the folder and package hash. No Google conversion or public sharing.
 
 ## Human release review
 
-M0015 owns:
-
-```text
-HR-M0015-01
-```
-
-The human judges:
-
-- documentation usability/accuracy for 1.2;
-- prepared changelog/release description;
-- acceptability of the exact validated RC.
-
-Hashes, revisions, runtime versions and automated pass/fail data are bound automatically.
-
-Canonical gate:
-
-```powershell
-./eng/review-check.ps1 --milestone M0015
-```
+M0015 owns HR-M0015-01, required owner acceptance of the exact package, review artifacts and release documentation. For the replanned M0015 use the owner's explicit PR decision (or provenance-recorded owner decision) referencing the candidate revision, package SHA256 and Transfer snapshot. This supersedes the obsolete M0015-only review-script path that requires a fresh M0014 receipt. Do not fabricate a receipt or change other milestone review tooling. No waiver. Stop at AWAITING HUMAN REVIEW if only approval remains. Record the actual decision in the completion note; no approval of a different package is implied. Preserve approved package bytes; a closeout-only commit does not require repacking if release inputs are unchanged.
 
 ## External publication
 
