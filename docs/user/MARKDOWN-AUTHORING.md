@@ -509,6 +509,7 @@ Rules:
 - Front matter inside the body is native DiagramForge front matter. YADG does not read it as workspace configuration.
 - In DOCX the diagram is an ordinary figure. In PPTX it occupies one identified image region; the caption becomes accessibility text and is not shown as a slide caption.
 - A DiagramForge warning (for example, an unregistered icon pack) is reported as a warning and the diagram is still produced. An invalid body, unsupported syntax or unsafe generated output fails the build in both strict and YOLO mode, with the figure ID and source location. YADG never substitutes a placeholder for it.
+- Flowcharts (`flowchart` and `graph`) take one edge per line. A chained line such as `A --> B --> C` is rejected with `YADG-DIAGRAMFORGE-003`, the figure ID and the source location, in strict and YOLO mode. Write `A --> B` and `B --> C` on separate lines. Edge-like text inside quoted labels, bracketed node labels and `|edge labels|` is not an edge.
 - Theme: set `diagrams.diagramforgeTheme` in `YADG.md` to a native DiagramForge theme file, or use a native `theme:` line in the diagram's front matter. The native front matter wins. See [Configuration](CONFIGURATION.md#diagrams-and-the-diagramforge-theme).
 
 ### Migrating from Mermaid
@@ -517,11 +518,11 @@ The `mermaid` fence and the `producers` configuration root were removed. Both ar
 
 1. Replace a compatible fence label `mermaid {#id caption="..."}` with `diagramforge {#id caption="..."}`, keeping the ID and caption.
 2. Remove the `producers` root from `YADG.md`.
-3. Run `yadg check` and adapt any unsupported native Mermaid syntax manually.
+3. Run `yadg check` and adapt any unsupported native Mermaid syntax manually. Do not migrate chained edges as they are: write `A --> B --> C` as `A --> B` and `B --> C` on separate lines. DiagramForge rejects chains explicitly; there is no automatic translation.
 
-DiagramForge implements a subset of Mermaid syntax. Unsupported syntax is reported as an error rather than approximated. For the native grammar and theme options, see the [DiagramForge README at the initial YADG integration revision](https://github.com/carlrabbit/DiagramForge/blob/74b555cf60e1ea485e050a78f319ad225ea02d81/README.md). For later YADG builds use the README at the revision recorded in [the dependency pin](../../eng/diagramforge-pin.json); do not assume the newest upstream syntax is supported by an older installed tool. CLI-only or external icon features in native docs do not imply YADG support.
+DiagramForge implements a subset of Mermaid syntax. Unsupported syntax is reported as an error rather than approximated. For the native grammar and theme options, see the [DiagramForge README at the current YADG pin](https://github.com/carlrabbit/DiagramForge/blob/cbb84ee62df8c9680a6d1b597d388b18c7b6e862/README.md). The pin is recorded in [the dependency pin](../../eng/diagramforge-pin.json); do not assume the newest upstream syntax is supported by an older installed tool. CLI-only or external icon features in native docs do not imply YADG support.
 
-At the initial pin, long wireframe placeholder labels may not wrap, wide layouts may need shorter labels/fewer columns, and button/header text can disappear if the native theme's text color matches the background. Adjust the native source or theme; these are renderer layout limitations, not Office placement controls. Layout and text metrics are not promised to be identical across operating systems, fonts or Office versions. Inspect representative generated diagrams at their intended size.
+At the current pin, long wireframe placeholder labels may not wrap, wide layouts may need shorter labels/fewer columns, and button/header text can disappear if the native theme's text color matches the background. Adjust the native source or theme; these are renderer layout limitations, not Office placement controls. Layout and text metrics are not promised to be identical across operating systems, fonts or Office versions. Inspect representative generated diagrams at their intended size.
 
 ## Strict and YOLO for source authors
 

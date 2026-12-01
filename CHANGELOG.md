@@ -34,7 +34,8 @@ Release date is assigned only at explicit publication.
 
 1. Replace each compatible `mermaid {#id caption="..."}` fence label with `diagramforge {#id caption="..."}`, keeping the ID and caption. YADG does not translate Mermaid automatically; adapt any unsupported native syntax by hand.
 2. Remove the `producers` root from `YADG.md`.
-3. Run `yadg check` until it reports no migration diagnostics.
+3. Write each DiagramForge flowchart edge on its own line. A chained line such as `A --> B --> C` is rejected with `YADG-DIAGRAMFORGE-003` (strict and YOLO) instead of producing a garbled label.
+4. Run `yadg check` until it reports no migration diagnostics.
 4. Update scripts that read stdout for failure text, that treated any non-zero exit as one failure, or that depended on a relative publish path resolving from the current directory. Read diagnostics from stderr, handle `1`, `2` and `130` separately, and pass workspace-relative destinations to `publish`.
 
 See the [command-line behavior](docs/user/COMMAND-LINE.md), [Markdown authoring](docs/user/MARKDOWN-AUTHORING.md#migrating-from-mermaid), [box diagrams](docs/user/BOX-DIAGRAMS.md), [PowerPoint presentations](docs/user/PRESENTATIONS.md) and [configuration](docs/user/CONFIGURATION.md) guides for the complete contracts.
@@ -43,6 +44,7 @@ See the [command-line behavior](docs/user/COMMAND-LINE.md), [Markdown authoring]
 
 - Workspace schema remains version 1. Text-diagram auto-detection is off by default.
 - The package is a framework-dependent `net10.0` .NET tool for x64. Windows x64 is the authoritative full-product validation target. Word rendering requires activated desktop Word in an interactive logged-on session; LibreOffice rendering requires Writer.
+- The embedded DiagramForge dependency is the fork's `yadg` integration revision recorded in `eng/diagramforge-pin.json`. It rejects chained flowchart edges explicitly.
 - Source-file figures remain PNG or JPEG. Internal SVG generation does not enable arbitrary source SVG figures.
 
 ## 1.1.0 — 2026-09-30

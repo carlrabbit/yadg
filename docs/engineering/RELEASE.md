@@ -121,6 +121,10 @@ Preserve:
 - actionable diagnostics;
 - no unattended service/server automation claim.
 
+## SDK selection
+
+The repository root `global.json` selects a stable .NET 10 SDK (`10.0.400` as the floor, `latestFeature` roll-forward, prereleases disallowed). It applies to every `dotnet` invocation in the repository tree, including the scripts and the child tool install, so release builds never resolve to a prerelease SDK. Verify with `dotnet --version` from the repository root and from `eng/`. The DiagramForge submodule keeps its own `global.json` with the same stable-band policy. Release evidence records the SDK version and the selected runtime from an apphost trace of the installed shim (`COREHOST_TRACE`).
+
 ## Build and pack
 
 Canonical release construction:

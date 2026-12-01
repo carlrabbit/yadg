@@ -216,7 +216,7 @@ DiagramForge is embedded, so there is no external command to configure. Check:
 
 - the fence is exactly `diagramforge {#id caption="..."}` with a stable ID and no other attributes (`YADG-DIAGRAMFORGE-001`);
 - the body is not empty (`YADG-DIAGRAMFORGE-002`);
-- the body is native DiagramForge syntax (`YADG-DIAGRAMFORGE-003`), and not unsupported Mermaid syntax;
+- the body is native DiagramForge syntax (`YADG-DIAGRAMFORGE-003`), and not unsupported Mermaid syntax. A chained flowchart line such as `A --> B --> C` produces this diagnostic: write one edge per line (`A --> B` and `B --> C`);
 - the configured `diagrams.diagramforgeTheme` path is relative, inside the configuration directory, present, and a valid DiagramForge theme (`YADG-DIAGRAMFORGE-THEME-001` and `-THEME-002`);
 - the generated SVG was accepted as passive vector output (`YADG-DIAGRAMFORGE-004`). Unsafe or unsupported generated output is never stripped or replaced.
 
@@ -249,6 +249,10 @@ Install Writer and, when needed, provide:
 ```powershell
 yadg render --renderer libreoffice --renderer-path "C:\Program Files\LibreOffice\program\soffice.com"
 ```
+
+Use `soffice.com` on Windows, the console launcher, as shown. On the tested host, `soffice.exe --version` did not return within 90 seconds, while `soffice.com --version` answered immediately. If version discovery times out (`YADG-RENDER-017`), first confirm the `--renderer-path` target. This was observed once during a full validation run and did not recur on rerun; treat it as intermittent, not as a proven product fault.
+
+LibreOffice uses an isolated profile under the system temporary directory. On the tested host, LibreOffice's first-run profile creation aborted when the profile path was about 150 characters or longer. This is an observation on that host, not a universal maximum, and YADG has not been shown to fail at a particular length. If an invocation fails with an abort (exit code `-1073740791`) and the temporary path is unusually long, run the command from a new PowerShell session whose `TEMP` and `TMP` point to a short writable folder, for example `C:\t`. Do not change the system or user environment. Timeouts and isolation are unchanged.
 
 If the requested renderer fails under YOLO, YADG may try the other supported renderer.
 

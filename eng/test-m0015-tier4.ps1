@@ -127,7 +127,15 @@ try {
     Add-Check 'installed-runtime-identity' ((Get-Sha256 $installedDll.FullName) -eq $packagedDllSha) 'Installed yadg.dll matches the packaged yadg.dll byte for byte.'
     $versionResult = Invoke-Yadg 'version' $root @('--version')
     Add-Check 'installed-version' (($versionResult.ExitCode -eq 0) -and ($versionResult.Stdout.Trim() -eq $version) -and ($versionResult.Stderr.Trim() -eq '')) "stdout '$($versionResult.Stdout.Trim())' exit $($versionResult.ExitCode)."
-    $hostInfo['installedTool'] = [ordered]@{ path = 'isolated --tool-path (not a global tool)'; runtimeMatchesPackage = $true }
+    # Selected runtime evidence: a bounded apphost trace of the installed shim, keeping only the framework selection lines.
+    $hostTrace = Join-Path $root 'host-trace.txt'
+    $null = Invoke-Tool $script:yadg @('--version') $root @{ COREHOST_TRACE = '1'; COREHOST_TRACEFILE = $hostTrace }
+    $chose = @(Get-Content -LiteralPath $hostTrace | Where-Object { $_ -match 'Chose FX version' })
+    Set-Content -LiteralPath (Join-Path $logs 'host-trace-framework-selection.txt') -Encoding utf8 -Value $chose
+    $selectedRuntime = if (($chose -join "`n") -match 'Microsoft\.NETCore\.App\\(\d+\.\d+\.\d+)\]') { $Matches[1] } else { 'unknown' }
+    Add-Check 'selected-runtime-net10' ($selectedRuntime -match '^10\.0\.\d+$') "Installed shim selected Microsoft.NETCore.App $selectedRuntime."
+    $hostInfo['installedTool'] = [ordered]@{ path = 'isolated --tool-path (not a global tool)'; runtimeMatchesPackage = $true; selectedFramework = "Microsoft.NETCore.App $selectedRuntime"; selectionEvidence = 'COREHOST_TRACE apphost trace, logs/host-trace-framework-selection.txt' }
+    $hostInfo['sdk'] = [ordered]@{ repositoryRoot = (dotnet --version); listSdks = @(dotnet --list-sdks) ; selection = 'repository global.json (stable 10.0 band, prerelease disallowed)' }
 
     # 3. Startup and help surface, with no workspace.
     $helpCommands = [ordered]@{
@@ -198,7 +206,7 @@ try {
         $svgParts = @($docxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' })
         $svgText = (@($svgParts | ForEach-Object { $r = [IO.StreamReader]::new($_.Open()); try { $r.ReadToEnd() } finally { $r.Dispose() } })) -join "`n"
         Add-Check 'docx-native-svg' (($svgParts.Count -ge 2) -and ($documentXml -match 'svgBlip')) "SVG parts: $($svgParts.Count)."
-        Add-Check 'docx-svg-labels' (($svgText -match 'Service') -and ($svgText -match 'Worker') -and ($svgText -match 'Release')) 'Built-in and DiagramForge SVG labels are present.'
+        Add-Check 'docx-svg-labels' (($svgText -match 'Service') -and ($svgText -match 'Worker') -and ($svgText -match 'Plan') -and ($svgText -match 'Build') -and ($svgText -match 'Release')) 'Built-in and DiagramForge SVG labels, including separate-edge flow nodes, are present.'
         Add-Check 'docx-value-and-no-tags' (($documentXml -match 'Installed YADG 1\.2\.0 release candidate') -and ($documentXml -notmatch '\{\{')) 'Workspace value substituted; no unresolved visible tags in body.'
         Add-Check 'docx-caption-references' (($documentXml -match 'Figure') -and ($documentXml -match 'SEQ')) 'Numbered figure caption fields are present.'
     } finally { $docxArchive.Dispose() }
@@ -282,6 +290,13 @@ try {
     Add-Content -LiteralPath (Join-Path $fatal 'content.md') -Value ("`n" + $fence + 'diagramforge {#broken}' + "`nthis is not native DiagramForge source`n" + $fence)
     $fatalYolo = Invoke-Yadg 'fatal-diagramforge-yolo' $fatal @('build', '--yolo')
     Add-Check 'fatal-explicit-diagramforge-yolo-exit-2' (($fatalYolo.ExitCode -eq 2) -and ($fatalYolo.Stderr -match 'YADG-DIAGRAMFORGE')) "YOLO exit $($fatalYolo.ExitCode)."
+    # A1 chained-edge contract through the installed shim: a chained native flowchart is rejected, not rendered.
+    $chainedDir = Join-Path $failures 'chained-flowchart'
+    Copy-Item -Path $ws -Destination $chainedDir -Recurse
+    $chainedFence = '```'
+    Add-Content -LiteralPath (Join-Path $chainedDir 'content.md') -Value ("`n" + $chainedFence + 'diagramforge {#chain-check}' + "`nflowchart LR`n  A[Plan] --> B[Build] --> C[Release]`n" + $chainedFence)
+    $chainedBuild = Invoke-Yadg 'chained-flowchart-yolo' $chainedDir @('build', '--yolo')
+    Add-Check 'chained-flowchart-rejected-exit-2' (($chainedBuild.ExitCode -eq 2) -and ($chainedBuild.Stderr -match 'YADG-DIAGRAMFORGE-003') -and ($chainedBuild.Stderr -match 'one edge per line') -and ($chainedBuild.Stderr -match 'chain-check')) "YOLO chained build exit $($chainedBuild.ExitCode) with figure and guidance."
     $renderConflict = Invoke-Yadg 'render-word-with-renderer-path' $ws @('render', '--renderer', 'word', '--renderer-path', $LibreOfficePath)
     Add-Check 'render-incompatible-options-exit-1' ($renderConflict.ExitCode -eq 1) "exit $($renderConflict.ExitCode)."
 
