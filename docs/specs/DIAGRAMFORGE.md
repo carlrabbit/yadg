@@ -48,6 +48,7 @@ Workflow details are in [DIAGRAMFORGE-WORKFLOW.md](../engineering/DIAGRAMFORGE-W
 - DiagramForge implements a subset of Mermaid, plus its conceptual and wireframe syntaxes. Unsupported Mermaid syntax is an error, not an approximation. See the native README at the revision recorded in `eng/diagramforge-pin.json` for the native syntax reference.
 - Output is deterministic for one build of YADG and DiagramForge, but visual layout and text metrics are not promised to be identical across operating systems, fonts or Office versions.
 - Known upstream layout limits are documented in the user guide. They are not fixed by YADG and are not silently accepted as successful integration when they hide content.
+- Flowchart and graph lines take one edge per line. A chained line such as `A --> B --> C` is a fatal native parse failure (`YADG-DIAGRAMFORGE-003`) rather than a silently garbled label; edge-like text inside quoted or bracketed labels and edge labels is not an edge.
 - Icon packs other than the built-in icons are not loaded. External icon, remote and CLI-only features are not enabled.
 
 ## Licensing
