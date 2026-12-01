@@ -123,7 +123,7 @@ Preserve:
 
 ## SDK selection
 
-The repository root `global.json` selects a stable .NET 10 SDK (`10.0.400` as the floor, `latestFeature` roll-forward, prereleases disallowed). It applies to every `dotnet` invocation in the repository tree, including the scripts and the child tool install, so release builds never resolve to a prerelease SDK. Verify with `dotnet --version` from the repository root and from `eng/`. The DiagramForge submodule keeps its own `global.json` with the same stable-band policy. Release evidence records the SDK version and the selected runtime from an apphost trace of the installed shim (`COREHOST_TRACE`).
+The owner-approved repository root `global.json` selects a stable .NET 10 SDK (`10.0.400` as the minimum feature band, `latestFeature` roll-forward, prereleases disallowed). This applies to SDK commands resolved under the root configuration, including repository-root release commands and child SDK commands whose working directories inherit it. Verify with `dotnet --version` from the repository root and from `eng/`. SDK resolution depends on the working directory and nearest applicable `global.json`; the DiagramForge submodule at the M0015 A1 pin has its own policy (`10.0.100`, `latestFeature`, `allowPrerelease: true`), not the same stable-band policy. When running native fork tests directly, confirm the selected SDK separately and record any difference. Release evidence records the actual SDK version and selected runtime from an apphost trace of the installed shim (`COREHOST_TRACE`). A1 used SDK 10.0.403 and runtime 10.0.14. This is a developer SDK requirement, not an additional SDK requirement for running the installed framework-dependent tool.
 
 ## Build and pack
 
