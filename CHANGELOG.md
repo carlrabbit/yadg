@@ -2,11 +2,9 @@
 
 ## [Unreleased]
 
-### YADG 1.2.0
+## 1.2.0 — 2026-12-01
 
 YADG 1.2 adds editable PowerPoint presentations next to DOCX output, built-in diagrams with no external tool, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
-
-Release date is assigned only at explicit publication.
 
 #### Added
 
