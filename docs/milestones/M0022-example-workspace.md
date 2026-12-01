@@ -1,7 +1,7 @@
 # Milestone — Comprehensive example workspace and professional reference templates
 
 **ID:** M0022
-**State:** ready
+**State:** draft (A1 — design and feasibility preparation)
 **Type:** feature
 
 ## Goal and target capability
@@ -66,6 +66,18 @@ Not in scope: new Markdown grammar, diagram families, template editor/generator,
 ## Documentation and other obligations
 
 Update AUTHORING-EXPERIENCE bootstrap spec and applicable README/GETTING-STARTED/COMMAND-LINE/CONFIGURATION guidance. Explain default vs example, exact owned paths, build/render/publish separation, alternative themes, provenance, updating proof/template/source together and recreating the example from package. Keep capability inventory and asset maintenance notes next to source assets. State limitations truthfully.
+
+## A1 — Planning correction and readiness hold (2026-12-01)
+
+A1 supersedes the initial ready declaration and the assumption that the Implementer independently defines and judges professional visual quality. The product goal, proof-first native origin, offline init behavior, exclusions and all eight seeded obligations remain unchanged. No implementation is authorized until the planner resolves the design and feasibility gaps, reviews the contract and explicitly marks it ready again. The working design brief is `docs/research/M0022-showcase-design.md`; it is planning material, not delegated implementation work.
+
+**Baseline executor:** latest Luna model or Haiku, as configured on main. Plan to the capabilities of either, not an unspecified stronger model. The checked repository evidence is the existing native Word/PowerPoint COM and Impress UNO fixture scripts and Word caption provenance listed in the design brief. Historical native automation is documented, but actual current environment, model image access and professional visual judgment are not checked. A material feasibility gap cannot be treated as a routine first implementation preflight.
+
+**Design ownership:** Planner/owner settle the visual identity, concrete reference layouts, content structure and difficult native field/numbering/prototype implementation guidance before ready; supply reviewed technical seeds as needed. Implementer realizes that design through native application automation, using existing script patterns and retained reusable development-time proof creation and derivation scripts where useful. No runtime Office automation or general template generator. The original complete proofs must be created independently of YADG and retained unchanged when copies are converted. Use real content, not placeholder-only design mockups as final proofs. Adapt local implementation mechanics without changing the agreed design or product contract.
+
+**Verification ownership:** Implementer runs structural, native and package checks and produces actual render evidence. Do not require an executor to personally assess images it cannot inspect. Establish a credible image export and inspection route before ready, using planner/owner visual comparison via Transfer if the actual executor cannot view/judge renders. The planner will settle whether a specific human decision is required at completion; no separate formal review machinery is assumed now. Early representative proof feedback should prevent scaling a flawed design, not become a second milestone or a broad test matrix.
+
+**Readiness exit:** review and adopt the concrete design artifacts, resolve native authoring/visual verification feasibility, recheck all obligations and the current repository, then update the state/index and issue an exact accepted baseline. All eight existing ledger IDs remain pending, with their meanings preserved. The initial PR is not an accepted implementation baseline.
 
 ## Completion note (filled after implementation)
 
