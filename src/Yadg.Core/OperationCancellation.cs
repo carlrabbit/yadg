@@ -10,7 +10,10 @@ public sealed class OperationCancelledException : Exception
     }
 
     /// <summary>The named safe boundary at which the request was acknowledged.</summary>
-    public string Boundary { get; }
+    public string Boundary
+    {
+        get;
+    }
 }
 
 /// <summary>
@@ -48,7 +51,10 @@ public static class OperationCancellation
     /// <summary>Throws <see cref="OperationCancelledException"/> if cancellation is requested at this named safe boundary.</summary>
     public static void Checkpoint(string boundary)
     {
-        if (boundary.Length == 0) throw new ArgumentException("Checkpoint boundary must be named.", nameof(boundary));
-        if (IsRequested || (ProbeValue.Value?.Invoke(boundary) ?? false)) throw new OperationCancelledException(boundary);
+        if (boundary.Length == 0)
+            throw new ArgumentException("Checkpoint boundary must be named.", nameof(boundary));
+
+        if (IsRequested || (ProbeValue.Value?.Invoke(boundary) ?? false))
+            throw new OperationCancelledException(boundary);
     }
 }
