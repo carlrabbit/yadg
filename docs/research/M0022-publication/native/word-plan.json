@@ -1,0 +1,2330 @@
+{
+  "version": 1,
+  "values": {
+    "publication-title": "From Markdown to Publication",
+    "publication-subtitle": "YADG engineering and authoring guide",
+    "edition": "Example workspace"
+  },
+  "physicalOrder": [
+    {
+      "kind": "cover",
+      "title": "From Markdown to Publication",
+      "subtitle": "YADG engineering and authoring guide",
+      "edition": "Example workspace",
+      "figure": "cover-visual",
+      "section": "cover-summary"
+    },
+    {
+      "kind": "indexes",
+      "tocLevels": [
+        1,
+        2
+      ],
+      "figureSequence": "Figure",
+      "tableSequence": "Table"
+    },
+    {
+      "kind": "section",
+      "id": "motivation"
+    },
+    {
+      "kind": "section",
+      "id": "history"
+    },
+    {
+      "kind": "section",
+      "id": "design"
+    },
+    {
+      "kind": "section",
+      "id": "architecture"
+    },
+    {
+      "kind": "figure",
+      "id": "authoring-boundary"
+    },
+    {
+      "kind": "section",
+      "id": "templates"
+    },
+    {
+      "kind": "prepared-table",
+      "id": "template-roles"
+    },
+    {
+      "kind": "section",
+      "id": "presentations"
+    },
+    {
+      "kind": "section",
+      "id": "diagrams"
+    },
+    {
+      "kind": "section",
+      "id": "workflow"
+    },
+    {
+      "kind": "section",
+      "id": "limitations"
+    },
+    {
+      "kind": "section",
+      "id": "diagram-atlas"
+    }
+  ],
+  "overrides": [
+    "cover-visual",
+    "authoring-boundary",
+    "template-roles"
+  ],
+  "sections": [
+    {
+      "id": "cover-summary",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "cover-summary",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Cover summary"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A technical guide and practical reference for source-controlled authoring, reusable native templates and explicit document delivery."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "This publication explains the design, history and everyday workflow of YADG through an example workspace that can be inspected, built and adapted locally."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "cover-visual",
+          "caption": "",
+          "producer": "raster",
+          "path": "images/workspace-anatomy.png"
+        }
+      ]
+    },
+    {
+      "id": "motivation",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "motivation",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Motivation"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Technical publications often combine two kinds of work. Authors maintain requirements, decisions, architecture descriptions and explanations. Editors and template designers maintain the presentation that makes those ideas readable and useful in an organization. When both are embedded in the same manually maintained file, routine content edits can also disturb layout, numbering and consistency."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "YADG separates these responsibilities without giving up native Office documents. Markdown is a practical representation of headings, paragraphs, tables, lists and references. Prepared Word and PowerPoint documents carry the typography, layout, numbering, fields and editable presentation structures that matter to the receiving application."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The objective is not to reproduce every feature of every document editor in Markdown. It is to preserve a useful semantic vocabulary and make presentation an explicit, reusable asset."
+            }
+          ]
+        },
+        {
+          "kind": "quote",
+          "level": 1,
+          "inlines": [
+            {
+              "kind": "bold",
+              "text": "Content is not layout."
+            },
+            {
+              "kind": "text",
+              "text": " A stable source describes what the publication says; a native template describes how it is presented."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "This separation also helps teams review changes. A content change can be discussed in a text diff, while a template change can be evaluated by inspecting the resulting native document. Both remain intentional changes to the publication."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "For the architectural boundary see Section "
+            },
+            {
+              "kind": "ref",
+              "target": "architecture"
+            },
+            {
+              "kind": "text",
+              "text": " and the "
+            },
+            {
+              "kind": "link",
+              "text": "authoring components",
+              "target": "#authoring-boundary"
+            },
+            {
+              "kind": "text",
+              "text": ". For the exact role of templates, see Section "
+            },
+            {
+              "kind": "ref",
+              "target": "templates"
+            },
+            {
+              "kind": "text",
+              "text": "."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A realistic example"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "This report and its companion briefing are two distinct publications about the same product. They share a visual identity but do not assume that a document chapter is a slide. A technical report benefits from complete sentences, references and detailed explanations; a briefing needs concise text, deliberate regions and a limited amount of information on each slide."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The example uses a small amount of real product narrative and a separate diagram atlas. The atlas is a reference for syntax and layout families, not a benchmark or a claim that every possible diagram fits every page."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "history",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Evolution of YADG"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The development milestones describe a progression from Office-independent authoring to an integrated, mixed-format workspace. They are not release version numbers. The "
+            },
+            {
+              "kind": "link",
+              "text": "repository milestone history",
+              "target": "https://github.com/carlrabbit/yadg/blob/main/docs/MILESTONES.md"
+            },
+            {
+              "kind": "text",
+              "text": " records completed capabilities and release-readiness decisions."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A document authoring foundation"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "M0001–M0004 established the authoring substrate, workspace discovery, structured Markdown content and native Word caption and reference mechanics. The core creates document structure without requiring the Word application. This established a boundary that remains important: authoring creates structure; finalization evaluates layout-dependent fields."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "M0005–M0010 added LibreOffice and Word finalization, configurable values, template-owned table population, explicit publication and more realistic document composition. These milestones strengthened the use of prepared Office resources rather than generic synthesized documents."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "M0011 completed the 1.0 release-readiness line. Subsequent work improved onboarding, diagnostics, template inspection and authoring recovery. M0014 introduced character-grid diagrams; M0016 and M0017 extended semantic links, generated references and Markdown structures. Release-readiness decisions and actual publication are separate concerns."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Two native output formats"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "M0018 introduced template-based editable PowerPoint presentations. M0019 harmonized applicable authoring policies across formats without pretending that slides and Word pages have the same structures. M0020 reused the text-grid SVG embedding path in presentations."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "M0021 replaced the former external Mermaid producer with embedded DiagramForge. Native diagram descriptions now render to self-contained SVG in the authoring process, with no external diagram executable. The previously supported Mermaid fence and external producer configuration were retired."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The current workspace illustrates this evolution. The "
+            },
+            {
+              "kind": "link",
+              "text": "diagram atlas",
+              "target": "#diagram-atlas"
+            },
+            {
+              "kind": "text",
+              "text": " includes a compact milestone timeline and shows both the capabilities and the practical constraints of the pinned diagram renderer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "design",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Design and ownership"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "YADG treats source content, configuration and presentation as three cooperating inputs. These are not interchangeable. The author decides what a table means and what values it contains. The template designer decides how the table should look. Workspace configuration supplies shared policy and explicitly named resources."
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "input-ownership",
+          "caption": "Ownership of authoring inputs",
+          "header": [
+            [
+              {
+                "kind": "text",
+                "text": "Input"
+              }
+            ],
+            [
+              {
+                "kind": "text",
+                "text": "Responsibility"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Markdown"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Semantic content, logical order and stable IDs"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "YADG.md"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Values, policies, diagram theme and named decks"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Native templates"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Placement, typography, fields and slide geometry"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Local images"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Source illustrations, with authored meaning"
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The separation in "
+            },
+            {
+              "kind": "ref",
+              "target": "input-ownership"
+            },
+            {
+              "kind": "text",
+              "text": " also identifies where to repair a problem. Incorrect facts belong in the source. Incorrect body presentation belongs in the template. An unexpected theme may come from the workspace setting or an explicit native source override."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A deliberate division of responsibility"
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            {
+              "level": 0,
+              "ordered": true,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Author the semantic content."
+                }
+              ]
+            },
+            {
+              "level": 1,
+              "ordered": false,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Write paragraphs and headings."
+                }
+              ]
+            },
+            {
+              "level": 1,
+              "ordered": false,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Identify tables and figures where references are needed."
+                }
+              ]
+            },
+            {
+              "level": 0,
+              "ordered": true,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Prepare native presentation resources."
+                }
+              ]
+            },
+            {
+              "level": 1,
+              "ordered": false,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Choose readable typography and spacing."
+                }
+              ]
+            },
+            {
+              "level": 1,
+              "ordered": false,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Establish genuine numbering, fields and editable slide regions."
+                }
+              ]
+            },
+            {
+              "level": 0,
+              "ordered": true,
+              "task": null,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Validate the combination before authoring outputs."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "bold",
+              "text": "Strict validation"
+            },
+            {
+              "kind": "text",
+              "text": " is the normal path. It makes missing capabilities explicit instead of guessing at presentation or reference structure. Explicit YOLO mode can preserve content through documented degradations when a supported recovery exists. It does not convert invalid input into valid source."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A document template can place semantic sections in a deliberate order. This example does not depend on the filesystem's discovery order to arrange chapters. Stable identifiers are more than labels: they are the contract between source and placement. Read the "
+            },
+            {
+              "kind": "link",
+              "text": "template chapter",
+              "target": "#templates"
+            },
+            {
+              "kind": "text",
+              "text": " for the concrete mapping."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The workspace's declared edition is "
+            },
+            {
+              "kind": "bold",
+              "text": "Example workspace"
+            },
+            {
+              "kind": "text",
+              "text": ". This is literal data supplied by configuration, not a version claim or Markdown macro."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "architecture",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Architecture"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The authoring path uses a shared semantic model to represent input blocks and inline content. DOCX and PPTX authoring consume the relevant semantics while retaining their separate native output contracts. DiagramForge is an embedded producer of SVG figures, not a document renderer."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The "
+            },
+            {
+              "kind": "link",
+              "text": "component view",
+              "target": "#authoring-boundary"
+            },
+            {
+              "kind": "text",
+              "text": ", also numbered as "
+            },
+            {
+              "kind": "ref",
+              "target": "authoring-boundary"
+            },
+            {
+              "kind": "text",
+              "text": ", shows the principal authoring boundaries. Core owns shared semantics and the DiagramForge adapter; document and presentation authoring produce their respective Office packages."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "authoring-boundary",
+          "caption": "Authoring component boundaries",
+          "producer": "diagramforge",
+          "source": "architecture-beta\n  group yadg(cloud)[YADG]\n  service cli(server)[CLI] in yadg\n  service core(server)[Core] in yadg\n  service word(server)[Word] in yadg\n  service ppt(server)[Presentation] in yadg\n  service forge(server)[DiagramForge] in yadg\n  cli:R -- L:core\n  core:T -- B:word\n  core:B -- T:ppt\n  core:R -- L:forge"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Authoring is independent of finalization"
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "text-authoring",
+          "caption": "The source-controlled authoring boundary",
+          "producer": "text-grid",
+          "source": "┌──────────────┐\n│   Markdown   │\n└──────┬───────┘\n       ▼\n┌──────────────┐\n│  Authoring   │\n└──────┬───────┘\n       ▼\n┌──────────────┐\n│  Native file │\n└──────────────┘"
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The character-grid illustration above deliberately fixes the position of every box and connector. Its layout is authored in the source, rather than selected automatically by a semantic graph engine."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A successful build produces authored native documents. DOCX finalization subsequently uses a real Word or LibreOffice renderer to update fields, indexes and other renderer-dependent results. Editable presentations do not need that DOCX rendering step."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Publication is a separate filesystem delivery operation for finalized DOCX. It does not re-read Markdown or render diagrams."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Semantic identities and output"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A stable heading, figure or table identifier names an object in the semantic source. It is not a public Word bookmark name. Native fields and bookmarks are artifact mechanics generated from the source and selected template."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The class diagram in the atlas illustrates a small part of this model. A YadgDocument contains references to YadgSection records; each section has a heading. The figure and table collections remain distinct semantic resources. This allows physical placement to change without requiring authors to type a new figure number."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "templates",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "templates",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Native templates"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A useful template begins as an ordinary finished document. Its design should be judged with realistic text, a table, a figure, a list and a real heading hierarchy. An attractive empty page is not evidence that a complex publication will remain attractive."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "For this example, the independent Word proof and PowerPoint proof precede the derived templates. The templates replace selected dynamic content with visible controls while retaining the native presentation resources. The generated publications should then recover the intended content and appearance from the same semantic inputs."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Word placement and presentation"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A section placement includes the selected heading and its body; a content placement excludes that heading. Placement controls are ordinary visible text, not Word content controls. This enables direct editing in the native application."
+            }
+          ]
+        },
+        {
+          "kind": "code-block",
+          "language": "text",
+          "lines": [
+            "{{section:architecture}}",
+            "{{content:cover-summary}}",
+            "{{figure:authoring-boundary}}"
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "These three lines are literal examples, not active template controls in the source document."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A real Word heading uses a numbered outline, not typed chapter numerals. A real caption prototype contains one SEQ field and one caption placeholder. An ordinary reference to Section "
+            },
+            {
+              "kind": "ref",
+              "target": "architecture"
+            },
+            {
+              "kind": "text",
+              "text": " is therefore a Word field whose result can change when numbering changes. The same applies to the reference to "
+            },
+            {
+              "kind": "ref",
+              "target": "input-ownership"
+            },
+            {
+              "kind": "text",
+              "text": "."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The template provides a separate character style for inline code, such as "
+            },
+            {
+              "kind": "code",
+              "text": "yadg check"
+            },
+            {
+              "kind": "text",
+              "text": ". Blockquotes and literal source blocks use paragraph presentation resources. Mixed nested lists use real numbering rather than manually typed bullet symbols."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Prepared table roles"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A prepared table owns its header and representative row layout. Markdown supplies the data rows, not their visible column geometry. The following table is rendered through a prepared template row, not the ordinary generated-table path."
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "template-roles",
+          "caption": "Representative native presentation resources",
+          "header": [
+            [
+              {
+                "kind": "text",
+                "text": "Resource"
+              }
+            ],
+            [
+              {
+                "kind": "text",
+                "text": "Native role"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Heading"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Numbered outline level"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "List item"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Numbering and indentation"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Caption"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Label and SEQ field"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Code"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Character or paragraph style"
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "See "
+            },
+            {
+              "kind": "ref",
+              "target": "template-roles"
+            },
+            {
+              "kind": "text",
+              "text": " for the roles used in this publication. A prepared row does not accept arbitrary merged cells or nested tables; the source must be compatible with the representative native row."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Template-owned fields"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The contents, figure index, table index and page numbers are native Word structures. Markdown does not supply their cached numbers. After build, field results may be stale; renderer finalization is responsible for evaluating the fields that the authoring operation established."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The "
+            },
+            {
+              "kind": "link",
+              "text": "Word template authoring guide",
+              "target": "https://github.com/carlrabbit/yadg/blob/main/docs/user/DOCX-TEMPLATE-AUTHORING.md"
+            },
+            {
+              "kind": "text",
+              "text": " explains the complete control syntax and style resolution."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "presentations",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "presentations",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Editable presentations"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A PowerPoint template contains tagged prototype slides. The Markdown source chooses a logical layout and supplies the title and region content. The native prototype owns positions, fonts, static artwork and formatting examples."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The sixteen standard layouts combine text regions, image regions and native editable table regions. A section slide contains only a title. A title slide and a content slide have one text region. Multi-region layouts use explicit region selectors. These selectors may repeat on different slides; they are not document reference IDs."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "workspace-illustration",
+          "caption": "Illustrative anatomy of a local example workspace",
+          "producer": "raster",
+          "path": "images/workspace-anatomy.png"
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The illustration in "
+            },
+            {
+              "kind": "ref",
+              "target": "workspace-illustration"
+            },
+            {
+              "kind": "text",
+              "text": " is a local PNG depicting the workspace's inputs and result sets. It is not a screenshot of a YADG graphical interface."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Typed regions"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "An image region holds one image or supported identified diagram. Text and tables cannot be mixed into it. Images are contained within the configured region without distortion. Native editable table regions retain representative cell formatting and the template's column proportions; the source must match the column count."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "An ordinary text region can contain short paragraphs, headings and supported lists. A diagram is an SVG picture, not an editable collection of graph nodes. An authored PowerPoint hyperlink to an external URL can remain clickable; Word-style internal numbered references are not slide navigation."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The accompanying overview deck uses every standard layout at least once. Its text is shorter than this report because the meaning and geometry of a presentation differ from those of a flowing document."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "For the supported presentation contract consult the "
+            },
+            {
+              "kind": "link",
+              "text": "presentation guide",
+              "target": "https://github.com/carlrabbit/yadg/blob/main/docs/user/PRESENTATIONS.md"
+            },
+            {
+              "kind": "text",
+              "text": "."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagrams",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "diagrams",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Diagrams and themes"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "YADG offers two distinct ways to author diagrams. The built-in text-grid engine uses the typed character canvas as layout authority. DiagramForge interprets native diagram descriptions and computes layout. Both provide SVG figures for native Office authoring."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The character grid"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "With auto-detection enabled, a strong complete box in an exact text fence can be recognized as a figure. Its meaning is the typed geometry."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "detected-workspace",
+          "caption": "Auto-detected text-grid containment",
+          "producer": "text-grid",
+          "source": "┌──────────────────┐\n│ Workspace        │\n│ ┌──────────────┐ │\n│ │   Sources    │ │\n│ └──────────────┘ │\n└──────────────────┘"
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The recognized figure "
+            },
+            {
+              "kind": "ref",
+              "target": "detected-workspace"
+            },
+            {
+              "kind": "text",
+              "text": " uses the same placement and reference mechanics as an explicit identified text-grid diagram. Weak punctuation or ordinary prose is not enough to qualify. A source may also contain an anonymous detected diagram, without a public figure ID or numeric reference."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Native DiagramForge"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "DiagramForge accepts a subset of Mermaid-compatible descriptions and its own conceptual and wireframe languages. The active fence label is diagramforge. The retired external Mermaid fence is not an alias."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The appendix contains one meaningful example of each of the 22 native kinds at the pinned dependency revision. A wireframe in that appendix is a hypothetical design illustration, not an implemented interface."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The corporate theme is selected in the workspace configuration. Monochrome, dark and presentation alternatives are supplied as native JSON. A native source theme takes precedence over that workspace choice, as the following small figure illustrates."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "theme-override",
+          "caption": "Native neutral theme override",
+          "producer": "diagramforge",
+          "source": "---\ntheme: neutral\n---\nflowchart LR\n  A[Source] --> B[Build]\n  B --> C[Result]"
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The default theme and a source override can look different while expressing identical semantics. Theme colors do not guarantee readability of every possible graph. Keep labels short, use adequate figure space and inspect actual rendered results. Source-specific Venn styles and native ring colors may differ from the ordinary node palette."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The "
+            },
+            {
+              "kind": "link",
+              "text": "diagram atlas",
+              "target": "#diagram-atlas"
+            },
+            {
+              "kind": "text",
+              "text": " is an illustrated reference, not a compatibility or performance matrix."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "workflow",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "workflow",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Authoring workflow"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The example workspace is ready to inspect once it has been initialized. Start with a strict check and use the listed sources and templates to confirm that the intended inputs are selected."
+            }
+          ]
+        },
+        {
+          "kind": "code-block",
+          "language": "powershell",
+          "lines": [
+            "yadg check --list",
+            "yadg inspect styles",
+            "yadg inspect template",
+            "yadg build"
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Build writes authored DOCX files to YadgPreWords and editable presentations to YadgPresentations. The sets are independently committed. A later deck failure does not imply that a previously committed document set was rolled back."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Finalize and deliver"
+            }
+          ]
+        },
+        {
+          "kind": "code-block",
+          "language": "powershell",
+          "lines": [
+            "yadg render --renderer word",
+            "yadg render --renderer libreoffice"
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "These are alternative DOCX finalization operations, not a required sequence. The default is LibreOffice. Both produce finalized DOCX in YadgWords; LibreOffice also produces PDF in YadgPdfs. A successful renderer run replaces its generated result set. Save comparison copies elsewhere before running another renderer."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "When the finalized document is satisfactory, publish it only to an intentionally selected destination."
+            }
+          ]
+        },
+        {
+          "kind": "code-block",
+          "language": "powershell",
+          "lines": [
+            "yadg publish --publish-path ../YADG-Example-Published"
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The path is a sibling directory, not one of the source folders or generated result sets. This command can replace matching destination filenames; check the destination before invoking it. Publishing is DOCX-only and does not implicitly build or render."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Select a deck or direct inputs"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The named overview deck can be checked or rebuilt independently:"
+            }
+          ]
+        },
+        {
+          "kind": "code-block",
+          "language": "powershell",
+          "lines": [
+            "yadg presentation check --id overview",
+            "yadg presentation build --id overview"
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Direct authoring instead accepts explicit template and ordered source paths, and an optional standalone YAML config. Direct mode does not read ambient YADG.md. For example, from a workspace root the minimal direct syntax is:"
+            }
+          ]
+        },
+        {
+          "kind": "code-block",
+          "language": "powershell",
+          "lines": [
+            "yadg document check --template <template> --source <source>",
+            "yadg document build --template <template> --source <source> --output <docx>",
+            "yadg presentation build --template <template> --source <source> --output <pptx>"
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "These are usage forms with placeholders, not commands to run unchanged against this multi-chapter example. A full direct run needs every required source and a standalone config declaring the same values and policies; do not combine direct options with a selected deck ID."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Review checklist"
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            {
+              "level": 0,
+              "ordered": false,
+              "task": true,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Prepare the example workspace and local source resources."
+                }
+              ]
+            },
+            {
+              "level": 0,
+              "ordered": false,
+              "task": false,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Check the actual discovered sources and template capabilities."
+                }
+              ]
+            },
+            {
+              "level": 0,
+              "ordered": false,
+              "task": false,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Review authored documents and the editable presentation."
+                }
+              ]
+            },
+            {
+              "level": 0,
+              "ordered": false,
+              "task": false,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Review finalized numbering, indexes and page layout."
+                }
+              ]
+            },
+            {
+              "level": 0,
+              "ordered": false,
+              "task": false,
+              "inlines": [
+                {
+                  "kind": "text",
+                  "text": "Choose a safe publication destination."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "quote",
+          "level": 1,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Review the artifact in the application that will consume it."
+            }
+          ]
+        },
+        {
+          "kind": "quote",
+          "level": 2,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A successful build establishes authoring success, not automatic visual approval."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "For troubleshooting, inspect the reported source, object ID and template location. The "
+            },
+            {
+              "kind": "link",
+              "text": "command-line contract guide",
+              "target": "https://github.com/carlrabbit/yadg/blob/main/docs/user/COMMAND-LINE.md"
+            },
+            {
+              "kind": "text",
+              "text": " describes the exit codes and stream boundaries."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "limitations",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "limitations",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Limitations and practical choices"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "YADG supports a deliberate Markdown subset and uses native template resources. It is not a universal Markdown converter, a graphical template editor or an automatic layout designer. For example, a PPTX prototype's existing text-frame geometry is preserved; YADG does not calculate visual overflow or choose a smaller font automatically."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The following grid table uses multiline cell content in a generated Word table. It illustrates a document-specific authoring structure rather than a presentation region."
+            }
+          ]
+        },
+        {
+          "kind": "grid-table",
+          "id": "boundary-grid",
+          "caption": "",
+          "header": [
+            [
+              {
+                "kind": "text",
+                "text": "Boundary"
+              }
+            ],
+            [
+              {
+                "kind": "text",
+                "text": "Practical choice"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Layout"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Use native styles.\nInspect the output."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Diagrams"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Keep labels concise.\nChoose adequate size."
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The supported Word and PowerPoint contracts differ. Do not attempt to put a literal fenced code block, a blockquote or a grid table inside a slide text region."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": null,
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Validation and recovery"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Strict check is the default. YOLO is an explicit option for an operation when the documented recovery is appropriate. A missing value may remain visible, and a missing presentation resource may use a documented fallback. Duplicate stable IDs, invalid configuration and unsupported explicit DiagramForge syntax remain fatal."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A diagram can parse successfully and still be difficult to read. A title can be valid Markdown and still be too long for a slide. Native rendering and review remain necessary."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The change from "
+            },
+            {
+              "kind": "strike",
+              "text": "external diagram production"
+            },
+            {
+              "kind": "text",
+              "text": " to embedded DiagramForge removed an external diagram process, not the need to inspect actual SVG output. Text-grid and DiagramForge figures are native vector pictures in the generated artifacts. Local file-backed images use PNG or JPEG; source SVG files are not ordinary supported Markdown image assets."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The full Windows product build and real desktop Office automation have their documented environment requirements. No Office application is required merely to initialize the embedded example or author its OpenXML outputs. Finalization, however, requires an available supported renderer."
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Use the maintained "
+            },
+            {
+              "kind": "link",
+              "text": "authoring documentation",
+              "target": "https://github.com/carlrabbit/yadg/blob/main/docs/user/AUTHORING.md"
+            },
+            {
+              "kind": "text",
+              "text": " for precise current contracts. This publication deliberately does not include malformed source as active workspace content."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagram-atlas",
+      "blocks": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "id": "diagram-atlas",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Diagram atlas"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "These examples show the native diagram descriptions embedded in ordinary YADG source. Each figure uses one of the pinned DiagramForge parser kinds. Diagrams explain real authoring concepts rather than benchmarking YADG. The wireframe illustrates an interface concept, not a product feature."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-flow-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Workspace authoring and DOCX delivery"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The check and build commands operate on authoring inputs. Rendering and publishing are separate DOCX-only operations."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-flow",
+          "caption": "Workspace authoring and DOCX delivery",
+          "producer": "diagramforge",
+          "source": "flowchart TD\n  A[Workspace] --> B[Check]\n  B --> C[Build]\n  C --> D[Authored DOCX]\n  C --> E[Editable PPTX]\n  D --> F[Render]\n  F --> G[Publish]"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-mindmap-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Workspace concepts"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A workspace brings together Markdown and images, native DOCX and PPTX templates, configuration with values and themes, and separate derived results. The compact mindmap shows their four principal categories."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-mindmap",
+          "caption": "Workspace concepts",
+          "producer": "diagramforge",
+          "source": "mindmap\n  root((YADG))\n    Sources\n    Templates\n    Config\n    Outputs"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-venn-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Shared and format-specific authoring"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Both formats support semantic text, tables and diagrams; native Word references and slide regions remain format-specific."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-venn",
+          "caption": "Shared and format-specific authoring",
+          "producer": "diagramforge",
+          "source": "venn-beta\n  title \"Shared authoring\"\n  set A[\"DOCX\"]\n    text References[\"Refs\"]\n  set B[\"PPTX\"]\n    text Regions[\"Slides\"]\n  union A,B[\"Shared\"]\n    text Content[\"Text\"]\n  style A fill:#C7D9E7, stroke:#142C46, fill-opacity:0.35\n  style B fill:#B4DCD7, stroke:#147D85, fill-opacity:0.35\n  style A,B color:#142C46"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-state-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Conceptual document lifecycle"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "This is an explanatory model of the forward DOCX artifact states, not an implementation state machine. Editing requires rebuilding before finalization; the separate authoring feedback-loop diagram illustrates iteration."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-state",
+          "caption": "Conceptual document lifecycle",
+          "producer": "diagramforge",
+          "source": "stateDiagram-v2\n  Source --> Authored : build\n  Authored --> Finalized : render\n  Finalized --> Published : publish"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-block-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Workspace resource boundaries"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Source, configuration and templates are inputs. Generated artifacts are separate result sets."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-block",
+          "caption": "Workspace resource boundaries",
+          "producer": "diagramforge",
+          "source": "block-beta\n  columns 3\n  Markdown Config Templates\n  Authored:3\n  Markdown --> Authored\n  Config --> Authored\n  Templates --> Authored"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-sequence-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Authoring and finalization interactions"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The caller explicitly invokes each operation. The finalizer consumes authored DOCX rather than implicitly authoring again."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-sequence",
+          "caption": "Authoring and finalization interactions",
+          "producer": "diagramforge",
+          "source": "sequenceDiagram\n  participant U as Author\n  participant C as YADG\n  participant R as Renderer\n  U->>C: build\n  C-->>U: DOCX and PPTX\n  U->>C: render\n  C->>R: Authored DOCX\n  R-->>C: Finalized DOCX\n  C-->>U: Result"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-timeline-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Capability evolution"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Milestone identifiers identify development phases, not release dates or version numbers. The three compact periods summarize document authoring and finalization, Markdown and text-grid improvements, and subsequent PowerPoint and DiagramForge integration."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-timeline",
+          "caption": "Capability evolution",
+          "producer": "diagramforge",
+          "source": "timeline\n  title Capability evolution\n  M0001-M0010 : DOCX and render\n  M0014-M0017 : Markdown\n  M0018-M0021 : PPTX and diagrams"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-architecture-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Authoring component boundaries"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A simplified dependency view. Core owns shared semantics and the DiagramForge adapter; the two authoring formats consume those semantics."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-architecture",
+          "caption": "Authoring component boundaries",
+          "producer": "diagramforge",
+          "source": "architecture-beta\n  group yadg(cloud)[YADG]\n  service cli(server)[CLI] in yadg\n  service core(server)[Core] in yadg\n  service word(server)[Word] in yadg\n  service ppt(server)[Presentation] in yadg\n  service forge(server)[DiagramForge] in yadg\n  cli:R -- L:core\n  core:T -- B:word\n  core:B -- T:ppt\n  core:R -- L:forge"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-xy-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Standard presentation layout catalog"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The 16 standard layouts comprise seven text-only layouts (including title), one title-only section layout, five image-bearing layouts and three table-bearing layouts. These are counts, not performance measurements."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-xy",
+          "caption": "Standard presentation layout catalog",
+          "producer": "diagramforge",
+          "source": "xychart-beta\n  title \"Standard slide layouts\"\n  x-axis [Text, Section, Image, Table]\n  y-axis \"Layouts\" 0 --> 10\n  bar [7, 1, 5, 3]"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-class-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Selected semantic model types"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The selected semantic records illustrate two actual property relationships: YadgDocument.References contains YadgSection records, and each section has a Heading. YadgDocument also contains Tables and Figures, which are omitted from this compact diagram. The arrows are associations, not inheritance or a complete UML model."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-class",
+          "caption": "Selected semantic model types",
+          "producer": "diagramforge",
+          "source": "classDiagram\n  direction LR\n  YadgDocument --> YadgSection\n  YadgSection --> YadgHeading"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-chevrons-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "DOCX publication workflow"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The steps are explicit operations rather than an implicit pipeline triggered by build."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-chevrons",
+          "caption": "DOCX publication workflow",
+          "producer": "diagramforge",
+          "source": "diagram: chevrons\nsteps:\n  - Check\n  - Build\n  - Render\n  - Publish"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-cycle-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Authoring feedback loop"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Authors iterate on source content and templates, using validation and inspection to find defects."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-cycle",
+          "caption": "Authoring feedback loop",
+          "producer": "diagramforge",
+          "source": "diagram: cycle\nsteps:\n  - Edit\n  - Check\n  - Build\n  - Inspect"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-funnel-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "From inputs to deliverables"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "This conceptual funnel represents successive processing boundaries: workspace inputs, checked content and authored files. It does not represent measured volumes or conversion rates."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-funnel",
+          "caption": "From inputs to deliverables",
+          "producer": "diagramforge",
+          "source": "diagram: funnel\nstages:\n  - Inputs\n  - Checked\n  - Files"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-matrix-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Two dimensions of authoring"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The axes classify semantic and presentation responsibilities across the two output formats."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-matrix",
+          "caption": "Two dimensions of authoring",
+          "producer": "diagramforge",
+          "source": "diagram: matrix\nrows:\n  - Semantics\n  - Presentation\ncolumns:\n  - DOCX\n  - PPTX"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-pillars-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Design principles"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The architecture balances maintainable sources, native presentation resources and repeatable authoring."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-pillars",
+          "caption": "Design principles",
+          "producer": "diagramforge",
+          "source": "diagram: pillars\npillars:\n  - title: Content\n    segments:\n      - Semantic Markdown\n      - Stable IDs\n  - title: Presentation\n    segments:\n      - Native templates\n      - Editable output\n  - title: Workflow\n    segments:\n      - Explicit commands\n      - Strict checks"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-pyramid-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Foundation and delivery"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Content and templates are the foundation; build authors the artifacts, and the final use includes review and optional DOCX finalization and delivery."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-pyramid",
+          "caption": "Foundation and delivery",
+          "producer": "diagramforge",
+          "source": "diagram: pyramid\nlevels:\n  - Use\n  - Build\n  - Sources and templates"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-radial-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Workspace resources"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The workspace connects authoring content, layout resources, values and local graphics."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-radial",
+          "caption": "Workspace resources",
+          "producer": "diagramforge",
+          "source": "diagram: radial\ncenter: Workspace\nitems:\n  - Markdown\n  - Templates\n  - Values\n  - Diagrams"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-snake-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "First-use workflow"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A prepared workspace can be checked and built immediately; review the authored artifacts before choosing a DOCX renderer."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-snake",
+          "caption": "First-use workflow",
+          "producer": "diagramforge",
+          "source": "diagram: snake\ntitle: First-use workflow\nsteps:\n  - Init: Create workspace\n  - Check: Validate inputs\n  - Build: Author artifacts"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-tablist-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Command responsibilities"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Commands intentionally separate validation, authoring and delivery."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-tablist",
+          "caption": "Command responsibilities",
+          "producer": "diagramforge",
+          "source": "diagram: tablist\ntitle: Command responsibilities\ncategories:\n  - title: Check\n    items:\n      - Validate sources\n      - Validate templates\n  - title: Build\n    items:\n      - Author DOCX\n      - Author PPTX\n  - title: Render\n    items:\n      - Finalize DOCX\n      - Update fields\n  - title: Publish\n    items:\n      - Deliver finalized DOCX"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-target-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Content and presentation"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The rings are conceptual layers around semantic content, not a quantitative measure of importance."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-target",
+          "caption": "Content and presentation",
+          "producer": "diagramforge",
+          "source": "diagram: target\ncenter: Content\nrings:\n  - Delivery\n  - Native artifacts\n  - Template presentation"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-tree-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Example workspace structure"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "The tree highlights the three principal authoring directories in the proposed example workspace, not a requirement for every YADG project. The root also contains YADG.md, images and themes."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-tree",
+          "caption": "Example workspace structure",
+          "producer": "diagramforge",
+          "source": "diagram: tree\ntree:\n  Workspace\n    chapters\n    slides\n    YadgTemplates"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "id": "atlas-wireframe-topic",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "Hypothetical workspace preview"
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "inlines": [
+            {
+              "kind": "text",
+              "text": "A small UI concept demonstrates wireframe syntax. YADG itself remains a command-line tool."
+            }
+          ]
+        },
+        {
+          "kind": "figure",
+          "id": "atlas-wireframe",
+          "caption": "Hypothetical workspace preview",
+          "producer": "diagramforge",
+          "source": "wireframe: Workspace preview\n::: HEADER :::\n  # YADG workspace\n--- END ---\n[ text: Workspace path ]\n[v] Output {DOCX, PPTX}\n[ ] Finalize DOCX\n(( READY )) Preview only\n=== ROW ===\n  [ Check ](#check)\n  [ Build ](#build)\n--- END ---"
+        }
+      ]
+    }
+  ],
+  "notes": "Fixed planner-authored content data derived from this seed's constrained source, for native proof only. No runtime format or parser contract. Do not copy literal reference or link controls into proofs."
+}

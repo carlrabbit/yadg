@@ -77,7 +77,7 @@ Create editable native Office artifacts from semantic inputs.
 
 Use a real DOCX renderer to evaluate fields and indexes.
 
-# From a document tool to a mixed workspace {#three-rows}
+# From documents to mixed workspaces {#three-rows}
 
 ## top {#top}
 
@@ -135,7 +135,7 @@ Maintain semantic sources and templates together. Generated outputs are replacea
 
 ![Illustrative workspace anatomy](../images/workspace-anatomy.png)
 
-# A wireframe is not an implemented interface {#image-text}
+# A wireframe is a design sketch {#image-text}
 
 ## image {#image}
 
@@ -238,9 +238,9 @@ Store persistent material elsewhere. Publish DOCX only to an intended destinatio
 
 ### Inspect and build
 
-1. Run `yadg check --list`.
-   - Review the selected inputs.
-2. Run `yadg build`.
-   - Inspect the native outputs.
+- Run `yadg check --list`.
+  - Review the selected inputs.
+- Run `yadg build`.
+  - Inspect the native outputs.
 
 See the [authoring guide](https://github.com/carlrabbit/yadg/blob/main/docs/user/AUTHORING.md). **{{value:edition}}**.
