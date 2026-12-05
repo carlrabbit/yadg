@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "storage": {
+    "provider": "sqlite",
+    "path": "C:/AgentTrace/YADG/traces.db"
+  }
+}
