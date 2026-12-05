@@ -24,4 +24,6 @@
 | M0020 | Shared SVG box diagrams in PowerPoint and complete authoring guides | complete | Reuse the shared character-grid SVG in PPTX image regions; add user guides, native-origin validation, installed-tool consumer evidence and blocking artifact review. |
 | M0021 | Embedded DiagramForge and retirement of external Mermaid | COMPLETE (A4) — canonical validation 215/215 on f381f69; owner accepted the unobserved interactive Ctrl+C check as residual risk; merged, not released | Add a fork-backed pinned source dependency and native DiagramForge vector diagrams in DOCX/PPTX; retire Mermaid; verify Office and installed-tool integration. |
 
+| M0023 | Workbench planning-extension adoption and pilot | ready | Bounded Autoformat compatibility experiment, AgentTrace lifecycle, skill synchronization and conditional extension registration. |
+
 Milestone implementation starts from the active milestone document and its explicitly listed authority.
