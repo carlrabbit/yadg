@@ -23,7 +23,10 @@ public sealed class M0021A2FocusedTests
     [InlineData("0 0 100 100,")]
     public void Malformed_or_nonpositive_viewBox_is_rejected(string viewBox)
     {
-        var result = DiagramForgeSvgValidator.Validate(SvgOpen + viewBox + "\"><rect width=\"10\" height=\"10\"/></svg>");
+        var result = DiagramForgeSvgValidator.Validate(
+            SvgOpen + viewBox + "\"><rect width=\"10\" height=\"10\"/></svg>"
+        );
+
         Assert.False(result.IsValid, viewBox);
         Assert.Null(result.Dimensions);
     }
@@ -35,7 +38,10 @@ public sealed class M0021A2FocusedTests
     [InlineData("  0 , 0 100   100  ")]
     public void Valid_viewBox_forms_are_accepted_with_their_origins_preserved(string viewBox)
     {
-        var result = DiagramForgeSvgValidator.Validate(SvgOpen + viewBox + "\"><rect width=\"10\" height=\"10\"/></svg>");
+        var result = DiagramForgeSvgValidator.Validate(
+            SvgOpen + viewBox + "\"><rect width=\"10\" height=\"10\"/></svg>"
+        );
+
         Assert.True(result.IsValid, result.Error);
         Assert.Equal(100, result.Dimensions!.Width);
         Assert.Equal(100, result.Dimensions.Height);
@@ -48,6 +54,7 @@ public sealed class M0021A2FocusedTests
     {
         var before = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + instruction + SvgOpen + "0 0 100 100\"><rect width=\"10\" height=\"10\"/></svg>";
         var inside = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + SvgOpen + "0 0 100 100\">" + instruction + "<rect width=\"10\" height=\"10\"/></svg>";
+
         Assert.False(DiagramForgeSvgValidator.Validate(before).IsValid);
         Assert.False(DiagramForgeSvgValidator.Validate(inside).IsValid);
     }
@@ -56,24 +63,28 @@ public sealed class M0021A2FocusedTests
     public void Ordinary_xml_declaration_and_native_local_features_remain_accepted()
     {
         var native = DiagramForgeAdapter.Render(Semantic, null, "figures.md:1", "flow").Svg!;
+
         Assert.StartsWith("<svg", native, StringComparison.Ordinal);
         Assert.Contains("marker", native, StringComparison.OrdinalIgnoreCase);
         Assert.True(DiagramForgeSvgValidator.Validate("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" + native).IsValid);
+
         var local = "<?xml version=\"1.0\"?>" + SvgOpen + "0 0 10 10\"><defs><marker id=\"arrow\"><path d=\"M0 0\"/></marker></defs><path d=\"M0 0 L5 5\" marker-end=\"url(#arrow)\" fill=\"url(#arrow)\"/><use href=\"#arrow\"/></svg>";
+
         Assert.True(DiagramForgeSvgValidator.Validate(local).IsValid);
     }
 
     [Fact]
     public void Docx_native_failure_names_the_real_file_and_opening_fence_line()
     {
-        var markdown = "# Architecture {#architecture}\n\nIntro paragraph.\n\n```diagramforge {#flow}\nnot native DiagramForge source\n```\n";
+        string markdown = "# Architecture {#architecture}\n\nIntro paragraph.\n\n```diagramforge {#flow}\nnot native DiagramForge source\n```\n";
         var fenceLine = FenceLine(markdown);
         var parsed = MarkdownDocumentParser.Parse(markdown, "content.md");
-        var diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new List<Diagnostic>();
         var document = MarkdownDocumentParser.Merge(new[] { ("content.md", parsed) }, diagnostics);
         var rendered = DiagramForgeAdapter.RenderFigures(document, null, diagnostics);
 
         var failure = Assert.Single(diagnostics, d => d.Code == DiagramForgeAdapter.RenderFailureCode);
+
         Assert.True(failure.IsError);
         Assert.Equal($"content.md:{fenceLine}", failure.Location);
         Assert.Contains("'flow'", failure.Message, StringComparison.Ordinal);
@@ -85,13 +96,19 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Docx_native_warning_names_the_real_file_and_opening_fence_line_and_keeps_the_figure()
     {
-        var markdown = "# Architecture {#architecture}\n\nIntro paragraph.\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
+        string markdown = "# Architecture {#architecture}\n\nIntro paragraph.\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
         var fenceLine = FenceLine(markdown);
-        var diagnostics = new List<Diagnostic>();
-        var document = MarkdownDocumentParser.Merge(new[] { ("content.md", MarkdownDocumentParser.Parse(markdown, "content.md")) }, diagnostics);
+        List<Diagnostic> diagnostics = new List<Diagnostic>();
+
+        var document = MarkdownDocumentParser.Merge(
+            new[] { ("content.md", MarkdownDocumentParser.Parse(markdown, "content.md")) },
+            diagnostics
+        );
+
         var rendered = DiagramForgeAdapter.RenderFigures(document, null, diagnostics);
 
         var warning = Assert.Single(diagnostics, d => d.Code == DiagramForgeAdapter.WarningCode);
+
         Assert.False(warning.IsError);
         Assert.Equal($"content.md:{fenceLine}", warning.Location);
         Assert.Contains("'icons'", warning.Message, StringComparison.Ordinal);
@@ -102,12 +119,18 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Pptx_native_failure_names_the_real_file_and_opening_fence_line()
     {
-        var text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#flow}\nnot native DiagramForge source\n```\n";
+        string text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#flow}\nnot native DiagramForge source\n```\n";
         var fenceLine = FenceLine(text);
-        using var directory = new TemporaryDirectory();
-        var analysis = PresentationAuthoring.Analyze(FixturePath("m0018", "powerpoint-origin.pptx"), new[] { new PresentationSource("deck.md", text) }, directory.Path);
+        using TemporaryDirectory directory = new TemporaryDirectory();
+
+        var analysis = PresentationAuthoring.Analyze(
+            FixturePath("m0018", "powerpoint-origin.pptx"),
+            new[] { new PresentationSource("deck.md", text) },
+            directory.Path
+        );
 
         var failure = Assert.Single(analysis.Diagnostics, d => d.Code == DiagramForgeAdapter.RenderFailureCode);
+
         Assert.True(failure.IsError);
         Assert.Equal($"deck.md:{fenceLine}", failure.Location);
         Assert.Contains("'flow'", failure.Message, StringComparison.Ordinal);
@@ -117,20 +140,32 @@ public sealed class M0021A2FocusedTests
     public void Pptx_valid_native_source_on_a_later_line_still_resolves_to_a_contained_picture()
     {
         var text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#flow}\n" + Semantic + "\n```\n";
-        using var directory = new TemporaryDirectory();
-        var analysis = PresentationAuthoring.Analyze(FixturePath("m0018", "powerpoint-origin.pptx"), new[] { new PresentationSource("deck.md", text) }, directory.Path);
+        using TemporaryDirectory directory = new TemporaryDirectory();
+
+        var analysis = PresentationAuthoring.Analyze(
+            FixturePath("m0018", "powerpoint-origin.pptx"),
+            new[] { new PresentationSource("deck.md", text) },
+            directory.Path
+        );
+
         Assert.DoesNotContain(analysis.Diagnostics, d => d.IsError);
     }
 
     [Fact]
     public void Pptx_native_warning_names_the_real_file_and_opening_fence_line_and_keeps_the_picture()
     {
-        var text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
+        string text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
         var fenceLine = FenceLine(text);
-        using var directory = new TemporaryDirectory();
-        var analysis = PresentationAuthoring.Analyze(FixturePath("m0018", "powerpoint-origin.pptx"), new[] { new PresentationSource("deck.md", text) }, directory.Path);
+        using TemporaryDirectory directory = new TemporaryDirectory();
+
+        var analysis = PresentationAuthoring.Analyze(
+            FixturePath("m0018", "powerpoint-origin.pptx"),
+            new[] { new PresentationSource("deck.md", text) },
+            directory.Path
+        );
 
         var warning = Assert.Single(analysis.Diagnostics, d => d.Code == DiagramForgeAdapter.WarningCode);
+
         Assert.False(warning.IsError);
         Assert.Equal($"deck.md:{fenceLine}", warning.Location);
         Assert.Contains("'icons'", warning.Message, StringComparison.Ordinal);
@@ -140,24 +175,34 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Result_set_commit_with_pdfs_cancelled_before_replacement_keeps_previous_docx_and_pdf_bytes()
     {
-        using var workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new TemporaryDirectory();
         var words = Path.Combine(workspace.Path, "YadgWords");
         var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
         var stagedWords = Path.Combine(workspace.Path, "staged-words");
         var stagedPdfs = Path.Combine(workspace.Path, "staged-pdfs");
-        foreach (var directory in new[] { words, pdfs, stagedWords, stagedPdfs }) Directory.CreateDirectory(directory);
+
+        foreach (var directory in new[] { words, pdfs, stagedWords, stagedPdfs })
+            Directory.CreateDirectory(directory);
+
         File.WriteAllText(Path.Combine(words, "previous.docx"), "previous-docx");
         File.WriteAllText(Path.Combine(pdfs, "previous.pdf"), "previous-pdf");
         File.WriteAllText(Path.Combine(stagedWords, "next.docx"), "next-docx");
         File.WriteAllText(Path.Combine(stagedPdfs, "next.pdf"), "next-pdf");
 
         var previous = OperationCancellation.TestProbe;
+
         try
         {
             OperationCancellation.TestProbe = boundary => boundary == "result-set-commit";
-            Assert.Throws<OperationCancelledException>(() => FinalizedOutputCommit.Commit(workspace.Path, stagedWords, stagedPdfs));
+
+            Assert.Throws<OperationCancelledException>(
+                () => FinalizedOutputCommit.Commit(workspace.Path, stagedWords, stagedPdfs)
+            );
         }
-        finally { OperationCancellation.TestProbe = previous; }
+        finally
+        {
+            OperationCancellation.TestProbe = previous;
+        }
 
         Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
         Assert.Equal("previous-pdf", File.ReadAllText(Path.Combine(pdfs, "previous.pdf")));
@@ -170,37 +215,50 @@ public sealed class M0021A2FocusedTests
     {
         var lines = text.Split('\n');
         var index = Array.FindIndex(lines, line => line.StartsWith("```diagramforge", StringComparison.Ordinal));
+
         Assert.True(index >= 0, "fixture markdown has no diagramforge fence");
         return index + 1;
     }
 
-    private static string FixturePath(params string[] parts) => Path.Combine(FindRepositoryRoot(), "tests", "fixtures", Path.Combine(parts));
+    private static string FixturePath(params string[] parts) =>
+        Path.Combine(FindRepositoryRoot(), "tests", "fixtures", Path.Combine(parts));
 
     private static string FindRepositoryRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx"))) current = current.Parent;
+
+        while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx")))
+            current = current.Parent;
+
         return current?.FullName ?? throw new InvalidOperationException("Cannot locate repository root.");
     }
 
     [Fact]
     public void Result_set_commit_cancelled_before_replacement_keeps_the_previous_outputs()
     {
-        using var workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new TemporaryDirectory();
         var words = Path.Combine(workspace.Path, "YadgWords");
         var stagedWords = Path.Combine(workspace.Path, "staged-words");
+
         Directory.CreateDirectory(words);
         Directory.CreateDirectory(stagedWords);
         File.WriteAllText(Path.Combine(words, "previous.docx"), "previous");
         File.WriteAllText(Path.Combine(stagedWords, "next.docx"), "next");
 
         var previous = OperationCancellation.TestProbe;
+
         try
         {
             OperationCancellation.TestProbe = boundary => boundary == "result-set-commit";
-            Assert.Throws<OperationCancelledException>(() => FinalizedOutputCommit.Commit(workspace.Path, stagedWords, null));
+
+            Assert.Throws<OperationCancelledException>(
+                () => FinalizedOutputCommit.Commit(workspace.Path, stagedWords, null)
+            );
         }
-        finally { OperationCancellation.TestProbe = previous; }
+        finally
+        {
+            OperationCancellation.TestProbe = previous;
+        }
 
         Assert.Equal("previous", File.ReadAllText(Path.Combine(words, "previous.docx")));
         Assert.False(File.Exists(Path.Combine(words, "next.docx")));
@@ -210,24 +268,31 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Publication_cancelled_after_staging_and_before_replacement_keeps_destination_and_leaves_no_temp()
     {
-        using var workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new TemporaryDirectory();
         var words = Path.Combine(workspace.Path, "YadgWords");
+
         Directory.CreateDirectory(words);
         File.WriteAllText(Path.Combine(words, "a.docx"), "new-a");
         File.WriteAllText(Path.Combine(words, "b.docx"), "new-b");
+
         var destination = Path.Combine(workspace.Path, "Out");
+
         Directory.CreateDirectory(destination);
         File.WriteAllText(Path.Combine(destination, "b.docx"), "previous-b");
 
         var previous = OperationCancellation.TestProbe;
-        var seen = 0;
+        int seen = 0;
+
         try
         {
             // Boundary order is per file: copy of a.docx replaces it, then b.docx is staged and the request is acknowledged before b's replacement.
             OperationCancellation.TestProbe = boundary => boundary == "publish-replace" && ++seen == 2;
             Assert.Throws<OperationCancelledException>(() => Publisher.Publish(workspace.Path, destination, null));
         }
-        finally { OperationCancellation.TestProbe = previous; }
+        finally
+        {
+            OperationCancellation.TestProbe = previous;
+        }
 
         Assert.Equal("new-a", File.ReadAllText(Path.Combine(destination, "a.docx")));
         Assert.Equal("previous-b", File.ReadAllText(Path.Combine(destination, "b.docx")));
@@ -236,8 +301,26 @@ public sealed class M0021A2FocusedTests
 
     private sealed class TemporaryDirectory : IDisposable
     {
-        public TemporaryDirectory() { Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yadg-m0021-a2-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(Path); }
-        public string Path { get; }
-        public void Dispose() { try { Directory.Delete(Path, true); } catch { } }
+        public TemporaryDirectory()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yadg-m0021-a2-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path
+        {
+            get;
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(Path, true);
+            }
+            catch
+            {
+            }
+        }
     }
 }
