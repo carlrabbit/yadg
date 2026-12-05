@@ -132,6 +132,10 @@ Incorporates main `6cf0c0b3fae0233bfed7a0493d964010ba5546b9` and registered Work
 
 The planning-only native atlas diagnostic at `dd5f7b07b648c0a3cfcaf7510d2eee74a5a618e7` succeeded with 27/27 renders, zero reported native diagnostics and no probe corrections on the approved Windows host. The planner reviewed the actual SVGs and AgentTrace evidence through Transfer and refined eleven example bodies; see `docs/research/M0022-diagram-atlas/review-v01.md`. This resolves baseline native DiagramForge execution/transfer feasibility; changed example rendering and native Office design/automation and visual verification remain outstanding. No product implementation authorization, acceptance or ledger status change. Do not repeat the successful diagnostic merely for additional trace or all-theme evidence.
 
+## Planning evidence update — publication and native proof seeds (2026-12-05)
+
+`docs/research/M0022-publication/` now contains actual workspace source, exact fixed proof content/geometry plans, and reviewed native Office technical seeds. It is planning material, not active implementation authority yet. The earlier real Office origin scripts and M0021 native exports plus current SVG/Transfer diagnostic establish a documented credible route. The new Word/PPTX proof-to-template native operations and revised diagram bodies still need a focused preparation check using the actual host, with planner visual inspection. See `docs/research/M0022-publication/native-office-seed.md`. No product changes, extra obligations, or implementation authorization. A1 readiness hold remains effective.
+
 ## Completion note (filled after implementation)
 
 Pending.
