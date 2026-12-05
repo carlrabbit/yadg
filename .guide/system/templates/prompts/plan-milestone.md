@@ -12,6 +12,8 @@ Use the product repository's pinned `.guide/system/` as **planning** methodology
 
 Plan the **largest coherent capability economical to implement and evaluate**. A milestone may implement an entire subsystem, cross-cutting feature or structural migration, even if it involves many edits or tests.
 
+Apply *Executor-oriented planning* in `meta/META-GUIDE.md`: what can the configured baseline executor reasonably accomplish independently, and what must you provide to enable it to succeed? Resolve the material reasoning, design and verification gaps throughout planning; tailor the handoff to this executor, not an imagined stronger agent.
+
 Explicitly distinguish **reversible implementation uncertainty** (cheap to experiment, discard, and retry) from **consequential risks** (irreversible data, security, public/persisted compatibility, operational impact). Prefer enabling experimentation to preemptively shrinking reversible work. Split or stage only where independent outcomes, meaningful boundaries, unresolved material decisions, or expensive failure consequences justify it.
 
 Invest as much planning investigation and decision work as material consequences require. Optimize the total development outcome; a short plan is not a goal in itself. Prevent ambiguity, lost requirements and costly correction cycles while keeping execution and verification efficient. Apply *Methodological economy* in `meta/META-GUIDE.md`.
@@ -25,7 +27,9 @@ Inspect enough of the target repository to understand applicable project truth:
 - focused `docs/research/` only when relevant to material open questions;
 - review or sync metadata only if relevant to this assignment.
 
-Resolve applicable base/shared/local profiles and conflicts through concrete project authority. Do not invent a new central profile to express one SDK, runtime choice, or test strategy. Research is planning evidence, never active implementation authority. Promote durable, implementation-affecting conclusions to normal project truth.
+Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extensions, resolve applicable instructions for this workflow, and preserve concrete requirements in any durable handoff and generated execution/correction prompt. Absent registration introduces no new extension obligations; previously accepted obligations remain effective until explicitly amended.
+
+Resolve applicable base/shared/local profiles, extensions and conflicts through concrete project authority. Do not invent a new central profile to express one SDK, runtime choice, or test strategy. Research is planning evidence, never active implementation authority. Promote durable, implementation-affecting conclusions to normal project truth.
 
 Planning owns target capability, meaningful architectural/semantic/compatibility decisions, invariants, scope, acceptance, exceptional validation/review, and authorization for any non-routine environment changes. For changes that may mutate non-disposable data or shared/external systems, explicitly distinguish permission to implement/test on disposable targets from permission to execute against the actual named target; declare authorized actions and required recovery/isolation precautions where relevant. Planning may intentionally delegate selection among **reversible internal architectures** when fixed product invariants, evaluation criteria, and rollback bounds make implementation trials cheaper than speculative upfront analysis. Do not make detailed file lists or patch steps a prerequisite for `ready`.
 
@@ -55,10 +59,10 @@ Record the material conclusions in the existing architecture/invariants, scope, 
 
 Apply *Executor feasibility and pre-ready assessment* in `meta/MILESTONE-EXECUTION-MODEL.md` and *Executable verification is a readiness requirement* in `meta/VALIDATION-MODEL.md`. In short:
 
-1. Identify the actual executor, where it runs, and the OS, tools, runtimes, services, repository commands, permissions and limits this milestone needs. Inspect code and scripts, and probe safely where you can. A model name is not an execution environment.
-2. Label each material capability *checked*, *documented* or *assumed*. Your own environment is not the executor's.
-3. Define a runnable milestone verification route, including the real integration where it decides correctness. You need not run the tests or predict how they are written.
-4. Resolve missing prerequisites now, or keep the milestone in `draft`. Only a routine low-risk uncertainty may become a named initial preflight with a fallback.
+1. Assess **environmental feasibility**: identify the actual executor, locus, OS, tools, runtimes, services, repository commands, permissions and limits. Inspect and probe safely where useful.
+2. Assess **implementation feasibility**: identify what this executor can reasonably derive and where material design guidance, a concrete example or reviewed seed is needed to attain the specified quality. Tool access alone does not establish competence.
+3. Assess **verification feasibility**: design runnable, discriminating checks and a credible route for any required judgment, including the real integration where it decides correctness. You need not run the tests or predict how they are written.
+4. Label material capability claims *checked*, *documented* or *assumed*. Resolve material gaps and missing prerequisites now, or keep the milestone in `draft`. Only a routine low-risk uncertainty may become a named initial preflight with a fallback.
 
 A plan that relies on unavailable tools, CI access the executor does not have, unauthorized provisioning, or a mandatory check nobody can run is **not ready**, however good its acceptance criteria. Record the conclusions concisely in the existing milestone sections.
 
@@ -102,7 +106,7 @@ Provide the primary milestone path, affected authority documents, actual Git bra
 
 ## Planner-owned readiness review
 
-Critically review and revise your **initial draft** against the actual repository and intended executor before handing it over as ready. Review from both perspectives in `meta/MILESTONE-EXECUTION-MODEL.md` (target state, and conformance with project authority). This is your own review, not a separate artifact or approval. Before marking `ready`, check that:
+Critically review and revise your **initial draft** against the actual repository and intended executor before handing it over as ready. Imagine the configured baseline executor receiving only the milestone and referenced project truth: where could it misunderstand the target, choose a poor design, produce insufficient quality or incorrectly conclude that it is done? Revise the contract to address material failure paths. Then review conformance with project authority as described in `meta/MILESTONE-EXECUTION-MODEL.md`. This is your own review, not a separate artifact or approval. Use the following as review lenses, not a substitute for that reasoning:
 - material architectural, semantic, compatibility, security, scope and quality-critical technical/verification choices are decided or bounded by a credible evaluation; applicable rules, ownership, existing evidence and any seeds are sound; nothing material is merely forwarded as context;
 - affected behavior/contracts have been investigated, with intended changes, tolerated secondary consequences, protected invariants, and interactions made unambiguous where material;
 - plausible consequential failures that a happy path or build might miss have been considered when selecting discriminating checks;
@@ -110,9 +114,10 @@ Critically review and revise your **initial draft** against the actual repositor
 - acceptance is observable and covers the actual requested capability;
 - validation is proportionate and release qualification is properly separated;
 - each milestone check can run at its stated locus with the tools, access and authority it needs, or is a well-defined focused check for the implementer to write; checked, documented and assumed capabilities are not conflated; remaining low-risk preflights have a first step and a fallback;
-- an implementer can act independently using the ready milestone and project truth;
+- applicable extension instructions are resolved, durable, executable at the intended locus, and carried into generated prompts where early instructions are required;
+- the designated executor can independently realize and evaluate the intended quality using the ready milestone, project truth and authorized verification route;
 - every material deliverable obligation has survived into the seeded ledger when applicable, without creating validation-host, receipt, test-mapping, or human-review ceremony.
 
-If any condition fails, revise the draft or resolve the prerequisite; do not assert readiness or leave the implementer to invent an environment.
+Resolve material weaknesses before declaring readiness; provide the missing planning work or resolve the prerequisite rather than transferring it to implementation.
 
 Do not confuse implementation uncertainty with missing project policy. Return genuinely material unresolved decisions to planning.

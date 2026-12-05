@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "guideSystem": {
     "repository": "carlrabbit/agentic-project-guides",
-    "version": "1.1.1",
-    "tag": "v1.1.1",
-    "revision": "29589dc860a57b077a619a52cfe33f9f933713b8",
+    "version": "1.2.0",
+    "tag": "v1.2.0",
+    "revision": "5ff570119011ff0b7a4d29a7824d342e58ffb904",
     "localPath": ".guide/system"
   },
   "appliedProfiles": [
     {
       "id": "base",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "scopes": [
         {
           "kind": "repository"
@@ -19,7 +19,7 @@
     },
     {
       "id": "artifact-first-runtime",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "scopes": [
         {
           "kind": "repository"
@@ -28,7 +28,7 @@
     },
     {
       "id": "cli-tool",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "scopes": [
         {
           "kind": "repository"
@@ -66,5 +66,6 @@
     "tbps",
     "issue-templates",
     "unmanaged-guide-copies"
-  ]
+  ],
+  "planningExtensions": []
 }

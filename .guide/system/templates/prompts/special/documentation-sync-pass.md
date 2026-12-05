@@ -12,6 +12,8 @@ If the target repository contains `.guide-profile.json`, use it as guide-selecti
 
 If the target repository contains `.guide-sync/`, treat it as deferred documentation synchronization metadata. Ordinary implementation agents must not be required to read `.guide-sync/`.
 
+Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extensions, resolve applicable instructions for this workflow, and preserve concrete requirements in any durable handoff and generated execution/correction prompt. Absent registration introduces no new extension obligations; previously accepted obligations remain effective until explicitly amended.
+
 ## Work state
 
 This direct synchronization pass does not automatically create a milestone. Track existing `.guide-sync/pending/` hints. If executing an already ready substantive milestone, read and preserve its planner-seeded `.execution/<milestone-id>.md` obligation ledger. No new evidence-case registries or validation-gate maps.

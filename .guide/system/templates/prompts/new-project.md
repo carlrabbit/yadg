@@ -22,6 +22,8 @@ When the product exposes a supported command-line executable as a first-class us
 
 When those details materially affect implementation or validation, record them as project-local engineering/specification/architecture/decision authority.
 
+Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extensions, resolve applicable instructions for this workflow, and preserve concrete requirements in any durable handoff and generated execution/correction prompt. Absent registration introduces no new extension obligations; previously accepted obligations remain effective until explicitly amended. For a new repository, confirm explicitly selected extensions before finalizing setup; include their registered local definitions and any authorized setup deliverables.
+
 ## Profile composition and applicability
 
 A project may combine a small number of profiles when multiple broad engineering shapes genuinely apply.

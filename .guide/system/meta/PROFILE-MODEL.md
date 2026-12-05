@@ -74,7 +74,7 @@ Do not create a profile merely for:
 - one test-strategy preference;
 - one concrete product architecture.
 
-Those concerns should normally be expressed through project engineering policy, validation targets/loci, reusable generic guidance, or project-local specialization.
+Those concerns should normally be expressed through project engineering policy, validation targets/loci, reusable generic guidance, or project-local specialization. Reusable cross-cutting planning/tool workflow instructions may instead be registered under the [Planning Extension Model](PLANNING-EXTENSION-MODEL.md); they are not profiles.
 
 ## Multi-profile composition
 
@@ -85,6 +85,7 @@ Profiles compose additively:
 ```text
 base obligations
 + applicable shared and registered local profile obligations
++ applicable registered planning extensions
 + applicable project planning guidance
 + project-local specialization / explicit conflict resolution
 = effective project contract
@@ -125,7 +126,7 @@ Repository-wide example:
 ```json
 {
   "id": "dotnet-library",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "scopes": [
     { "kind": "repository" }
   ]
@@ -148,7 +149,7 @@ Scoped example:
 ```json
 {
   "id": "source-generator",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "scopes": [
     {
       "kind": "component",
@@ -172,7 +173,7 @@ Legacy schema-version-1 profile entries without scope metadata are interpreted a
 
 ## Planning discovery and implementation boundary
 
-For the affected milestone scope, planning loads base/shared profiles from the pinned `.guide/system/`, resolves registered `local:<id>` files, reads optional `docs/PROJECT-GUIDANCE.md`, and inspects relevant project engineering/specification/architecture/decision authority. All applicable mandatory and triggered conditional obligations must be accounted for. Objectives guide planning choices; they do not automatically override explicit requirements.
+For the affected milestone scope, planning loads base/shared profiles from the pinned `.guide/system/`, resolves registered `local:<id>` files, resolves registered planning extensions under the Planning Extension Model, reads optional `docs/PROJECT-GUIDANCE.md`, and inspects relevant project engineering/specification/architecture/decision authority. All applicable mandatory and triggered conditional obligations must be accounted for. Objectives guide planning choices; they do not automatically override explicit requirements.
 
 A new project or planning task may author a local profile if an uncovered engineering shape merits a reusable contract; register it explicitly and resolve project authority before a milestone becomes ready. Do not require a central guide release to introduce a local profile.
 
