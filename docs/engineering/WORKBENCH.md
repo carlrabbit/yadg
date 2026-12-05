@@ -1,42 +1,27 @@
 # Workbench tooling (M0023)
 
-Status: operative for YADG implementation and correction sessions. Autoformat is **not** adopted (see [Autoformat status](#autoformat-status)). AgentTrace is the active session-recording tool.
+Status: A1 accepted target policy; becomes operative for newly planned implementation/correction sessions after M0023 adoption and merge. During M0023 use the operative A1 milestone instructions. Existing accepted milestones retain their contracts unless explicitly amended.
 
-Tool provider: the local Agentic/.NET AI Workbench at revision `f2c7991f9b186f2ae644c706e9f6f613b7e77424`, tool version `0.13.0-preview.0`, local deployment only. Tools are never installed, updated or activated by an implementation session.
+Tool provider: local .NET AI Workbench, approved source revision f2c7991f9b186f2ae644c706e9f6f613b7e77424, version 0.13.0-preview.0. No automatic installation, upgrade or shared activation. Future tool revision changes are explicit planning decisions.
 
-## Environment and deployment pin
+## Deployment
 
-- `WORKBENCH_SOURCE` and `WORKBENCH_HOME` are user-scope variables on the interactive developer host. Import them into the current PowerShell process only; do not print their values or persist them.
-- Select the approved deployment for the current process with the Workbench `eng/use.ps1` (no `-Revision` pins the active deployment). It sets `WORKBENCH_REVISION` for that process only. Independent shells must pass the same deployment ID.
-- Before any material use, check `dotnet autoformat --build-info` and `agenttrace --build-info` from the consumer directory. Both must report the approved source revision, `sourceState: clean` and the common deployment ID. On mismatch or absence, stop; do not activate another deployment.
+Import missing WORKBENCH_SOURCE and WORKBENCH_HOME from user scope into current PowerShell process only, without printing paths. Use Workbench eng/use.ps1 to pin the approved existing deployment; check dotnet autoformat --build-info and agenttrace --build-info from consumer directory for approved clean revision and common deployment ID. Independent shells pass same WORKBENCH_REVISION and environment. On mismatch stop; no activation. Use synchronized .claude/skills or .agents/skills provider instructions.
 
-## AgentTrace (active)
+## AgentTrace
 
-- Local JSONL storage under the repository-root `.agenttrace/` directory, which is ignored by Git. Raw events are never tracked, shared or uploaded.
-- Session key: `YADG-M0023-<first 8 characters of the accepted planning commit>-<attempt suffix>` for the M0023 pilot; future milestones choose their own key once per attempt. Actor: one caller-selected key per distinct agent (for example `implementer-01`). Resume reuses the key.
-- Start with `agenttrace start --session KEY --actor ACTOR`; resume with `resume`. Pause with `pause` and stop with `stop` on pause, completion or blockage.
-- Before each material non-sensitive shell command (including skill sync, init, normalize, Git checkpoints and validation): `agenttrace command start` with the exact command text, run the command unchanged, then `agenttrace command end` with the same text, the actual exit code and an actual status (`complete`, `failed`, `interrupted`, `incomplete`). Trace-tool commands are not themselves traced.
-- Material external or MCP operations use `agenttrace operation start|end --kind external|mcp --name NAME`.
-- Commands containing secrets, confidential content or private paths must use `--sensitive` on both ends and must not carry secret arguments at all.
-- Coverage: implementation and correction sessions, including documentation-only sessions. Do not invent outcomes for unmatched events after an unexpected termination; report them as unmatched.
-- After stop: `agenttrace report --session KEY --format markdown` and `agenttrace export --session KEY --format json` are local evidence. Share only sanitized summaries in completion notes.
+Central local SQLite store C:/AgentTrace/YADG/traces.db selected by tracked root .agenttrace.json; all YADG worktrees share it. No cloud-synced live store. Keep .agenttrace/ ignored; original JSONL history is separate and preserved. Do not overwrite or migrate stores automatically.
 
-## Autoformat status
+Use one work key YADG-Mxxxx per milestone and one actor per independent execution attempt (implementation-01, correction-01, etc.; reuse on resume of same attempt). Start as early as feasible after preflight, note task type, known executor model or unknown, planning revision, implementation baseline and deployment identity. Resume/pause/stop as appropriate; stop on normal, blocked or paused exit, note actual outcome. On unexpected termination preserve unmatched events.
 
-The M0023 pilot ran one initialization, one selected-file normalization and one repeat for idempotence on `src/Yadg.Core/ValueSubstitution.cs`. The repeat was not a fixed point, so adoption did not succeed. The managed `.editorconfig` and the normalized source were reverted and the policy is inactive. Skills remain installed. The unaccepted policy's diagnostics are recorded in the M0023 completion note.
+Record material commands (formatting, build/test/validation, significant failure/retry) and meaningful external/MCP operations using embedded AgentTrace skill. Pair exact command text and actual outcome, no trivial command bookkeeping or recursive tracing. Do not add wrappers or fake events. Avoid secrets/private content; use sensitive mode where appropriate. No raw database publication.
 
-Any future adoption requires a planner decision that revisits this status; implementers must not reintroduce the configuration or formatting changes silently.
+After substantive completion or blocked handoff, stop then generate Markdown report and JSON export locally under C:/AgentTrace/YADG/reports; inspect and transfer sanitized copies to G:/My Drive/Transfer/YADG-Mxxxx for planner review, preserve valid JSON, disclose redactions. Use attempt-specific filenames rather than overwrite history. No mandatory transfer on routine pause. Planner analyzes across milestones/actors, repeated failures, retries, command and validation cost; no analytics subsystem or agent compliance metrics.
 
-## Autoformat operating rules (for a future accepted adoption)
+## Autoformat
 
-- Scope: only explicit, authorized first-party C# file paths listed by the milestone. Never bare `normalize`, folder paths, `--changed` or a whole-repository run. No broad baseline reformat.
-- Clean checkpoint first: the working tree must be clean and agent-owned before `init` or `normalize`. Commit accepted changes as an independent checkpoint; never stash, reset or clean user work.
-- Each `normalize` run is followed by inspecting the actual diff (token-level for semantic changes), then a repeat from the clean checkpoint. A repeat that changes the file is a failed experiment.
-- Reject any semantic change, out-of-scope change, SDK override, warning suppression or provider hotfix. Report the failure with a sanitized diagnostic and return to planning instead of retrying blindly; ordinary corrective retries are only for routine execution mistakes.
-- Run `./eng/validate.ps1` once after the final accepted formatting and record its full exit and results.
+Use standalone dotnet autoformat, not Hygiene. Run as useful during implementation on authorized changed first-party C# paths (derive explicit file list from actual diff, including new files); exclude generated sources and DiagramForge. No bare normalize or broad baseline reformat. Start from clean agent-owned Git checkpoint; never stash/reset/clean user work. Inspect actual diff for behavior preservation and scope, normalize before final affected-code validation. No mandatory repeated run or idempotence verification. Minor subsequent whitespace/layout changes are not a YADG acceptance defect; report consequential provider issues separately. No SDK upgrade, warning changes or code-style enforcement in builds. On mutation failure inspect actual edits before recovery; do not rerun blindly. Use existing canonical validation as specified by milestone, not an additional provider test suite.
 
-## Scope and failure rules
+## Boundaries
 
-- No Hygiene integration, no changes to canonical validation or release scripts, no SDK or warning-policy changes, and no changes to the DiagramForge pin or its working tree.
-- Missing or mismatched Workbench tooling, a failed required operation or an unrecoverable trace failure blocks the affected completion; report it and do not claim the step as complete.
-- Tracking gaps are evidence gaps, not evidence that no work happened.
+No Hygiene, provider changes, new CI, release or validation infrastructure, third-party changes, or persistent environment modifications. Preserve accepted milestone scope and tool authorization. Report unavailable required tools or failed required operations; never silently substitute a different deployment or store.
