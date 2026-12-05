@@ -113,6 +113,8 @@ When the migration chain includes 0.9.2 or later, evaluate existing project-loca
 
 Do not mechanically create either layer or reclassify technology-specific engineering settings as local profiles. Preserve project-owned versions, resolve missing definitions and scope conflicts during planning, and promote implementation-affecting obligations into normal authority or the ready migration milestone.
 
+Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extensions, resolve applicable instructions for this workflow, and preserve concrete requirements in any durable handoff and generated execution/correction prompt. Absent registration introduces no new extension obligations; previously accepted obligations remain effective until explicitly amended. Preserve separately versioned registered extensions outside the snapshot; do not silently upgrade or activate them with the guide.
+
 ## AGENTS.md entrypoint reconciliation
 
 When a migration changes implementation handoff, required reading, validation routing, or authority boundaries, compare existing root `AGENTS.md` with the target model. It is an agent navigation entrypoint, not a second generic execution prompt. Preserve valid project-specific instructions; remove stale or conflicting requirements and unnecessary copies of methodology. If absent, create an entrypoint only when useful for the project's agent workflow.

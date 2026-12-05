@@ -36,13 +36,17 @@
 
 **Milestone:** <Discriminating focused checks chosen from plausible consequential failures; when relevant, contrast allowed/disallowed cases and check cross-mode consistency or protected properties, with representative real integration fixtures. Choose checks across obligations by diagnostic value and against the authorized invariants. Name real targets/loci where material. For nontrivial verification specify distinguishing inputs/state, action, test boundary/doubles, independent oracle and relevant side effects where needed; retain material prior test guarantees and comparable measurement conditions when applicable.>
 
-**Execution and verification feasibility:** <For substantive work: the intended executor and locus; the tools/commands, services, access and permissions it needs, stating briefly which are checked, documented or assumed; any authorized setup or alternative locus; and any routine initial preflight with its fallback. Material prerequisites are resolved before `ready`. Record only material feasibility facts.>
+**Execution and verification feasibility:** <For substantive work: the configured executor and locus; material tool, access and permission prerequisites; implementation capability and verification route, including any design guidance or references needed for the executor to realize and assess the intended quality. Distinguish checked, documented and assumed capabilities; state authorized setup or alternative loci and routine preflights with fallbacks where needed. Resolve material gaps before `ready`. Record only material conclusions; no separate capability inventory.>
 
 **Important risks:** <Plausible incorrect behaviors and protected-boundary violations that the chosen checks should expose; include focused mitigation where material.>
 
 **Deferred to release:** <Packaged/installed consumer, real-repository, compatibility or platform qualification when applicable; otherwise none.>
 
 <Only add specific release-stage or formal human gates at this milestone if explicitly justified by product behavior, project authority, or consequence risk. Expensive resumability is optional.>
+
+## Operational instructions (if material)
+
+<Specify or reference accepted session-entry operations, ordered post-change operations and session-exit operations, including applicable resume/correction behavior, parameters, ordering relative to validation and reporting, and failure handling. Include only operations that apply; routine execution operations need not have independent acceptance IDs. Omit this section when none apply.>
 
 ## Documentation and other obligations (if material)
 

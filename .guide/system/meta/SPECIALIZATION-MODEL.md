@@ -35,10 +35,11 @@ Examples that normally remain project-local include:
 
 ## Planning objectives and local profiles are distinct
 
-Three project-owned mechanisms are available:
+The following project-adopted mechanisms are available:
 
 - `docs/PROJECT-GUIDANCE.md` (optional): the project's agentic-development objectives, clarifications of guide methodology, and additional planning/review expectations; consumed by planning.
 - `.guide/profiles/<id>/PROFILE.md` (optional): a registered local profile for an engineering shape that activates multiple coordinated obligations across a repository, component, or surface.
+- Registered `.guide/extensions/<id>/EXTENSION.md` (optional): reusable planning workflow obligations, including tool-provider integrations; see [Planning Extension Model](PLANNING-EXTENSION-MODEL.md).
 - Normal engineering/specification/architecture/decision documents: the concrete implementation, validation, technology, runtime, and policy answers consumed by implementation.
 
 For example, an Android keyboard might justify a local `android-ime` profile with lifecycle, privacy, interaction, and device-validation obligations. Which Android APIs, Kotlin libraries, build tools, and test devices it actually uses are ordinary engineering authority. A Kotlin library surface only receives a `kotlin-library` profile if a supported reusable library/API contract genuinely exists.

@@ -39,6 +39,8 @@ Four themes retain the approved navy/teal direction. Every key is a source-obser
 
 ## Focused diagnostic on the existing Windows host
 
+For a newly authorized run after M0022 A2, apply the milestone's Workbench session entry and exit instructions with session `YADG-M0022` and actor `diagnostic-01` (or next unused diagnostic actor; reuse on resume). Record the real probe command and outcome; stop then provide sanitized Markdown report and JSON export with the diagnostic output. No eligible product C# changes, so no Autoformat run. Do not replay or repeat an already completed diagnostic merely to obtain tracing evidence.
+
 Use the repository's existing interactive Windows / .NET 10 environment and initialized exact submodule. The temporary console references the existing Yadg.Core project, calls DiagramForgeThemeConfiguration.LoadThemeJson and DiagramForgeAdapter.Render, and therefore exercises the real theme schema and passive SVG validation. No product source/test changes, Office automation, new installed tools, external rendering process or permanent probe infrastructure. Ordinary project restore/build only. The script creates a fresh output directory, refuses overwrite, verifies the exact gitlink and clean submodule and deletes only its owned temporary project. A failure retains partial outputs and must be reported. The code has been source-reviewed against the adapter API, but it has not been compiled or run. Fix small probe mechanics as needed without changing the product or sample semantics; record actual differences.
 
 From the planning branch root:

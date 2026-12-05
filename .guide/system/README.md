@@ -1,6 +1,6 @@
 # Agentic Project Guides
 
-Version: 1.1.1
+Version: 1.2.0
 
 Select the entrypoint for the **assigned task**. In a product repository, this file is vendored unchanged as `.guide/system/README.md`, the router for its pinned shared planning methodology. In the upstream guide repository it lives at the root. Project-specific policy, research, and implementation contracts belong to the consuming repository. This README is a **navigation index**, not operative guidance.
 
@@ -24,6 +24,7 @@ Select the entrypoint for the **assigned task**. In a product repository, this f
 ## Where rules and history live
 
 - **Current methodology:** the selected canonical prompt and relevant `meta/`, `base/`, and `profiles/` documents within this pinned guide root (`.guide/system/` in a product repository). Load only what the assigned workflow needs.
+- **Optional planning extensions:** registered in `.guide-profile.json`, resolved under `.guide/extensions/`; see `meta/PLANNING-EXTENSION-MODEL.md`.
 - **Concrete project authority:** product-repository milestones, specifications, engineering documents, decisions, and applicable project-local guidance resolved during planning.
 - **Prompt catalog:** `templates/PROMPTS.md` (additional selection context; not a second execution contract).
 - **Version history and migrations:** `CHANGELOG.md` and `migrations/`. Apply the relevant migration chain during explicit snapshot upgrades; do not treat historical release descriptions as current instructions.

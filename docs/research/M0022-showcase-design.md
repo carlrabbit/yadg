@@ -178,3 +178,8 @@ Keep the default theme visually consistent with Word/PPTX. Test representative t
 ## Design iteration 03 — native diagram source preparation (2026-12-05)
 
 See [diagram atlas planning seed](M0022-diagram-atlas/README.md), containing complete 22-kind native Markdown source, four candidate themes and a bounded adapter probe for the actual Windows executor. The actual gitlink is `cbb84ee62df8c9680a6d1b597d388b18c7b6e862`, not the upstream ancestor quoted in v01/v02. The inventory, native syntax forms and camelCase theme vocabulary were checked against that exact fork. The planner environment lacks .NET and direct GitHub filesystem access, so native rendering remains unverified. Run only the independent planning diagnostic after authorization, review the actual SVGs through Transfer, and resolve failures before readiness. No product changes or new implementation obligations. All eight ledger IDs remain pending; milestone stays draft.
+
+
+## Planning baseline reconciliation A2 (2026-12-05)
+
+Main's guide v1.2.0 and registered Workbench extension 0.1.0 are incorporated. The milestone A2 section now owns concrete preflight, central tracing (YADG-M0022), scoped Autoformat and report transfer instructions for future execution/correction sessions. The atlas diagnostic, if run after this reconciliation, uses the diagnostic actor and current instructions; no replay or rerun solely for tracing. No design, content, asset or diagram-pin changes. No product implementation or readiness approval.

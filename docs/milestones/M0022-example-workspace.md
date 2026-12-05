@@ -1,7 +1,7 @@
 # Milestone — Comprehensive example workspace and professional reference templates
 
 **ID:** M0022
-**State:** draft (A1 — design and feasibility preparation)
+**State:** draft (A1/A2 — design, feasibility and Workbench preparation)
 **Type:** feature
 
 ## Goal and target capability
@@ -10,7 +10,7 @@ A new user can initialize a complete, attractive, editable YADG example offline,
 
 ## Architecture and invariants
 
-Authority: `docs/ENGINEERING.md`, `docs/specs/AUTHORING-EXPERIENCE.md`, `docs/specs/CLI-CONTRACT.md`, `docs/specs/CROSS-FORMAT-AUTHORING.md`, `docs/specs/PRESENTATION-AUTHORING.md`, `docs/specs/TEMPLATE-PRESENTATION.md`, `docs/specs/WORD-REFERENCES.md`, `docs/specs/DIAGRAMFORGE.md`, and the current guides under `docs/user/`. M0021 and M0015 completion records establish existing integration and release context. This milestone supersedes only the bootstrap clauses needed for the new option.
+Authority: `docs/ENGINEERING.md`, `docs/engineering/WORKBENCH.md`, `docs/specs/AUTHORING-EXPERIENCE.md`, `docs/specs/CLI-CONTRACT.md`, `docs/specs/CROSS-FORMAT-AUTHORING.md`, `docs/specs/PRESENTATION-AUTHORING.md`, `docs/specs/TEMPLATE-PRESENTATION.md`, `docs/specs/WORD-REFERENCES.md`, `docs/specs/DIAGRAMFORGE.md`, and the current guides under `docs/user/`. M0021 and M0015 completion records establish existing integration and release context. This milestone supersedes only the bootstrap clauses needed for the new option.
 
 ### Proof-first template creation (binding)
 
@@ -47,7 +47,7 @@ Not in scope: new Markdown grammar, diagram families, template editor/generator,
 
 ## Execution obligation ledger
 
-**Ledger:** `.execution/M0022.md` (planner seed; preserve IDs and local progress). Seed is deliberately included on planning branch despite normal ignored operational files; do not track ongoing operational ledger edits after pickup.
+**Ledger:** `.execution/M0022.md` (planner seed; preserve IDs and local progress). Seed is deliberately included on planning branch despite normal ignored operational files; at authorized implementation pickup remove only this seed from the Git index while retaining the ignored local file (as established in M0023). Do not track ongoing operational ledger edits.
 
 ## Validation
 
@@ -78,6 +78,51 @@ A1 supersedes the initial ready declaration and the assumption that the Implemen
 **Verification ownership:** Implementer runs structural, native and package checks and produces actual render evidence. Do not require an executor to personally assess images it cannot inspect. Establish a credible image export and inspection route before ready, using planner/owner visual comparison via Transfer if the actual executor cannot view/judge renders. The planner will settle whether a specific human decision is required at completion; no separate formal review machinery is assumed now. Early representative proof feedback should prevent scaling a flawed design, not become a second milestone or a broad test matrix.
 
 **Readiness exit:** review and adopt the concrete design artifacts, resolve native authoring/visual verification feasibility, recheck all obligations and the current repository, then update the state/index and issue an exact accepted baseline. All eight existing ledger IDs remain pending, with their meanings preserved. The initial PR is not an accepted implementation baseline.
+
+## A2 — Adopt the current Workbench execution contract (2026-12-05)
+
+Planning baseline now incorporates main at `81a3e4d9b6340f96899f3ce4885e5ea496c46685`: Agentic Project Guides 1.2.0 and the registered `dotnet-ai-workbench` planning extension 0.1.0, adopted under M0023 A1. The planner resolved the local extension against `docs/engineering/WORKBENCH.md` and the installed skill contracts. M0022 remains draft; A1's unresolved design and verification prerequisites are unchanged. No implementation authorization and no change to the eight product obligation IDs. These are execution requirements, not additional product features or a tool-adoption experiment. Apply this section to subsequent implementation, correction and resumed sessions, and to any newly authorized execution of the atlas planning diagnostic as described below. Do not retroactively recreate events or repeat completed diagnostics merely to obtain traces.
+
+### Session entry — before ordinary implementation activity
+
+- Read `docs/engineering/WORKBENCH.md` and the synchronized `.agents/skills/dotnet-agenttrace/SKILL.md` and `.agents/skills/dotnet-autoformat/SKILL.md` (equivalent `.claude/skills/` copies are available). Use the accepted repository revision and an authorized Windows worktree; preserve unrelated changes. Verify tracked `.agenttrace.json` selects `C:/AgentTrace/YADG/traces.db`, shared across worktrees; do not create a replacement store, migrate JSONL, or fall back silently.
+- Import missing WORKBENCH_SOURCE and WORKBENCH_HOME from user scope into the current PowerShell process only, without printing private paths. Execute the existing Workbench `eng/use.ps1` to select the approved deployed revision for the process. A concrete invocation from the consumer root is:
+
+  ```powershell
+  foreach ($name in @('WORKBENCH_SOURCE', 'WORKBENCH_HOME')) {
+      if (-not [Environment]::GetEnvironmentVariable($name, 'Process')) {
+          $value = [Environment]::GetEnvironmentVariable($name, 'User')
+          if (-not $value) { throw "Missing $name" }
+          [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+      }
+  }
+  & (Join-Path $env:WORKBENCH_SOURCE 'eng/use.ps1')
+  dotnet autoformat --build-info
+  agenttrace --build-info
+  ```
+
+  Check actual outcomes. Both tools must report approved clean source revision `f2c7991f9b186f2ae644c706e9f6f613b7e77424`, version `0.13.0-preview.0` and matching approved deployment ID `f2c7991f9b186f2ae644c706e9f6f613b7e77424-20261205T100816Z-c568bd93` (M0023 A1). Independent shells use the same process environment and WORKBENCH_REVISION. No activation, installation, upgrade, SDK change or global environment change. Stop and report unavailable tools, a mismatched deployment, inaccessible store or other material prerequisite; do not use a substitute.
+- Start the central trace as early as feasible after preflight: `agenttrace start --session YADG-M0022 --actor implementation-01 --note "<task type; actual model or unknown; accepted planning revision; actual implementation baseline; deployment ID>"`. The initial actor is implementation-01; independent corrections use correction-01, correction-02, etc., choosing the next unused actor for that kind of attempt. Resume the same attempt with the same actor and `agenttrace resume`. A separately authorized planning-only native atlas diagnostic uses diagnostic-01 (or next unused diagnostic actor), the same work key, and its actual planning revision; it does not mark product obligations done. For every new handoff the planner supplies the actual accepted SHA and early entry operations before ordinary edits.
+- Pair material commands (including formatter, builds, tests, validation, packaging, native Office/atlas probe and significant failed/retried commands) using the pinned AgentTrace skill. Start with exact command text, run that text, end with identical text and actual exit/status; record meaningful external/MCP operations where observable. Do not trace trivial Git/file operations or trace commands recursively, add wrappers, invent missing outcomes, or put secrets or confidential content into notes/commands/labels. Follow sensitive-mode instructions where appropriate.
+
+### Autoformat — normal implementation and final validation
+
+Use standalone `dotnet autoformat normalize <explicit eligible file paths>` as useful during development and normalize the actual changed first-party C# files before the final affected-code validation (`./eng/validate.ps1` and milestone-specific subsequent packaging/native checks). Derive the explicit list from actual diff against the accepted baseline, including new first-party C# source/test files. If no eligible C# changes, skip and record that fact. Exclude unchanged baseline files, generated sources, third-party/DiagramForge and disposable probe code; never run unscoped normalize, Hygiene, whole-repository normalization or `init` to replace the already adopted policy. Checkpoint only agent-owned authorized work in Git; verify clean worktree/index before mutating run, do not stash/reset/clean user work. Inspect actual resulting diff for scope and semantic preservation. Multiple ordinary format passes during development are allowed; no forced second pass, fixed-point/idempotence test, provider regression suite or extra per-pass acceptance report. A failure may leave edits: inspect and recover only authorized changes; report any unresolved failure. Existing SDK/warnings/build-style enforcement and native validation boundaries remain unchanged. No completion formatting obligation on an unfinished or paused session.
+
+### Session exit and handoff evidence
+
+On normal, blocked or paused exit, stop the trace with the same key and actor and actual outcome note; annotate pause/resume as appropriate. Preserve any unmatched events after unexpected termination; do not repair history with fabricated outcomes. After stop for a substantive completion or blocked handoff, generate both reports locally under `C:/AgentTrace/YADG/reports`, with fresh attempt-specific filenames (example: `YADG-M0022-implementation-01-report.md`, `YADG-M0022-implementation-01-export.json`):
+
+```powershell
+agenttrace report --session YADG-M0022 --format markdown --out <local-report-file>
+agenttrace export --session YADG-M0022 --format json --out <local-export-file>
+```
+
+Use actual paths in recorded commands. Inspect for private paths, secrets or confidential contents; share sanitized copies only, keeping valid JSON and disclosing redactions. Deliver alongside existing review artifacts to `G:\My Drive\Transfer\YADG-M0022\`, preserving previous attempt files. For the atlas diagnostic the report/export can accompany the diagnostic output in its fresh Transfer subdirectory. Keep the central SQLite database and raw history local; no new analytics or collection infrastructure. Routine pause needs stop/retention but no mandatory transfer. Record material formatting, trace and report outcomes or unresolved failures in the existing completion note and final report; retain local evidence if transfer fails. Required failed operations block affected completion; no silent substitution or fabricated success. Planner reviews actual diffs, results and trace evidence; not the Implementer's job to analyze longitudinal metrics. Routine session operations do not add ledger IDs under the v1.2.0 extension model.
+
+### Reconciliation and remaining feasibility
+
+The current main's product change is scoped normalization of ValueSubstitution.cs; inspection of the diff found mechanical layout/braces and equivalent local type changes, no intended workspace-value semantic change. The DiagramForge gitlink and atlas adapter API are unchanged. M0023 records successful same-host deployment and cross-worktree central trace access plus canonical validation 223/223; this is documented prior evidence, not a live check of the next executor. Verify actual session entry as above. The planner host does not need these Windows-local tools for planning/review. Design, actual native diagram renders, difficult Office creation seeds and a credible visual verification route remain open; the milestone is not ready. Preserve A1, the accepted visual direction, reference assets and all atlas sources. No release authorization.
 
 ## Completion note (filled after implementation)
 
