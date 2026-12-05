@@ -1,22 +1,22 @@
 # M0022 — Showcase design preparation
 
-Status: planning draft, not an accepted visual design or an implementation contract. M0022 remains draft until the planner resolves the open design and verification questions and promotes binding decisions/seeds into the milestone or explicitly referenced planning artifacts. This file is a working surface for owner/planner iteration, not an instruction to the Implementer to fill gaps.
+Status: planning draft. Owner accepted the v01 visual direction on 2026-12-05; v02 layout/structure and content planning remain proposals, not an accepted implementation contract. M0022 remains draft until the planner resolves the open design and verification questions and promotes binding decisions/seeds into the milestone or explicitly referenced planning artifacts. This file is a working surface for owner/planner iteration, not an instruction to the Implementer to fill gaps.
 
 ## Design brief
 
 Create a real technical publication and companion briefing about YADG, not a feature catalogue or synthetic compatibility fixture. Native application-authored finished documents precede their derived YADG templates. The generated artifacts should resemble the independent proofs while respecting the existing grammar and native structures.
 
-Retain the established scope: A4 report, 16:9 presentation, English, approximately 12–16 pages and 16–22 slides as adjustable targets, a cohesive technical editorial identity, all sixteen slide layouts, both diagram paths and all supported DiagramForge families with coordinated themes. The navy/teal direction is provisional, not approved artwork.
+Retain the established scope: A4 report, 16:9 presentation, English, approximately 12–16 pages and 16–22 slides as adjustable targets, a cohesive technical editorial identity, all sixteen slide layouts, both diagram paths and all supported DiagramForge families with coordinated themes. The navy/teal technical-editorial direction is approved; subsequent detailed artwork and layout choices remain subject to design iteration.
 
 ## Planner-owned design deliverables before readiness
 
 | Deliverable | Required resolution | Status |
 |---|---|---|
-| Shared design system | Explicit colors, typography with locally available fallback fonts, spacing, hierarchy, contrast, diagram palette and page/slide grid | Open |
-| DOCX design | Cover, front matter, ordinary chapter, table/figure/caption, code/quote and header/footer examples with dimensions, styles, native numbering and fields; distinguish dynamic from static content | Open |
-| PPTX design | Representative finished slides and precise reusable geometry/formatting for all sixteen layouts, including safe region sizes and content budgets, native editable table/text roles and image containment | Open |
-| Content plan | Actual history and claims checked against repository; chapter and slide outline with planned placements, assets, figure/table references and mapping to supported capabilities; representative real text | Open |
-| DiagramForge plan | Actual pin capability inventory, valid theme vocabulary and representative concrete source/visual references, including readable light/dark use | Open |
+| Shared design system | Explicit colors, typography with locally available fallback fonts, spacing, hierarchy, contrast, diagram palette and page/slide grid | Visual direction accepted; executor fonts and native diagrams unverified |
+| DOCX design | Cover, front matter, ordinary chapter, table/figure/caption, code/quote and header/footer examples with dimensions, styles, native numbering and fields; distinguish dynamic from static content | v02 reference and mapping drafted |
+| PPTX design | Representative finished slides and precise reusable geometry/formatting for all sixteen layouts, including safe region sizes and content budgets, native editable table/text roles and image containment | v02 all sixteen layouts drafted |
+| Content plan | Actual history and claims checked against repository; chapter and slide outline with planned placements, assets, figure/table references and mapping to supported capabilities; representative real text | Narrative outline and v02 samples drafted; full semantic source seed open |
+| DiagramForge plan | Actual pin capability inventory, valid theme vocabulary and representative concrete source/visual references, including readable light/dark use | 22-type inventory and atlas mapping drafted; source/render verification open |
 | Technical seeds | Review actual Office APIs, current scripts and template contracts for difficult native operations, supply narrowly scoped snippets or assets where prose is insufficient, distinguish tested and untested portions | Open |
 | Visual evaluation | Establish actual image export and inspection route and who makes the visual judgment; use planner/owner review of representative renders if baseline executor cannot inspect or judge them | Open |
 
@@ -58,3 +58,118 @@ PowerPoint: 960 × 540 pt widescreen; dark navy title slide with teal accent and
 DiagramForge: four proposed native JSON palette drafts (corporate, monochrome, dark, presentation). Theme property names were cross-checked against the pinned fork's Theme.cs (74b555cf60e1ea485e050a78f319ad225ea02d81); actual native deserialization, layout and contrast have not been tested. Candidate corporate palette uses Calibri/Carlito/Arial, 14 px nominal font size, 17 px title, radius 5, stroke 1.5, node padding 14, diagram padding 24, no gradients/shadows; presentation variant uses 18/22 px, stroke 2, padding 18/28. Dark candidate requires special attention to wireframe text on native light surfaces. Avoid promising all diagram families work under every theme until tested.
 
 Next: owner feedback on this visual direction; then representative front matter/numbering/list and figure/table placement designs, exact sixteen-layout grid, content outline and diagram family mapping, native implementation seeds and feasible visual verification route. Keep M0022 draft.
+
+
+## Design iteration 02 — expanded visual references (2026-12-05)
+
+**Owner decision:** retain v01 technical-editorial visual identity (navy/teal palette, typography, clean Office layouts). This is approval of the direction, not milestone readiness or approval of all v02 details. The more concrete layout and content plan below is the planner's next iteration.
+
+Review artifacts (editable planning references, NOT the native-origin proof or YADG-generated artifacts):
+- `G:\My Drive\Transfer\YADG-M0022\design-v02\YADG-word-design-v02.docx` — five pages; SHA-256 `646ce513d73324dfa95d99a5202d03195da7485d9f04622d89d200fa3917a07b`.
+- `G:\My Drive\Transfer\YADG-M0022\design-v02\YADG-powerpoint-design-v02.pptx` — sixteen slides; SHA-256 `0708229ec7fcdf3692ede69cad16c44524f7fa5f4cafd2b27bff5f37330aff22`.
+- Drive folder: https://drive.google.com/drive/folders/1JA-MQfwAO3-kNZz8O7nkqF8s92DzFWAy
+
+Both references were generated through programmatic Office-file authoring on the planner's host, rendered in LibreOffice and visually reviewed. The Word draft includes actual OOXML numbered heading definitions, TOC/figure/table index field instructions, SEQ captions and REF fields; its index caches are authored planning examples. It does not prove updating the indexes in Word or either YADG renderer, nor native application-origin creation. The PPTX uses ordinary editable shapes and tables but is not a native application-authored template. The picture illustrations are schematic previews, not native DiagramForge or YADG text-grid output. Do not copy these binaries as final templates or claim their structural/visual checks qualify the Implementer host. Reproduce the visual design with independent native Office proofs.
+
+### Word: concrete design and placement map
+
+Keep v01 A4 margins and typography, 162 mm text width, white paper, navy headings and teal subheadings, native decimal multilevel heading numbering. Headings use a single numbering definition linked to Heading 1..9, not manually typed chapter numbers; level 1 displays 1, level 2 displays 1.1, subordinate levels follow the same hierarchy. Heading 1 25 pt, Heading 2 15 pt, Heading 3 12 pt; body 11 pt, 1.15 lines, 8 pt after, keep headings with following paragraph. For deeper levels use existing native styles with progressively less visual emphasis while retaining numbering. Use Calibri/Courier New and the already specified fallbacks if necessary. Do not redistribute fonts. Page number is native PAGE field; cover suppresses header/footer, numbering counts cover and front matter. Running header generic YADG / ENGINEERING & AUTHORING, fine #B8CAD5 rule; footer 9 pt slate with PAGE number. No artificial running chapter text or hardcoded page numbers. Cover uses 38 pt title, 17 pt subtitle, teal rule, approximately full-width uncaptioned visual, 16 pt introductory strapline, 11 pt summary and restrained metadata. Contents page(s) use 25 pt navy title, 15 pt teal index headings, TOC 1 11 pt body, TOC 2 10 pt slate indent 6 mm, right-aligned page number with dot leader; indexes are not themselves numbered chapter headings.
+
+Use native Word document-model fields and numbering in proof. For template derivation, retain the native styles, list resources, field structures and layout; keep the first non-empty main-body paragraphs as control front matter followed immediately by prototypes, before cover. These are removed in generated output. Use actual native TOC (levels 1–2), Figure index (TOC sequence Figure), Table index (TOC sequence Table), and PAGE fields. Style the indexes via their real native index styles; cached results never establish correctness. The proof should not contain template tags. In the template, replace dynamic content using the following placement map. Final cover text values chosen from the workspace include publication-title, publication-subtitle and edition (avoid claiming an unissued release). Keep the cover visual replaceable using a unique cover-visual figure with empty caption, not a second numbered copy of an interior figure. Reserve one content-only placement for cover-summary; do not make that suppressed heading a cross-reference target. Keep the summary formatting in its placement style. The main body uses unique section placements so numbered heading targets render exactly once. Use ordinary flowing body, not v02's manual sample page breaks for every chapter. The cover and index section breaks/page breaks are template-owned.
+
+| Component | Source authority | Template mapping |
+|---|---|---|
+| Cover title, subtitle, edition | Workspace values | Visible value tags in appropriate cover text runs |
+| Cover visual | Local PNG, ID cover-visual, empty alt/caption | Direct figure placement, once, no numbered reference |
+| Cover summary | Stable section cover-summary | Content-only placement |
+| Contents / figure index / table index | Real native fields | Retain and update via renderer; never substitute Markdown-generated static contents |
+| Main chapter headings and text | One stable root per chapter | One section placement per root, no duplicate emission |
+| Generated table | Input responsibility matrix, ID input-ownership | Natural anchor in design chapter; real native table style and caption prototype |
+| Direct figure | Architecture overview, ID authoring-boundary | Place immediately after architecture chapter root's emitted body; natural emission suppressed. Proof places this figure in that position, not twice. |
+| Prepared table | Native roles matrix, ID template-roles | At end of templates chapter, template-owned two-column header, marker-only row followed by one two-cell prototype row (each cell exactly one ordinary paragraph with cell tag). Keep same source/table column meaning. Remove proof caption from template at this position; YADG inserts one caption after table. |
+| Caption and reference roles | Semantic caption text and stable IDs | Native Caption paragraph, exactly one SEQ Figure or SEQ Table field and one caption tag in each named prototype. Use label-number workspace config for figure/table; author Section before number-only heading refs. |
+| Ordinary list and quote/code presentation | Source lists, blockquotes, code | Real unordered/ordered numbered paragraph prototypes, nested numbering levels; quote paragraph style with 5 mm indentation, teal left rule, italic 11 pt; code paragraph style Courier New 10 pt with pale-blue shading, left inset 4 mm; inline code uses separate character style. |
+
+Tables: navy header with white bold 10.5–11 pt text, dark body 10.5–11 pt, pale blue banding where supported by actual native table style, restrained #B8CAD5 separators rather than heavy black grids; prepared table cloned-row properties must be valid without inventing alternating row mechanics. Use native table cell margins, no merges in prepared row. Generated grid-table examples with spans are separate natural tables and should remain readable. Preserve styles as real paragraph/character/table resources, not just direct formatting. Bind concrete selectors after inspecting actual created template. Caption style 9 pt slate, immediately after figure/table. Inline image aspect ratio preserved. Use only a few fully readable diagrams in body; appendix is the comprehensive atlas.
+
+### PowerPoint: all sixteen layout geometries
+
+The reference deck deliberately eliminates slide-specific static subtitles or footer numbers that would be repeated on cloning a prototype. Use generic static branding and divider, no hardcoded slide ordinal; if a native slide number is later demonstrated to update correctly, it is optional. Reuse 960 × 540 pt, x/y from top-left, all dimensions in points. On light slides: static teal accent at (40,30,9,20), brand at (56,30,800,24) 12 pt teal, title region (40,68,880,64) 35 pt bold navy, bottom rule (40,503,880,1), static footer (40,511,880,18) 10 pt slate. All standard content lies within (40,144,880,330). Dark title/section pages use #142C46 background, white bold title, teal rule and subdued light-teal generic branding; title layout (47,98,530,151) at 56 pt and content (50,274,850,100) at 30 pt, section layout title (47,185,860,144) at 48 pt, no content. Text boxes use Calibri, explicit paragraph spacing and no automatic shrinking; avoid long titles. Panel fill and thin top accent are separate static geometry; each dynamic text region is exactly one bounded editable text shape inset by the specified padding. Each role heading/body/list/inline-code sample must be supplied in that text shape using native application formatting, with the correct plain region marker. Region-level heading labels in Markdown do not render. Table shapes are editable tables, image regions are single bounded marker shapes; for image proof content contain aspect ratio in the same full region, derive marker bounds from this table (not the narrower picture's actual bounds). No extra dynamic shapes outside defined regions.
+
+| Slide | Layout | Region bounds (x,y,w,h; outer panels) | Text/body sizing and budget |
+|---|---|---|---|
+| 1 From Markdown to publication | title | content (50,274,850,100) | 30 pt; two short lines |
+| 2 Content is not layout | two-columns | left (40,144,432,330); right (488,144,432,330) | 22/26 pt body/role heading; pad 22; ~40 words/region |
+| 3 Three cooperating inputs | three-columns | left/center/right at x=40/339/638, y=144,w=282,h=330 | 21/24; pad 18; ~30 words/region |
+| 4 How YADG works | section | none | 48 pt title |
+| 5 From inputs to native artifacts | image-above-text | image (40,144,880,226); text (40,386,880,88) | 22 pt; ~25 words; wide figure |
+| 6 Two different responsibilities | two-rows | top (40,144,880,157); bottom (40,317,880,157) | 22/24; pad 16; ~35 words/region |
+| 7 From a document tool to a mixed workspace | three-rows | top/middle/bottom at x=40,y=144/259/374,w=880,h=100 | 20/22; pad 12; one heading plus short line |
+| 8 Four commands, distinct responsibilities | grid-2x2 | top-left (40,144,432,157), top-right (488,144,432,157), bottom-left (40,317,432,157), bottom-right (488,317,432,157) | 21/25; pad 18; heading and 1–2 lines |
+| 9 The workspace is the source of truth | text-image | text (40,144,344,330); image (400,144,520,330) | 22/25; pad 18; ~40 words |
+| 10 A wireframe is not an implemented interface | image-text | image (40,144,520,330); text (576,144,344,330) | 22/25; pad 18; ~40 words |
+| 11 The authoring and delivery boundary | image | image (40,144,880,330) | one readable figure |
+| 12 Development has expanded in stages | text-above-image | text (40,144,880,82); image (40,242,880,232) | 22 pt; ~25 words; wide timeline |
+| 13 Which format owns which capability? | table | table (40,144,880,330) | 2 columns 38/62%; 20 pt; header + four short rows |
+| 14 Choose the diagram path for the job | text-table | text (40,144,328,330); table (384,144,536,330) | 21/24 text pad 18; 2 columns 43/57%, 19 pt; header + three rows |
+| 15 Keep generated results separate | table-text | table (40,144,536,330); text (592,144,328,330) | 21/24 text pad 18; 2 columns 56/44%, 17 pt; header + four rows |
+| 16 Start with a prepared workspace | content | content (40,144,880,330) | 22/25; pad 22; ~60 words / short inline-code lines |
+
+The budgets are authoring targets, not a new overflow check or a promise of fit. Table column counts are deliberately two for these prototypes, as current YADG requires matching the prototype count; do not advertise arbitrary column count. Select native table header/body examples with one representative body row, no merge. Use dark navy header, white bold text, light banding if actual table style supplies it, otherwise consistent light fill and subtle separators. For repeated layout use one canonical prototype per layout; preserve static artwork and native master relationships. For body regions add role examples in template copy, including actual nested bullet/ordered formatting and the inline-code sample required by styled inline-code policy. The illustrative content slide uses short monospace commands; the real PPTX Markdown must use **inline** code in text paragraphs, not fenced blocks. Slides may repeat image layouts to show actual raster and both diagram paths; v02 demonstrates visual arrangement, not native image embedding. Final deck 16–22 slides as a guide. Add a list slide or region with actual nested lists and a hyperlink; do not add layout-specific non-region content.
+
+### Publication content and history
+
+Target main narrative roughly 12–16 pages including cover/front matter; allow a separate flowing appendix for the diagram atlas, so total report may exceed the original size estimate (approximately 20–28 pages if diagrams remain compact, not a fixed limit). Do not shrink all diagrams to hit a page count. Use actual history from docs/MILESTONES.md and the current specs. M0001–4 established Office-independent DOCX, Markdown semantic objects and real Word-native references; M0005–10 established finalization, values, native table population, Word rendering/publishing and realistic composition. M0011/13 are release-readiness milestones (only assert released version when repository release evidence establishes it); M0014 text-grid diagrams, M0016/17 authoring improvements, M0018 editable PowerPoint, M0019 harmonized cross-format authoring, M0020 shared SVG embedding, M0021 in-process DiagramForge and retired external Mermaid. Do not present milestone IDs as version order or M0015 approval as publication. Do not invent dates, authorship, performance results, usage statistics or motivation attributed to a real person.
+
+| Root stable ID | Chapter narrative | Coverage |
+|---|---|---|
+| motivation | Why separate semantics from presentation? Real-world technical documents need repeatable authoring and native editability. | Ordinary paragraphs, emphasis, quotation, link to architecture chapter |
+| history | Evolution by completed capabilities, not fictional dates | Timeline, chronological narrative, real milestone references as external links |
+| design | Markdown, config, native templates: ownership and trade-offs | Generated ownership table, ordered/unordered mixed nested lists, internal table/heading refs |
+| architecture | Semantic model, authoring, SVG producer and downstream result boundaries | Direct architecture figure, text-grid diagram, class/sequence/flow topics |
+| templates | How a finished native document becomes a template | Styles/prototypes, code inline/block, native numbered refs, prepared roles table, values |
+| presentations | Named deck source and reusable layout contract | Two-column comparison, typed image/table regions, actual screenshot or illustrative local raster figure |
+| diagrams | Choose text grid vs semantic diagrams and understand themes | Explicit and auto-detected text diagrams, DiagramForge source/theme precedence, compact representative diagrams |
+| workflow | Initialize/check/build/render/publish and inspect, direct/selected mode, strict vs YOLO | Commands in literal fences, task markers, nested quote, link and reference examples, safe publication destination |
+| limitations | Explicit limitations and compatible environments | Honest comparison and example diagnostics outside active sources, grid-table example |
+| diagram-atlas | Compact illustrated reference of remaining diagram types | Each observed type once with distinct stable ID, explanatory caption and short source excerpt where useful |
+
+Full Markdown source seed, actual imagery, exact native roles and diagram source still require planner preparation before ready. Use the representative text in v02 artifacts as content seeds, not a requirement to duplicate every line verbatim.
+
+### DiagramForge: grounded inventory and atlas mapping
+
+The pinned fork's DiagramRenderer constructor registers three parsers. `MermaidDiagramKind.cs` enumerates ten non-Unknown types; `ConceptualDslParser.Dispatch.cs` registers eleven handlers; `WireframeDslParser.cs` handles wireframe. Total: 22 distinct native kinds at revision `74b555cf60e1ea485e050a78f319ad225ea02d81`. These are source-observed capabilities, not a claim that arbitrary inputs or all themes have been proven through YADG. All source uses YADG's **diagramforge** fence; Mermaid-compatible syntax within that fence is one native parser, not revival of the retired mermaid fence. Use meaningful small examples, main body for the most explanatory diagrams and an atlas for remaining types; avoid a requirement to repeat every kind in both formats.
+
+| Parser | Kind / handler | Proposed example / teaching point |
+|---|---|---|
+| Mermaid-compatible | Flowchart | Workspace check/build; DOCX-only render/publish branch |
+| Mermaid-compatible | Mindmap | Authoring concepts: content, templates, configuration, outputs |
+| Mermaid-compatible | Venn | Overlap of DOCX/PPTX support, with format-specific features |
+| Mermaid-compatible | State | Illustrative source-to-authored-to-finalized document state, not runtime enum |
+| Mermaid-compatible | Block | Workspace folders and boundaries |
+| Mermaid-compatible | Sequence | User invokes CLI, core checks inputs, authoring writes outputs, renderer finalizes DOCX |
+| Mermaid-compatible | Timeline | Milestone phases (actual repository milestones, no invented dates) |
+| Mermaid-compatible | Architecture | CLI/core/Word/presentation/renderers and embedded DiagramForge |
+| Mermaid-compatible | XY chart | Illustrative numeric data: counts of standard text/image/table layout kinds derived from actual catalog; not a benchmark |
+| Mermaid-compatible | Class | Actual simplified model types checked against source; no invented class names or members |
+| Conceptual | chevrons | Check → build → finalize → deliver (DOCX path) |
+| Conceptual | cycle | Edit → check → build → inspect → edit |
+| Conceptual | funnel | Inputs → checked semantics → generated result sets, conceptual not quantitative |
+| Conceptual | matrix | Authoring responsibility across formats; semantic versus presentation |
+| Conceptual | pillars | Maintainability, native presentation, reproducible authoring |
+| Conceptual | pyramid | Foundation (source/config), authoring, optional finalization/delivery |
+| Conceptual | radial | YADG workspace around source, templates, values, diagrams |
+| Conceptual | snake | First-run onboarding steps |
+| Conceptual | tablist | The named workspace commands and boundaries |
+| Conceptual | target | Primary focus semantic content; outward layers formatting and delivery |
+| Conceptual | tree | Source/asset/template directory organization |
+| Wireframe | wireframe | Hypothetical workspace preview UI, explicitly not an existing YADG UI |
+
+Keep the default theme visually consistent with Word/PPTX. Test representative theme overrides, monochrome and presentation variants, and dark contrast separately; use a verified light native override for wireframes if their native white surfaces make dark text settings illegible. Supply actual native source and rendered diagrams in the next planning iteration; no hand-drawn illustrations are evidence for DiagramForge.
+
+### Still open before ready
+
+- Actual native diagram syntax/theme rendering and final content seeds; no executor invention of the semantic or aesthetic design.
+- Review exact native Word COM field/index/numbering/list/prototype and PowerPoint COM region/role operations; seed difficult parts from working native examples, not direct OOXML as claimed native proof.
+- Establish actual executor image export and Transfer review route (the Drive uploads in this planning session are checked, not evidence that the executor's host mount and render tooling work). Decide who performs final visual review, with planner/owner review rather than assumed model visual judgment if necessary.
+- Reconcile final approved design with milestone and ledger before changing the readiness state. All eight obligations stay pending.
