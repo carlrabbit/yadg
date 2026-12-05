@@ -12,6 +12,8 @@ The author maintains semantic content; the native template maintains presentatio
    - Keep stable IDs.
 2. Build the publication.
 
+- Inspect the authored result.
+
 ## Native roles {#slice-roles}
 
 An ordinary paragraph can contain **emphasis**, `yadg check` and an [external link](https://github.com/carlrabbit/yadg).
