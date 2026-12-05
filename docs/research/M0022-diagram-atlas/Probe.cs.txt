@@ -1,0 +1,52 @@
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using Yadg.Core;
+
+if (args.Length != 2) throw new ArgumentException("Expected seed directory and fresh output directory.");
+var seed = Path.GetFullPath(args[0]);
+var output = Path.GetFullPath(args[1]);
+var atlas = File.ReadAllText(Path.Combine(seed, "atlas.md"));
+var matches = Regex.Matches(atlas, "^\x60{3}diagramforge \\{#([A-Za-z][A-Za-z0-9_-]*) caption=\"([^\"]+)\"\\}\\r?\\n([\\s\\S]*?)^\x60{3}\\s*$", RegexOptions.Multiline);
+if (matches.Count != 22) throw new InvalidDataException($"Expected 22 atlas fences, got {matches.Count}.");
+var cases = matches.Select(m => (Id: m.Groups[1].Value, Caption: m.Groups[2].Value, Source: m.Groups[3].Value)).ToArray();
+if (cases.Select(c => c.Id).Distinct(StringComparer.Ordinal).Count() != 22) throw new InvalidDataException("Duplicate IDs.");
+
+var themes = new Dictionary<string, string>(StringComparer.Ordinal);
+foreach (var name in new[] { "corporate", "monochrome", "dark", "presentation" })
+{
+    var diagnostics = new List<Diagnostic>();
+    var json = DiagramForgeThemeConfiguration.LoadThemeJson(seed, $"themes/{name}.json", name, diagnostics);
+    foreach (var d in diagnostics) Console.Error.WriteLine(d);
+    if (json is null || diagnostics.Any(d => d.IsError)) throw new InvalidDataException($"Invalid theme {name}.");
+    themes.Add(name, json);
+}
+var rows = new List<string> { "case\tstatus\tdiagnostics" };
+var gallery = new StringBuilder("<!doctype html><meta charset=\"utf-8\"><title>M0022 native DiagramForge atlas probe</title><style>body{font:16px Arial,sans-serif;max-width:1100px;margin:32px auto;color:#142C46}section{border-bottom:1px solid #B8CAD5;padding:16px 0}img{max-width:100%;height:auto}pre{white-space:pre-wrap;background:#E7EEF4;padding:12px}</style><h1>Native DiagramForge atlas probe</h1><p>Open each SVG at full size to assess readable text and layout. Successful parsing is not visual approval.</p>");
+int errors = 0;
+string? Render(string id, string caption, string source, string? json)
+{
+    var result = DiagramForgeAdapter.Render(source, json, "atlas.md", id);
+    var diagnostics = string.Join(" | ", result.Diagnostics.Select(d => d.ToString())).Replace('\t',' ').Replace('\r',' ').Replace('\n',' ');
+    var ok = result.Svg is not null && !result.Diagnostics.Any(d => d.IsError);
+    rows.Add($"{id}\t{(ok ? "PASS" : "FAIL")}\t{diagnostics}");
+    if (!ok) { errors++; Console.Error.WriteLine($"{id}: {diagnostics}"); return null; }
+    var name = id + ".svg";
+    File.WriteAllText(Path.Combine(output, name), result.Svg!);
+    gallery.Append($"<section><h2>{WebUtility.HtmlEncode(caption)} ({WebUtility.HtmlEncode(id)})</h2><a href=\"{name}\"><img src=\"{name}\" alt=\"{WebUtility.HtmlEncode(caption)}\"></a><pre>{WebUtility.HtmlEncode(source)}</pre><p>{WebUtility.HtmlEncode(diagnostics)}</p></section>");
+    return result.Svg;
+}
+foreach (var c in cases) Render(c.Id, c.Caption, c.Source, themes["corporate"]);
+var flow = cases.Single(c => c.Id == "atlas-flow");
+foreach (var name in new[] { "monochrome", "dark", "presentation" })
+    Render($"theme-{name}", $"Flowchart — {name}", flow.Source, themes[name]);
+var overrideSource = "---\ntheme: neutral\n---\n" + flow.Source;
+var a = Render("override-configured", "Native neutral override with dark workspace theme", overrideSource, themes["dark"]);
+var b = Render("override-baseline", "Native neutral override without workspace theme", overrideSource, null);
+var same = a is not null && b is not null && a == b;
+rows.Add($"override-precedence\t{(same ? "PASS" : "FAIL")}\tNative neutral override must produce identical output.");
+if (!same) errors++;
+File.WriteAllLines(Path.Combine(output, "manifest.tsv"), rows);
+File.WriteAllText(Path.Combine(output, "index.html"), gallery.ToString());
+Console.WriteLine($"Atlas: {cases.Length} examples; {errors} failures. See {output}");
+return errors == 0 ? 0 : 2;

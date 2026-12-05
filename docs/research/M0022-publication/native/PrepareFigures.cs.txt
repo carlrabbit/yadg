@@ -1,0 +1,60 @@
+using System.Text.Json;
+using Yadg.Core;
+
+// Development-time proof illustration preparation only; never author Office packages.
+if (args.Length != 3) throw new ArgumentException("Expected native plan directory, atlas theme directory, fresh output directory.");
+var plan = Path.GetFullPath(args[0]);
+var themeDir = Path.GetFullPath(args[1]);
+var output = Path.GetFullPath(args[2]);
+if (Directory.Exists(output) || File.Exists(output)) throw new IOException("Use a fresh SVG output directory.");
+Directory.CreateDirectory(output);
+var themeDiagnostics = new List<Diagnostic>();
+var theme = DiagramForgeThemeConfiguration.LoadThemeJson(themeDir, "corporate.json", themeDir, themeDiagnostics);
+if (theme is null || themeDiagnostics.Any(d => d.IsError)) throw new InvalidDataException(string.Join(Environment.NewLine, themeDiagnostics));
+using var word = JsonDocument.Parse(File.ReadAllText(Path.Combine(plan, "word-plan.json")));
+using var ppt = JsonDocument.Parse(File.ReadAllText(Path.Combine(plan, "powerpoint-plan.json")));
+var docFigures = word.RootElement.GetProperty("sections").EnumerateArray()
+    .SelectMany(s => s.GetProperty("blocks").EnumerateArray()).Where(b => b.GetProperty("kind").GetString() == "figure");
+var slideFigures = ppt.RootElement.GetProperty("slides").EnumerateArray()
+    .SelectMany(s => s.GetProperty("regions").EnumerateObject()).SelectMany(r => r.Value.EnumerateArray())
+    .Where(b => b.GetProperty("kind").GetString() == "figure");
+var rows = new List<string> { "id\tproducer\tstatus\tdiagnostics" };
+var ids = new HashSet<string>(StringComparer.Ordinal);
+int failures = 0;
+foreach (var figure in docFigures.Concat(slideFigures))
+{
+    var producer = figure.GetProperty("producer").GetString();
+    if (producer == "raster") continue;
+    var id = figure.GetProperty("id").GetString() ?? throw new InvalidDataException("A diagram needs an ID.");
+    if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z][A-Za-z0-9_-]*$") || !ids.Add(id))
+        throw new InvalidDataException($"Invalid or duplicate proof diagram ID: {id}");
+    var source = figure.GetProperty("source").GetString()!;
+    string? svg = null;
+    string message = "";
+    try
+    {
+        if (producer == "diagramforge")
+        {
+            var result = DiagramForgeAdapter.Render(source, theme, "native proof plan", id);
+            message = string.Join(" | ", result.Diagnostics.Select(d => d.ToString()));
+            if (!result.Diagnostics.Any(d => d.IsError)) svg = result.Svg;
+        }
+        else if (producer == "text-grid")
+        {
+            var result = TextDiagramParser.Parse(source);
+            message = result.Error ?? "";
+            if (result.Success && result.Model is { HasInvalidOcclusion: false } model &&
+                (id != "detected-workspace" || model.HasStrongGeometry))
+                svg = model.Svg;
+        }
+        else throw new InvalidDataException($"Unsupported producer: {producer}");
+    }
+    catch (Exception ex) { message = ex.Message; }
+    var ok = !string.IsNullOrWhiteSpace(svg);
+    rows.Add($"{id}\t{producer}\t{(ok ? "PASS" : "FAIL")}\t{message.Replace('\t',' ').Replace('\r',' ').Replace('\n',' ')}");
+    if (ok) File.WriteAllText(Path.Combine(output, id + ".svg"), svg!);
+    else { failures++; Console.Error.WriteLine($"{id}: {message}"); }
+}
+File.WriteAllLines(Path.Combine(output, "manifest.tsv"), rows);
+Console.WriteLine($"{ids.Count} proof illustration files requested; {failures} failures. {output}");
+return failures == 0 ? 0 : 2;
