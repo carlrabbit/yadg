@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "guideSystem": {
     "repository": "carlrabbit/agentic-project-guides",
-    "version": "1.1.1",
-    "tag": "v1.1.1",
+    "version": "1.2.0",
+    "tag": "v1.2.0",
     "revision": "<full-peeled-commit-sha>",
     "localPath": ".guide/system"
   },
   "appliedProfiles": [
     {
       "id": "base",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "scopes": [
         {
           "kind": "repository"
@@ -42,5 +42,6 @@
     "tbps",
     "issue-templates",
     "unmanaged-guide-copies"
-  ]
+  ],
+  "planningExtensions": []
 }

@@ -37,13 +37,16 @@ These documents contain project truth according to their defined authority roles
 ```text
 docs/PROJECT-GUIDANCE.md             project-specific agentic objectives and methodology clarifications
 .guide/profiles/<id>/PROFILE.md      registered project-local engineering-shape profile
+.guide/extensions/<id>/EXTENSION.md  registered reusable planning workflow extension
 ```
 
-Both are **optional project-authored planning authority**, unlike non-authoritative research. Create them only when they improve planning decisions or define meaningful new obligations.
+These are **optional project-adopted planning authority**, unlike non-authoritative research. Create them only when they improve planning decisions or define meaningful new obligations.
 
 `docs/PROJECT-GUIDANCE.md` may capture project objectives, local interpretations of generic guidance, additional planning/review requirements, and references to operative policy. It must not become a second copy of the shared guide or a replacement for normal engineering/specification authority.
 
 A local profile is loaded only when referenced through `.guide-profile.json` as `local:<id>`. Its applicability may be repository/component/surface scoped. The profile defines an engineering shape and obligations; concrete specialization remains in normal project authority.
+
+Resolve extensions only through explicit registration under the [Planning Extension Model](PLANNING-EXTENSION-MODEL.md).
 
 Planning evaluates these sources and projects implementation-affecting requirements into the ready milestone or normal project authority. Routine implementation agents do not have to read project-planning guidance or local profile definitions to reconstruct a contract.
 
