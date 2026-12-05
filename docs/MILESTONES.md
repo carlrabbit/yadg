@@ -23,7 +23,7 @@
 | M0019 | Unified authoring pipeline and cross-format consistency | complete | Harmonize DOCX/PPTX Markdown policy, values, Mermaid production, YOLO recovery, direct and selected authoring; prove real Office and installed-tool consumption and blocking artifact review. |
 | M0020 | Shared SVG box diagrams in PowerPoint and complete authoring guides | complete | Reuse the shared character-grid SVG in PPTX image regions; add user guides, native-origin validation, installed-tool consumer evidence and blocking artifact review. |
 | M0021 | Embedded DiagramForge and retirement of external Mermaid | COMPLETE (A4) — canonical validation 215/215 on f381f69; owner accepted the unobserved interactive Ctrl+C check as residual risk; merged, not released | Add a fork-backed pinned source dependency and native DiagramForge vector diagrams in DOCX/PPTX; retire Mermaid; verify Office and installed-tool integration. |
-
+| M0022 | Comprehensive example workspace and professional reference templates | draft — design and feasibility preparation; Workbench contract adopted | Proof-first native Office assets, complete optional init example, themes and artifact fidelity review. |
 | M0023 | Workbench planning-extension adoption and pilot | complete (A1) — planner review accepted; 223/223 tests passed | Adopt scoped Autoformat, central persistent AgentTrace across worktrees, skills and extension registration; independent composition review pending. |
 
 Milestone implementation starts from the active milestone document and its explicitly listed authority.
