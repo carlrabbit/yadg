@@ -1,12 +1,12 @@
 # Workbench tooling (M0023)
 
-Status: operative after M0023 A1 adoption and merge. Updated 2026-12-05 by owner decision to permit repository-wide normalization. Existing accepted milestones retain their contracts unless explicitly amended.
+Status: operative after M0023 A1 adoption and merge. Updated 2026-12-05 by owner decisions to permit repository-wide normalization and use the currently active local Workbench deployment. Existing accepted milestones retain their contracts unless explicitly amended.
 
-Tool provider: local .NET AI Workbench, approved source revision f2c7991f9b186f2ae644c706e9f6f613b7e77424, version 0.13.0-preview.0. No automatic installation, upgrade or shared activation. Future tool revision changes are explicit planning decisions.
+Tool provider: local .NET AI Workbench. Use the deployment currently active at session entry; record its actual tool versions, source revision/state and deployment ID. The M0023 pilot revision is historical evidence, not a standing tool-version requirement. Owner-managed changes to the active deployment between execution sessions do not require a YADG milestone amendment. No agent-initiated installation, upgrade, shared activation or substitution without explicit authorization.
 
 ## Deployment
 
-Import missing WORKBENCH_SOURCE and WORKBENCH_HOME from user scope into current PowerShell process only, without printing paths. Use Workbench eng/use.ps1 to pin the approved existing deployment; check dotnet autoformat --build-info and agenttrace --build-info from consumer directory for approved clean revision and common deployment ID. Independent shells pass same WORKBENCH_REVISION and environment. On mismatch stop; no activation. Use synchronized .claude/skills or .agents/skills provider instructions.
+Import missing WORKBENCH_SOURCE and WORKBENCH_HOME from user scope into current PowerShell process only, without printing paths. Use the existing Workbench `eng/use.ps1` without `-Revision` to select the currently active deployment for this process. Check `dotnet autoformat --build-info` and `agenttrace --build-info` from the actual consumer directory; record their actual versions, source revision/state and common deployment ID, not a predetermined revision. Keep that selected deployment consistent during the execution session; independent shells import the same environment and set `WORKBENCH_REVISION` to the captured deployment ID (or use `eng/use.ps1 -Revision <captured-id>`). If the tools resolve to different deployments, the selected deployment disappears, or required operations are unavailable/incompatible, stop and report rather than silently switch, install or activate another deployment. On a later execution session (including resume), select the then-active deployment, record its identity and any change in the trace start/resume note; preserve the existing actor identity for a resumed attempt. Do not prescribe an old deployment merely because earlier evidence used it. Use synchronized .claude/skills or .agents/skills provider instructions.
 
 ## AgentTrace
 
