@@ -128,6 +128,10 @@ The current main's product change is scoped normalization of ValueSubstitution.c
 
 Incorporates main `6cf0c0b3fae0233bfed7a0493d964010ba5546b9` and registered Workbench extension 0.1.1. A3 replaces A2's changed-file-only formatting rule in place with the repository-wide policy above; other A2 session entry, trace, exit and evidence requirements remain effective. No change to tool deployment, product acceptance, native Office verification, dependency pin, or readiness status. The existing packaging command's strict submodule prerequisite is retained, not a new formatter acceptance check. All eight ledger IDs remain pending. No new obligations or implementation authorization.
 
+## Planning evidence update — native diagram diagnostic (2026-12-05)
+
+The planning-only native atlas diagnostic at `dd5f7b07b648c0a3cfcaf7510d2eee74a5a618e7` succeeded with 27/27 renders, zero reported native diagnostics and no probe corrections on the approved Windows host. The planner reviewed the actual SVGs and AgentTrace evidence through Transfer and refined eleven example bodies; see `docs/research/M0022-diagram-atlas/review-v01.md`. This resolves baseline native DiagramForge execution/transfer feasibility; changed example rendering and native Office design/automation and visual verification remain outstanding. No product implementation authorization, acceptance or ledger status change. Do not repeat the successful diagnostic merely for additional trace or all-theme evidence.
+
 ## Completion note (filled after implementation)
 
 Pending.

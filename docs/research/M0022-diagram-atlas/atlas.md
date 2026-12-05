@@ -18,20 +18,14 @@ flowchart TD
 
 ## Workspace concepts {#atlas-mindmap-topic}
 
-A workspace brings together semantic sources, template resources, configuration and derived results.
+A workspace brings together Markdown and images, native DOCX and PPTX templates, configuration with values and themes, and separate derived results. The compact mindmap shows their four principal categories.
 
 ```diagramforge {#atlas-mindmap caption="Workspace concepts"}
 mindmap
   root((YADG))
     Sources
-      Markdown
-      Images
     Templates
-      DOCX
-      PPTX
-    Configuration
-      Values
-      Themes
+    Config
     Outputs
 ```
 
@@ -43,11 +37,11 @@ Both formats support semantic text, tables and diagrams; native Word references 
 venn-beta
   title "Shared authoring"
   set A["DOCX"]
-    text References["SEQ and REF"]
+    text References["Refs"]
   set B["PPTX"]
-    text Regions["Slide regions"]
+    text Regions["Slides"]
   union A,B["Shared"]
-    text Content["Markdown"]
+    text Content["Text"]
   style A fill:#C7D9E7, stroke:#142C46, fill-opacity:0.35
   style B fill:#B4DCD7, stroke:#147D85, fill-opacity:0.35
   style A,B color:#142C46
@@ -55,16 +49,13 @@ venn-beta
 
 ## Conceptual document lifecycle {#atlas-state-topic}
 
-This is an explanatory model of the DOCX artifact states, not an implementation state machine. Editing requires rebuilding before finalization.
+This is an explanatory model of the forward DOCX artifact states, not an implementation state machine. Editing requires rebuilding before finalization; the separate authoring feedback-loop diagram illustrates iteration.
 
 ```diagramforge {#atlas-state caption="Conceptual document lifecycle"}
 stateDiagram-v2
-  [*] --> Source
   Source --> Authored : build
   Authored --> Finalized : render
   Finalized --> Published : publish
-  Authored --> Source : edit
-  Finalized --> Source : edit
 ```
 
 ## Workspace resource boundaries {#atlas-block-topic}
@@ -88,30 +79,26 @@ The caller explicitly invokes each operation. The finalizer consumes authored DO
 ```diagramforge {#atlas-sequence caption="Authoring and finalization interactions"}
 sequenceDiagram
   participant U as Author
-  participant C as CLI
-  participant A as Authoring
+  participant C as YADG
   participant R as Renderer
   U->>C: build
-  C->>A: Author inputs
-  A-->>C: DOCX and PPTX
-  C-->>U: Result
+  C-->>U: DOCX and PPTX
   U->>C: render
   C->>R: Authored DOCX
-  R-->>U: Finalized result
+  R-->>C: Finalized DOCX
+  C-->>U: Result
 ```
 
 ## Capability evolution {#atlas-timeline-topic}
 
-Milestone identifiers identify development phases, not release dates or version numbers.
+Milestone identifiers identify development phases, not release dates or version numbers. The three compact periods summarize document authoring and finalization, Markdown and text-grid improvements, and subsequent PowerPoint and DiagramForge integration.
 
 ```diagramforge {#atlas-timeline caption="Capability evolution"}
 timeline
   title Capability evolution
-  M0001-M0004 : DOCX and references
-  M0005-M0010 : Finalization and native templates
-  M0014-M0017 : Text diagrams and Markdown
-  M0018-M0020 : PowerPoint and shared SVG
-  M0021 : Embedded DiagramForge
+  M0001-M0010 : DOCX and render
+  M0014-M0017 : Markdown
+  M0018-M0021 : PPTX and diagrams
 ```
 
 ## Authoring component boundaries {#atlas-architecture-topic}
@@ -140,21 +127,19 @@ The 16 standard layouts comprise seven text-only layouts (including title), one 
 xychart-beta
   title "Standard slide layouts"
   x-axis [Text, Section, Image, Table]
-  y-axis "Layouts" 0 --> 8
+  y-axis "Layouts" 0 --> 10
   bar [7, 1, 5, 3]
 ```
 
 ## Selected semantic model types {#atlas-class-topic}
 
-The model includes YadgDocument, YadgSection, YadgHeading, YadgTable and YadgFigure. The associations below summarize record properties, not inheritance or a complete UML model.
+The selected semantic records illustrate two actual property relationships: YadgDocument.References contains YadgSection records, and each section has a Heading. YadgDocument also contains Tables and Figures, which are omitted from this compact diagram. The arrows are associations, not inheritance or a complete UML model.
 
 ```diagramforge {#atlas-class caption="Selected semantic model types"}
 classDiagram
   direction LR
-  YadgDocument "1" --> "*" YadgSection : References
-  YadgDocument "1" --> "*" YadgTable : Tables
-  YadgDocument "1" --> "*" YadgFigure : Figures
-  YadgSection "1" --> "1" YadgHeading : Heading
+  YadgDocument --> YadgSection
+  YadgSection --> YadgHeading
 ```
 
 ## DOCX publication workflow {#atlas-chevrons-topic}
@@ -185,14 +170,14 @@ steps:
 
 ## From inputs to deliverables {#atlas-funnel-topic}
 
-This conceptual funnel represents successive processing boundaries, not measured volumes or conversion rates.
+This conceptual funnel represents successive processing boundaries: workspace inputs, checked content and authored files. It does not represent measured volumes or conversion rates.
 
 ```diagramforge {#atlas-funnel caption="From inputs to deliverables"}
 diagram: funnel
 stages:
-  - Workspace inputs
-  - Checked content
-  - Authored artifacts
+  - Inputs
+  - Checked
+  - Files
 ```
 
 ## Two dimensions of authoring {#atlas-matrix-topic}
@@ -232,14 +217,13 @@ pillars:
 
 ## Foundation and delivery {#atlas-pyramid-topic}
 
-Content and templates are the foundation; authoring precedes optional DOCX finalization and delivery.
+Content and templates are the foundation; build authors the artifacts, and the final use includes review and optional DOCX finalization and delivery.
 
 ```diagramforge {#atlas-pyramid caption="Foundation and delivery"}
 diagram: pyramid
 levels:
-  - Delivery
-  - Finalization
-  - Authoring
+  - Use
+  - Build
   - Sources and templates
 ```
 
@@ -268,8 +252,6 @@ steps:
   - Init: Create workspace
   - Check: Validate inputs
   - Build: Author artifacts
-  - Inspect: Review results
-  - Render: Finalize DOCX
 ```
 
 ## Command responsibilities {#atlas-tablist-topic}
@@ -312,17 +294,14 @@ rings:
 
 ## Example workspace structure {#atlas-tree-topic}
 
-The tree illustrates the proposed example workspace, not a requirement for every YADG project.
+The tree highlights the three principal authoring directories in the proposed example workspace, not a requirement for every YADG project. The root also contains YADG.md, images and themes.
 
 ```diagramforge {#atlas-tree caption="Example workspace structure"}
 diagram: tree
 tree:
   Workspace
-    YADG.md
     chapters
     slides
-    images
-    themes
     YadgTemplates
 ```
 

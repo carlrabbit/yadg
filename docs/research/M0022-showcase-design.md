@@ -188,3 +188,8 @@ Main's guide v1.2.0 and registered Workbench extension 0.1.0 are incorporated. T
 ## A3 — Workbench scope clarification (2026-12-05)
 
 Main `6cf0c0b3fae0233bfed7a0493d964010ba5546b9` registers Workbench extension 0.1.1 and permits repository-wide mechanical normalization, independent of changed functional files. M0022 A2's restrictive changed-file rule is replaced in the milestone by A3; no mandatory file list, repeat formatting, or special submodule exclusion check. Existing strict packaging dependency boundary remains, no submodule commits/pin changes. AgentTrace requirements and all design decisions unchanged. Still draft.
+
+
+## Design iteration 04 — native atlas diagnostic reviewed (2026-12-05)
+
+[Independent review and concrete source revisions](M0022-diagram-atlas/review-v01.md). The exact v01 planning baseline `dd5f7b07b648c0a3cfcaf7510d2eee74a5a618e7` rendered all 22 atlas examples plus five representative theme/override cases, no diagnostics, no probe corrections. Actual SVGs and theme precedence inspected by planner; the approved host and Transfer path are demonstrated for native SVG rendering/transfer. Four theme JSON files retained. Eleven example bodies simplified in atlas.md because of observed label overlaps, overwide layouts and readability risks. These source-level corrections are not yet natively rendered; confirm the changed figures during the next preparation/proof pass rather than rerunning the whole diagnostic. AgentTrace report/export reviewed; no corrective executor session required. Office creation/export and actual native output verification remain distinct open prerequisites. Milestone remains draft, eight IDs unchanged.
