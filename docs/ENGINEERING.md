@@ -263,3 +263,7 @@ Implementation updates direct README/user-facing documentation when M0010 behavi
 The broad V1 documentation audit, NuGet packaging/publishing scripts, installation validation, version/release audit, and related release-readiness work move to M0011.
 
 GitHub workflow automation remains postponed and is not M0010 scope.
+
+## M0023 Workbench tooling
+
+AgentTrace session recording and the Workbench skill operations for implementation and correction sessions are documented in [the Workbench engineering guide](engineering/WORKBENCH.md). Autoformat is not adopted: the M0023 compatibility experiment failed its idempotence check and was reverted. Tool deployments are pinned per process and never installed or activated by an implementation session.
