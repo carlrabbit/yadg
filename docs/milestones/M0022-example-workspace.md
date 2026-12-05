@@ -1,7 +1,7 @@
 # Milestone — Comprehensive example workspace and professional reference templates
 
 **ID:** M0022
-**State:** draft (A1/A2 — design, feasibility and Workbench preparation)
+**State:** draft (A1–A3 — design, feasibility and Workbench preparation)
 **Type:** feature
 
 ## Goal and target capability
@@ -107,7 +107,7 @@ Planning baseline now incorporates main at `81a3e4d9b6340f96899f3ce4885e5ea496c4
 
 ### Autoformat — normal implementation and final validation
 
-Use standalone `dotnet autoformat normalize <explicit eligible file paths>` as useful during development and normalize the actual changed first-party C# files before the final affected-code validation (`./eng/validate.ps1` and milestone-specific subsequent packaging/native checks). Derive the explicit list from actual diff against the accepted baseline, including new first-party C# source/test files. If no eligible C# changes, skip and record that fact. Exclude unchanged baseline files, generated sources, third-party/DiagramForge and disposable probe code; never run unscoped normalize, Hygiene, whole-repository normalization or `init` to replace the already adopted policy. Checkpoint only agent-owned authorized work in Git; verify clean worktree/index before mutating run, do not stash/reset/clean user work. Inspect actual resulting diff for scope and semantic preservation. Multiple ordinary format passes during development are allowed; no forced second pass, fixed-point/idempotence test, provider regression suite or extra per-pass acceptance report. A failure may leave edits: inspect and recover only authorized changes; report any unresolved failure. Existing SDK/warnings/build-style enforcement and native validation boundaries remain unchanged. No completion formatting obligation on an unfinished or paused session.
+Use standalone `dotnet autoformat normalize` from the YADG repository root as the normal repository-wide mechanical formatting operation, as authorized by Workbench extension 0.1.1 and `docs/engineering/WORKBENCH.md`. It may normalize C# files unrelated to functional changes; no changed-file inventory or mandatory explicit path list. Use narrower explicit paths only when useful or required by an accepted contract. Keep mechanical formatting separate from functional changes when practical; checkpoint only agent-owned authorized work and ensure a clean Git worktree/index before mutating runs. Never stash/reset/clean user work, use Hygiene or replace the adopted policy. Inspect actual diff for behavior preservation and authorized boundaries. Normalize before final affected-code validation (`./eng/validate.ps1` and subsequent milestone-specific packaging/native checks). Multiple normal passes are permitted; no mandatory repeated run, fixed-point/idempotence check, provider suite or additional per-pass acceptance report. Incidental formatter edits inside the DiagramForge working tree are not an adoption blocker; no special submodule exclusion check is required. Do not commit or publish submodule changes or change its pinned revision without separate authorization. The existing `eng/pack.ps1` strict clean-submodule prerequisite remains effective for the milestone's installed-package check: if necessary, safely restore only known agent-owned incidental formatter edits before final validation/pack, or report a blocker if user changes prevent that; do not introduce new submodule checks or alter pack policy. On formatting failure inspect actual changes before recovery; do not rerun blindly. No SDK, warning or code-style enforcement changes. No completion formatting obligation on an unfinished or paused session, or on the separately authorized planning-only atlas diagnostic.
 
 ### Session exit and handoff evidence
 
@@ -123,6 +123,10 @@ Use actual paths in recorded commands. Inspect for private paths, secrets or con
 ### Reconciliation and remaining feasibility
 
 The current main's product change is scoped normalization of ValueSubstitution.cs; inspection of the diff found mechanical layout/braces and equivalent local type changes, no intended workspace-value semantic change. The DiagramForge gitlink and atlas adapter API are unchanged. M0023 records successful same-host deployment and cross-worktree central trace access plus canonical validation 223/223; this is documented prior evidence, not a live check of the next executor. Verify actual session entry as above. The planner host does not need these Windows-local tools for planning/review. Design, actual native diagram renders, difficult Office creation seeds and a credible visual verification route remain open; the milestone is not ready. Preserve A1, the accepted visual direction, reference assets and all atlas sources. No release authorization.
+
+## A3 — Workbench formatting scope clarification (2026-12-05)
+
+Incorporates main `6cf0c0b3fae0233bfed7a0493d964010ba5546b9` and registered Workbench extension 0.1.1. A3 replaces A2's changed-file-only formatting rule in place with the repository-wide policy above; other A2 session entry, trace, exit and evidence requirements remain effective. No change to tool deployment, product acceptance, native Office verification, dependency pin, or readiness status. The existing packaging command's strict submodule prerequisite is retained, not a new formatter acceptance check. All eight ledger IDs remain pending. No new obligations or implementation authorization.
 
 ## Completion note (filled after implementation)
 

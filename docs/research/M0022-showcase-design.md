@@ -183,3 +183,8 @@ See [diagram atlas planning seed](M0022-diagram-atlas/README.md), containing com
 ## Planning baseline reconciliation A2 (2026-12-05)
 
 Main's guide v1.2.0 and registered Workbench extension 0.1.0 are incorporated. The milestone A2 section now owns concrete preflight, central tracing (YADG-M0022), scoped Autoformat and report transfer instructions for future execution/correction sessions. The atlas diagnostic, if run after this reconciliation, uses the diagnostic actor and current instructions; no replay or rerun solely for tracing. No design, content, asset or diagram-pin changes. No product implementation or readiness approval.
+
+
+## A3 — Workbench scope clarification (2026-12-05)
+
+Main `6cf0c0b3fae0233bfed7a0493d964010ba5546b9` registers Workbench extension 0.1.1 and permits repository-wide mechanical normalization, independent of changed functional files. M0022 A2's restrictive changed-file rule is replaced in the milestone by A3; no mandatory file list, repeat formatting, or special submodule exclusion check. Existing strict packaging dependency boundary remains, no submodule commits/pin changes. AgentTrace requirements and all design decisions unchanged. Still draft.
