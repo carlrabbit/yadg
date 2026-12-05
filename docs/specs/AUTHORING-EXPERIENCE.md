@@ -38,6 +38,14 @@ YadgTemplates/
 
 If any owned bootstrap path already exists, `init` fails before creating/changing any of them and reports the conflicts.
 
+M0022 adds an opt-in complete example:
+
+```text
+yadg init --example [--workspace <path>]
+```
+
+It extracts the embedded example workspace (`YADG.md`, `chapters/`, `slides/`, `images/`, `themes/` and `YadgTemplates/` with the DOCX and PPTX templates) from an explicit manifest. It needs no Office or network access, uses the same conflict rule (`YADG-INIT-001`, exit code `2`, nothing changed), and reports `YADG-INIT-002` after rolling back the files and directories that invocation created if extraction fails. Plain `yadg init` is unchanged.
+
 If the target directory does not exist, `init` may create it.
 
 Successful `init` creates:

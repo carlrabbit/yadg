@@ -75,6 +75,12 @@ for every current top-level PreWord.
 
 No stale finalized DOCX/PDF from an earlier render remains after successful completion.
 
+#### LibreOffice executable selection and version probe
+
+On Windows, an explicit `--renderer-path` naming `soffice.exe` resolves to the `soffice.com` console launcher in the same installation directory when that sibling exists. The same preference applies to a `soffice.exe` discovered on `PATH`. The sibling is used for the version probe and the isolated Office start, and the bundled Python is resolved relative to it. The requested path must exist (`YADG-RENDER-004` otherwise); no other installation is searched to replace it. Direct `soffice.com`, custom launcher names, a `soffice.exe` without a sibling, and non-Windows hosts keep the requested path. `--verbose` names the executable actually selected, and the render result reports it.
+
+The version probe is bounded. Process exit and both redirected output streams together have a 10-second deadline, followed by at most about one second of cleanup. On deadline YADG reports `YADG-RENDER-017` and produces no output. It terminates only the probe's own process tree, never attaches to or terminates other Office instances, and cannot guarantee cleanup of a descendant it cannot safely identify. Other probe failures report `YADG-RENDER-018`. Documented invocations should prefer `soffice.com` on Windows.
+
 ### Actual Microsoft Word renderer
 
 A successful invocation produces the complete current set:
