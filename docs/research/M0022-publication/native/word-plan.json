@@ -213,6 +213,14 @@
             },
             {
               "kind": "text",
+              "text": " and the placement rules in Section "
+            },
+            {
+              "kind": "ref",
+              "target": "word-placement"
+            },
+            {
+              "kind": "text",
               "text": "."
             }
           ]
@@ -697,16 +705,16 @@
         {
           "kind": "figure",
           "id": "text-authoring",
-          "caption": "The source-controlled authoring boundary",
+          "caption": "Explicit text-grid workspace containment",
           "producer": "text-grid",
-          "source": "┌──────────────┐\n│   Markdown   │\n└──────┬───────┘\n       ▼\n┌──────────────┐\n│  Authoring   │\n└──────┬───────┘\n       ▼\n┌──────────────┐\n│  Native file │\n└──────────────┘"
+          "source": "┌──────────────────┐\n│ Workspace        │\n│ ┌──────────────┐ │\n│ │   Sources    │ │\n│ └──────────────┘ │\n└──────────────────┘"
         },
         {
           "kind": "paragraph",
           "inlines": [
             {
               "kind": "text",
-              "text": "The character-grid illustration above deliberately fixes the position of every box and connector. Its layout is authored in the source, rather than selected automatically by a semantic graph engine."
+              "text": "The character-grid illustration above deliberately fixes the position of its nested rectangles and labels. The same geometry is used in the diagram chapter to contrast explicit identification with auto-detection; the layout is typed in the source, not selected by a semantic graph engine."
             }
           ]
         },
@@ -794,7 +802,7 @@
         {
           "kind": "heading",
           "level": 2,
-          "id": null,
+          "id": "word-placement",
           "inlines": [
             {
               "kind": "text",

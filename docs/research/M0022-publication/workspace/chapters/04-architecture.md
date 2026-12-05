@@ -20,21 +20,16 @@ architecture-beta
 
 ## Authoring is independent of finalization
 
-```diagram {#text-authoring caption="The source-controlled authoring boundary"}
-┌──────────────┐
-│   Markdown   │
-└──────┬───────┘
-       ▼
-┌──────────────┐
-│  Authoring   │
-└──────┬───────┘
-       ▼
-┌──────────────┐
-│  Native file │
-└──────────────┘
+```diagram {#text-authoring caption="Explicit text-grid workspace containment"}
+┌──────────────────┐
+│ Workspace        │
+│ ┌──────────────┐ │
+│ │   Sources    │ │
+│ └──────────────┘ │
+└──────────────────┘
 ```
 
-The character-grid illustration above deliberately fixes the position of every box and connector. Its layout is authored in the source, rather than selected automatically by a semantic graph engine.
+The character-grid illustration above deliberately fixes the position of its nested rectangles and labels. The same geometry is used in the diagram chapter to contrast explicit identification with auto-detection; the layout is typed in the source, not selected by a semantic graph engine.
 
 A successful build produces authored native documents. DOCX finalization subsequently uses a real Word or LibreOffice renderer to update fields, indexes and other renderer-dependent results. Editable presentations do not need that DOCX rendering step.
 

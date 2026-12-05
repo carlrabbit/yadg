@@ -936,7 +936,7 @@
       "title": [
         {
           "kind": "text",
-          "text": "The authoring and delivery boundary"
+          "text": "The source-controlled workspace"
         }
       ],
       "geometry": {
@@ -965,9 +965,9 @@
           {
             "kind": "figure",
             "id": "slide-text-grid",
-            "caption": "Source to native artifact",
+            "caption": "Workspace containment",
             "producer": "text-grid",
-            "source": "┌──────────────┐\n│   Markdown   │\n└──────┬───────┘\n       ▼\n┌──────────────┐\n│  Authoring   │\n└──────┬───────┘\n       ▼\n┌──────────────┐\n│  Native file │\n└──────────────┘"
+            "source": "┌──────────────────┐\n│ Workspace        │\n│ ┌──────────────┐ │\n│ │   Sources    │ │\n│ └──────────────┘ │\n└──────────────────┘"
           }
         ]
       }

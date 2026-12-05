@@ -45,3 +45,8 @@ Static checks performed by planner: unique DOCX explicit IDs across main source 
 ## Fixed native construction data and seeds
 
 See [native-office-seed.md](native-office-seed.md) and native/word-plan.json, native/powerpoint-plan.json. Both are fixed, planner-authored content and geometry recipes for independent native Office proof creation, not runtime schemas. The helper code is source-reviewed and not executed on the planner host. It addresses linked native Word heading/list numbering, SEQ/REF/index mechanics, real conditional table styles, copied paragraph prototypes, prepared row, PowerPoint native paragraph/marker/code roles, picture containment, table extent and actual native exports. Native proof illustration preparation uses real YADG Core producers solely for SVG assets. The next bounded preparation pass verifies the difficult native mechanics and revised examples without starting implementation.
+
+
+## A4 adoption (2026-12-05)
+
+The binding [generator design](../../milestones/M0022-generator-design.md) supersedes the prior PowerShell construction proposal. This source/recipe pair is adopted with A4 corrections; the known successful text-grid containment replaces both failed explicit figure bodies, no renderer patch. The previous native diagnostic slice is historical. Implementation uses the fixed data, native Office operation evidence and C# seed; no separate diagnostic or PowerShell construction tool required.

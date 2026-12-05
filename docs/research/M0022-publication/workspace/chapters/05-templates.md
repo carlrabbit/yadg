@@ -4,7 +4,7 @@ A useful template begins as an ordinary finished document. Its design should be 
 
 For this example, the independent Word proof and PowerPoint proof precede the derived templates. The templates replace selected dynamic content with visible controls while retaining the native presentation resources. The generated publications should then recover the intended content and appearance from the same semantic inputs.
 
-## Word placement and presentation
+## Word placement and presentation {#word-placement}
 
 A section placement includes the selected heading and its body; a content placement excludes that heading. Placement controls are ordinary visible text, not Word content controls. This enables direct editing in the native application.
 

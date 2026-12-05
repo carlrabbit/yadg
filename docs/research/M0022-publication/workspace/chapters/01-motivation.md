@@ -10,7 +10,7 @@ The objective is not to reproduce every feature of every document editor in Mark
 
 This separation also helps teams review changes. A content change can be discussed in a text diff, while a template change can be evaluated by inspecting the resulting native document. Both remain intentional changes to the publication.
 
-For the architectural boundary see Section [@architecture] and the [authoring components](#authoring-boundary). For the exact role of templates, see Section [@templates].
+For the architectural boundary see Section [@architecture] and the [authoring components](#authoring-boundary). For the exact role of templates, see Section [@templates] and the placement rules in Section [@word-placement].
 
 ## A realistic example
 

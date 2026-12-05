@@ -1,4 +1,6 @@
-# Native Office construction seed — M0022 (iteration 05)
+# Native Office construction seed — M0022 (iteration 05, historical)
+
+**A4 supersedes this construction route.** Use the binding [C# generator design](../../milestones/M0022-generator-design.md), [native diagnostic review](native/review-native-v01.md) and [C# technical seed](native/NativeMechanics.cs.txt). The operations below are historical technical references, corrected by A4; do not execute another slice or implement a parallel PowerShell generator.
 
 Status: concrete planning data and source-reviewed technical seeds, **not executed in desktop Office** by the planner. The task is native proof creation and editing copies, not implementation of a runtime generator. Use the fixed word-plan.json and powerpoint-plan.json in native/ for actual text, inline roles, figures, tables and precise placement; corresponding workspace Markdown is source authority. These JSON documents are development-only authoring recipes, not a new public schema. No generic Markdown-to-COM converter or additional product architecture is authorized. The planner prepared them from the specific authored source subset; if an inconsistency is discovered, resolve it against the actual source and recorded design, not by silently changing publication semantics.
 

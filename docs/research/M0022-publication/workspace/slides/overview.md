@@ -160,20 +160,15 @@ wireframe: Workspace preview
 
 DiagramForge can describe low-fidelity interfaces. This illustration does not represent a graphical YADG application.
 
-# The authoring and delivery boundary {#image}
+# The source-controlled workspace {#image}
 
-```diagram {#slide-text-grid caption="Source to native artifact"}
-┌──────────────┐
-│   Markdown   │
-└──────┬───────┘
-       ▼
-┌──────────────┐
-│  Authoring   │
-└──────┬───────┘
-       ▼
-┌──────────────┐
-│  Native file │
-└──────────────┘
+```diagram {#slide-text-grid caption="Workspace containment"}
+┌──────────────────┐
+│ Workspace        │
+│ ┌──────────────┐ │
+│ │   Sources    │ │
+│ └──────────────┘ │
+└──────────────────┘
 ```
 
 # Development has expanded in stages {#text-above-image}
