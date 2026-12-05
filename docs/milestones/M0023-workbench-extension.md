@@ -1,7 +1,7 @@
 # Milestone — Workbench planning-extension adoption and pilot
 
 **ID:** M0023
-**State:** ready
+**State:** complete (A1)
 **Type:** migration (engineering-migration)
 **Base:** YADG main f0cab7c7ef5d24339fd332572d6ea24ccd89aba3; guide v1.2.0; baseline latest Luna or Haiku.
 **Authority:** docs/ENGINEERING.md, AGENTS.md, global.json, Directory.Build.props, eng/validate.ps1, .gitmodules; this milestone is operative for the pilot. The unregistered .guide/extensions/dotnet-ai-workbench/EXTENSION.md is a planner-owned candidate; do not read guide methodology or reconstruct provider policy.
@@ -144,7 +144,7 @@ Remaining blockers: AC-04, AC-05 and AC-07 depend on planning decisions above.
 
 ## Amendment A1 completion evidence (current)
 
-Outcome: Autoformat and AgentTrace adopted under A1 on the approved deployment; extension `dotnet-ai-workbench` 0.1.0 registered. Planner verification of AC-07 is requested and pending. The original pilot note above is historical and is not the current disposition.
+Outcome: Autoformat and AgentTrace adopted under A1 on the approved deployment; extension `dotnet-ai-workbench` 0.1.0 registered. Planner verification of AC-07 was subsequently accepted (see closure below). The original pilot note above is historical and is not the current disposition.
 
 Implementation revisions (on top of the amended baseline e950e37):
 - `bed0b96` tracked root `.agenttrace.json` selecting the central SQLite store (`C:/AgentTrace/YADG/traces.db`), shared by all YADG worktrees.
@@ -166,3 +166,7 @@ Obligations: AC-01, AC-02, AC-03, AC-04, AC-05.1, AC-06, AC-08, DOC-01 and DOC-0
 Requests to planning:
 1. Independently verify AC-07 (composition of the registered extension, the candidate and the durable guidance, and a sample subsequent handoff).
 2. Review the non-blocking second-pass whitespace/brace finding accepted under A1 and the code-style severities noted in the pilot, which the amendment excludes from builds.
+
+## Independent planner review and closure — 2026-12-05
+
+**COMPLETE (A1).** Reviewed implementation revision `662e5e841d904009d3ba197fece517dd5363c816`. AC-07 accepted: discovered registered extension 0.1.0 via schema-2 profile, resolved matching local entrypoint, composed its session-entry, scoped formatting/final validation and session-exit/report instructions with durable WORKBENCH.md authority, and generated a representative subsequent handoff without changing existing milestones. Restored source and policy match accepted pilot blobs; central SQLite configuration and transferred Markdown/JSON report and ledger inspected. All effective obligations accepted; AC-05 remains superseded by AC-05.1. The transferred A1 ledger has AC-07 pending at handoff; this durable closure records its final disposition. Workstation-local ignored ledger may be reconciled to this decision without rerunning the session. Canonical validation on adopted state reported 223 passed, exit 0; cross-worktree sharing verified by implementer evidence, not independently rerun. No product release or provider update. Owner authorized merge.
