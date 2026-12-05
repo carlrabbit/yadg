@@ -1329,27 +1329,32 @@ public sealed class M0012FocusedTests
             var main = document.AddMainDocumentPart();
 
             Styles styles = new(
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = "Heading1",
                     StyleName = new StyleName { Val = "Heading 1" }
                 },
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = "Heading2",
                     StyleName = new StyleName { Val = "Heading 2" }
                 },
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = "ListBullet",
                     StyleName = new StyleName { Val = "List Bullet" }
                 },
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Table,
                     StyleId = "TableGrid",
                     StyleName = new StyleName { Val = "Table Grid" }
                 },
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Character,
                     StyleId = "CodeCharacter",
                     StyleName = new StyleName { Val = "Preferred Code Name" },
@@ -1396,18 +1401,30 @@ public sealed class M0012FocusedTests
                         new NumberingFormat { Val = NumberFormatValues.Bullet },
                         new LevelText { Val = "•" }
                     )
-                ) { AbstractNumberId = 0 },
+                )
+                {
+                    AbstractNumberId = 0
+                },
                 new AbstractNum(
                     new MultiLevelType { Val = MultiLevelValues.Multilevel },
                     new Level(
                         new NumberingFormat { Val = NumberFormatValues.Decimal },
                         new ParagraphStyleIdInLevel { Val = "Heading1" }
-                    ) { LevelIndex = 0 },
+                    )
+                    {
+                        LevelIndex = 0
+                    },
                     new Level(
                         new NumberingFormat { Val = NumberFormatValues.Decimal },
                         new ParagraphStyleIdInLevel { Val = "Heading2" }
-                    ) { LevelIndex = 1 }
-                ) { AbstractNumberId = 1 },
+                    )
+                    {
+                        LevelIndex = 1
+                    }
+                )
+                {
+                    AbstractNumberId = 1
+                },
                 new NumberingInstance(new AbstractNumId { Val = 0 }) { NumberID = 1 },
                 new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 2 }
             );
@@ -1422,7 +1439,8 @@ public sealed class M0012FocusedTests
             var main = doc.MainDocumentPart!;
 
             main.StyleDefinitionsPart!.Styles!.Append(
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = "RomanList",
                     StyleName = new StyleName { Val = "Roman List" },
@@ -1443,7 +1461,10 @@ public sealed class M0012FocusedTests
                         new NumberingFormat { Val = format },
                         new LevelText { Val = "%1." }
                     )
-                ) { AbstractNumberId = 3 },
+                )
+                {
+                    AbstractNumberId = 3
+                },
                 new NumberingInstance(new AbstractNumId { Val = 3 }) { NumberID = 3 }
             );
 
@@ -1461,7 +1482,8 @@ public sealed class M0012FocusedTests
             var main = doc.MainDocumentPart!;
 
             main.StyleDefinitionsPart!.Styles!.Append(
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = id,
                     StyleName = new StyleName { Val = name },
@@ -1480,7 +1502,10 @@ public sealed class M0012FocusedTests
             part.Numbering.Append(
                 new AbstractNum(
                     new Level(new NumberingFormat { Val = NumberFormatValues.Bullet }, new LevelText { Val = "•" })
-                ) { AbstractNumberId = numberId },
+                )
+                {
+                    AbstractNumberId = numberId
+                },
                 new NumberingInstance(new AbstractNumId { Val = numberId }) { NumberID = numberId }
             );
 
@@ -1493,7 +1518,8 @@ public sealed class M0012FocusedTests
             using var doc = WordprocessingDocument.Open(Template, true);
 
             doc.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Character,
                     StyleId = "SourceCode",
                     StyleName = new StyleName { Val = name }
@@ -1575,7 +1601,8 @@ public sealed class M0012FocusedTests
             var styles = main.StyleDefinitionsPart!.Styles!;
 
             styles.Append(
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = "BaseOutline",
                     StyleParagraphProperties = new StyleParagraphProperties(new OutlineLevel { Val = 0 })
@@ -1583,7 +1610,8 @@ public sealed class M0012FocusedTests
             );
 
             styles.Append(
-                new Style {
+                new Style
+                {
                     Type = StyleValues.Paragraph,
                     StyleId = "RiskHeader",
                     StyleName = new StyleName { Val = "Risk Model" },

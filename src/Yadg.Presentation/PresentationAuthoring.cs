@@ -11,7 +11,10 @@ namespace Yadg.Presentation;
 
 public sealed record PresentationAnalysis(PresentationDocument Document, IReadOnlyList<Diagnostic> Diagnostics)
 {
-    public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>(
+    public IReadOnlyDictionary<string, string> Values
+    {
+        get; init;
+    } = new Dictionary<string, string>(
         StringComparer.Ordinal
     );
 
@@ -133,19 +136,24 @@ public static class PresentationAuthoring
     {
         PresentationInline Inline(PresentationInline inline, string location) => inline switch
         {
-            PresentationText text => text with {
+            PresentationText text => text with
+            {
                 Value = ValueSubstitution.Resolve(text.Value, values, location, yolo, diagnostics)
             },
-            PresentationCode code => code with {
+            PresentationCode code => code with
+            {
                 Value = ValueSubstitution.Resolve(code.Value, values, location, yolo, diagnostics)
             },
-            PresentationEmphasis emphasis => emphasis with {
+            PresentationEmphasis emphasis => emphasis with
+            {
                 Children = emphasis.Children.Select(child => Inline(child, location)).ToArray()
             },
-            PresentationStrike strike => strike with {
+            PresentationStrike strike => strike with
+            {
                 Children = strike.Children.Select(child => Inline(child, location)).ToArray()
             },
-            PresentationLink link => link with {
+            PresentationLink link => link with
+            {
                 Children = link.Children.Select(child => Inline(child, location)).ToArray()
             },
             _ => inline
@@ -153,15 +161,18 @@ public static class PresentationAuthoring
 
         PresentationBlock Block(PresentationBlock block, string location) => block switch
         {
-            PresentationParagraph paragraph => paragraph with {
+            PresentationParagraph paragraph => paragraph with
+            {
                 Inlines = paragraph.Inlines.Select(inline => Inline(inline, location)).ToArray()
             },
-            PresentationList list => list with {
+            PresentationList list => list with
+            {
                 Items = list.Items.Select(
                     item => item with { Blocks = item.Blocks.Select(child => Block(child, location)).ToArray() }
                 ).ToArray()
             },
-            PresentationTable table => table with {
+            PresentationTable table => table with
+            {
                 Header = table.Header.Select(
                     cell => (IReadOnlyList<PresentationInline>)cell.Select(inline => Inline(inline, location)).ToArray()
                 ).ToArray(),
@@ -196,7 +207,8 @@ public static class PresentationAuthoring
                     TitleInlines = titleInlines,
                     Title = string.Concat(titleInlines.Select(Plain)),
                     Regions = slide.Regions.Select(
-                        region => region with {
+                        region => region with
+                        {
                             Blocks = region.Blocks.Select(
                                 block => Block(block, $"{slide.SourcePath}: slide '{slide.Title}' region '{region.Id}'")
                             ).ToArray()
@@ -1748,13 +1760,17 @@ public static class PresentationAuthoring
                 new A.BlipExtensionList(
                     new A.BlipExtension(
                         new DocumentFormat.OpenXml.Office2019.Drawing.SVG.SVGBlip { Embed = relationshipId }
-                    ) { Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}" }
+                    )
+                    {
+                        Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
+                    }
                 )
             );
 
             P.Picture picture = new(
                 new P.NonVisualPictureProperties(
-                    new P.NonVisualDrawingProperties {
+                    new P.NonVisualDrawingProperties
+                    {
                         Id = pictureId,
                         Name = "YADG text diagram",
                         Description = string.IsNullOrWhiteSpace(alt) ? "Text-grid diagram" : alt

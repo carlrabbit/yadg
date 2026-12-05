@@ -959,7 +959,8 @@ public sealed class M0018FocusedTests
     }
 
     private static A.Paragraph BulletExample(int level, int leftMargin) => new(
-        new A.ParagraphProperties(new A.CharacterBullet { Char = "•" }) {
+        new A.ParagraphProperties(new A.CharacterBullet { Char = "•" })
+        {
             Level = level,
             LeftMargin = leftMargin,
             Indent = -228600
@@ -2043,7 +2044,8 @@ public sealed class M0018FocusedTests
                     new A.ListStyle(),
                     new A.Paragraph(
                         new A.Run(
-                            new A.RunProperties {
+                            new A.RunProperties
+                            {
                                 Bold = text == "{{table}}" || text == "header example",
                                 Italic = text == "body example"
                             },

@@ -47,11 +47,17 @@ public sealed record TemplateMetadata(
     IReadOnlyList<Paragraph> ControlParagraphs
 )
 {
-    public IReadOnlyDictionary<string, CaptionPrototype> ListItemPrototypes { get; init; } = new Dictionary<string, CaptionPrototype>(
+    public IReadOnlyDictionary<string, CaptionPrototype> ListItemPrototypes
+    {
+        get; init;
+    } = new Dictionary<string, CaptionPrototype>(
         StringComparer.Ordinal
     );
 
-    public IReadOnlyDictionary<string, string> HyperlinkRelationships { get; init; } = new Dictionary<string, string>(
+    public IReadOnlyDictionary<string, string> HyperlinkRelationships
+    {
+        get; init;
+    } = new Dictionary<string, string>(
         StringComparer.Ordinal
     );
 
@@ -86,7 +92,10 @@ public sealed record TemplateAnalysis(
     IReadOnlyList<PreparedTableBinding>? PreparedBindings = null
 )
 {
-    public IReadOnlyDictionary<string, PresentationResolution> Presentation { get; init; } = new Dictionary<string, PresentationResolution>(
+    public IReadOnlyDictionary<string, PresentationResolution> Presentation
+    {
+        get; init;
+    } = new Dictionary<string, PresentationResolution>(
         StringComparer.Ordinal
     );
 
@@ -2106,13 +2115,20 @@ public static class WordAuthoring
 
         IEnumerable<YadgInline> descendants(IEnumerable<YadgInline> inlines) =>
             inlines.SelectMany(
-                inline => inline switch { YadgEmphasis e => new[] { inline }.Concat(descendants(e.Inlines)), YadgStrong s => new[] {
-                    inline
-                }.Concat(
-                    descendants(s.Inlines)
-                ), YadgStrike st => new[] { inline }.Concat(descendants(st.Inlines)), YadgLink link => new[] { inline }.Concat(
-                    descendants(link.Inlines)
-                ), _ => new[] { inline } }
+                inline => inline switch
+                {
+                    YadgEmphasis e => new[] { inline }.Concat(descendants(e.Inlines)),
+                    YadgStrong s => new[] {
+                        inline
+                    }.Concat(
+                        descendants(s.Inlines)
+                    ),
+                    YadgStrike st => new[] { inline }.Concat(descendants(st.Inlines)),
+                    YadgLink link => new[] { inline }.Concat(
+                        descendants(link.Inlines)
+                    ),
+                    _ => new[] { inline }
+                }
             );
 
         if (!selectedBlocks().SelectMany(allInlines).SelectMany(inline => descendants(new[] { inline })).Any(
@@ -4040,9 +4056,9 @@ public static class WordAuthoring
 
                 var remainingMerge = merged.RowSpan > 2
                     ? merged with
-                {
-                    RowSpan = merged.RowSpan - 1
-                }
+                    {
+                        RowSpan = merged.RowSpan - 1
+                    }
                     : null;
 
                 for (var i = col; i < col + span; i++)
@@ -4152,7 +4168,10 @@ public static class WordAuthoring
                                 new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }
                             )
                         )
-                    ) { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }
+                    )
+                    {
+                        Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture"
+                    }
                 )
             )
         );
@@ -5516,9 +5535,17 @@ public static class WordAuthoring
     {
         IEnumerable<YadgReference> Inline(IEnumerable<YadgInline> values) =>
             values.SelectMany(
-                i => i switch { YadgReference r => new[] { r }, YadgEmphasis e => Inline(e.Inlines), YadgStrong s => Inline(
-                    s.Inlines
-                ), YadgStrike st => Inline(st.Inlines), YadgLink l => Inline(l.Inlines), _ => Array.Empty<YadgReference>() }
+                i => i switch
+                {
+                    YadgReference r => new[] { r },
+                    YadgEmphasis e => Inline(e.Inlines),
+                    YadgStrong s => Inline(
+                        s.Inlines
+                    ),
+                    YadgStrike st => Inline(st.Inlines),
+                    YadgLink l => Inline(l.Inlines),
+                    _ => Array.Empty<YadgReference>()
+                }
             );
 
         return block switch

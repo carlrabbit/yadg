@@ -16,13 +16,16 @@ public sealed class M0022LibreOfficeLauncherTests
 
         using var root = TempRoot();
         var program = Path.Combine(root.Path, "program");
+
         Directory.CreateDirectory(program);
+
         var exe = Path.Combine(program, "soffice.exe");
         var com = Path.Combine(program, "soffice.com");
+
         File.WriteAllText(exe, string.Empty);
         File.WriteAllText(com, string.Empty);
 
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
         var fromExe = LibreOfficeRenderer.ResolveExecutable(exe, diagnostics);
         var fromCom = LibreOfficeRenderer.ResolveExecutable(com, diagnostics);
 
@@ -41,16 +44,21 @@ public sealed class M0022LibreOfficeLauncherTests
 
         using var root = TempRoot();
         var program = Path.Combine(root.Path, "program");
+
         Directory.CreateDirectory(program);
+
         var exe = Path.Combine(program, "soffice.exe");
+
         File.WriteAllText(exe, string.Empty);
         File.WriteAllText(Path.Combine(program, "soffice.com"), string.Empty);
 
-        var messages = new List<string>();
+        List<string> messages = new();
         var resolved = LibreOfficeRenderer.ResolveExecutable(exe, new List<RendererDiagnostic>(), messages.Add);
 
         Assert.NotNull(resolved);
+
         var message = Assert.Single(messages);
+
         Assert.Contains("soffice.com", message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("sibling console launcher used instead of", message, StringComparison.Ordinal);
     }
@@ -65,15 +73,19 @@ public sealed class M0022LibreOfficeLauncherTests
 
         using var root = TempRoot();
         var program = Path.Combine(root.Path, "program");
+
         Directory.CreateDirectory(program);
         File.WriteAllText(Path.Combine(program, "soffice.com"), string.Empty);
+
         var exe = Path.Combine(program, "soffice.exe");
 
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
         var resolved = LibreOfficeRenderer.ResolveExecutable(exe, diagnostics);
 
         Assert.Null(resolved);
+
         var diagnostic = Assert.Single(diagnostics);
+
         Assert.Equal("YADG-RENDER-004", diagnostic.Code);
     }
 
@@ -88,16 +100,20 @@ public sealed class M0022LibreOfficeLauncherTests
         using var root = TempRoot();
         var bare = Path.Combine(root.Path, "bare");
         var custom = Path.Combine(root.Path, "custom");
+
         Directory.CreateDirectory(bare);
         Directory.CreateDirectory(custom);
+
         var bareExe = Path.Combine(bare, "soffice.exe");
+
         File.WriteAllText(bareExe, string.Empty);
 
         var customExe = Path.Combine(custom, "office-launcher.exe");
+
         File.WriteAllText(customExe, string.Empty);
         File.WriteAllText(Path.Combine(custom, "soffice.com"), string.Empty);
 
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
 
         Assert.Equal(bareExe, LibreOfficeRenderer.ResolveExecutable(bareExe, diagnostics));
         Assert.Equal(customExe, LibreOfficeRenderer.ResolveExecutable(customExe, diagnostics));
@@ -115,6 +131,7 @@ public sealed class M0022LibreOfficeLauncherTests
         using var root = TempRoot();
         var withBoth = Path.Combine(root.Path, "both");
         var exeOnly = Path.Combine(root.Path, "exe-only");
+
         Directory.CreateDirectory(withBoth);
         Directory.CreateDirectory(exeOnly);
         File.WriteAllText(Path.Combine(withBoth, "soffice.exe"), string.Empty);
@@ -126,11 +143,13 @@ public sealed class M0022LibreOfficeLauncherTests
         try
         {
             Environment.SetEnvironmentVariable("PATH", withBoth + Path.PathSeparator + exeOnly);
+
             var fromBoth = LibreOfficeRenderer.ResolveExecutable(null, new List<RendererDiagnostic>());
 
             Assert.Equal(Path.Combine(withBoth, "soffice.com"), fromBoth, ignoreCase: true);
 
             Environment.SetEnvironmentVariable("PATH", exeOnly + Path.PathSeparator + withBoth);
+
             var fromExeOnly = LibreOfficeRenderer.ResolveExecutable(null, new List<RendererDiagnostic>());
 
             Assert.Equal(Path.Combine(exeOnly, "soffice.exe"), fromExeOnly, ignoreCase: true);
@@ -149,7 +168,8 @@ public sealed class M0022LibreOfficeLauncherTests
             return;
         }
 
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
+
         var text = LibreOfficeRenderer.ProbeVersion(
             "cmd.exe",
             new[] { "/d", "/c", "echo LibreOffice test 7.0" },
@@ -170,8 +190,9 @@ public sealed class M0022LibreOfficeLauncherTests
             return;
         }
 
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
         var clock = Stopwatch.StartNew();
+
         var text = LibreOfficeRenderer.ProbeVersion(
             "cmd.exe",
             new[] { "/d", "/c", $"{PingExecutable()} -n 30 127.0.0.1 > nul" },
@@ -181,10 +202,12 @@ public sealed class M0022LibreOfficeLauncherTests
         );
 
         Assert.Null(text);
+
         Assert.True(
             diagnostics.Count == 1 && diagnostics[0].Code == "YADG-RENDER-017",
             string.Join(" | ", diagnostics.Select(d => d.ToString()))
         );
+
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Probe returned after {clock.Elapsed.TotalSeconds:F1} s.");
     }
 
@@ -198,8 +221,9 @@ public sealed class M0022LibreOfficeLauncherTests
 
         // The launcher exits at once; the started child inherits the redirected pipes and runs for about five seconds.
         // The probe must not report success, and must return near the deadline rather than wait for the child.
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
         var clock = Stopwatch.StartNew();
+
         var text = LibreOfficeRenderer.ProbeVersion(
             "cmd.exe",
             new[] { "/d", "/c", $"start /b {PingExecutable()} -n 6 127.0.0.1" },
@@ -221,7 +245,8 @@ public sealed class M0022LibreOfficeLauncherTests
             return;
         }
 
-        var diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
+
         var text = LibreOfficeRenderer.ProbeVersion(
             Path.Combine(Path.GetTempPath(), "yadg-m0022-missing-" + Guid.NewGuid().ToString("N") + ".exe"),
             new[] { "--version" },

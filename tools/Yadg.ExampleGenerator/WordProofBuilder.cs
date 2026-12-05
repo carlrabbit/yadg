@@ -450,9 +450,13 @@ public sealed class WordProofBuilder
 
             // Task markers follow the product rendering (WordAuthoring: "☒ " checked, "☐ " unchecked); null is an ordinary item.
             IReadOnlyList<Inline> inlines = item.Task is bool task
-                ? new Inline[] { new TextInline(task
-                    ? "☒ "
-                    : "☐ ") }.Concat(item.Inlines).ToArray()
+                ? new Inline[] {
+                    new TextInline(
+                        task
+                            ? "☒ "
+                            : "☐ "
+                    )
+                }.Concat(item.Inlines).ToArray()
                 : item.Inlines;
 
             AppendParagraph(StyleNormal, inlines);

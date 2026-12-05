@@ -212,7 +212,10 @@ public static class PresentationMarkdownParser
                         source.Path,
                         current.Ordinal,
                         parsedRegions
-                    ) { TitleInlines = current.TitleInlines }
+                    )
+                    {
+                        TitleInlines = current.TitleInlines
+                    }
                 );
 
                 current = null;
@@ -949,9 +952,15 @@ public static class PresentationMarkdownParser
             ? string.Empty
             : string.Concat(
                 inline.Select(
-                    child => child switch { LiteralInline literal => literal.Content.ToString(), CodeInline code => code.Content, ContainerInline nested => InlineText(
-                        nested
-                    ), _ => string.Empty }
+                    child => child switch
+                    {
+                        LiteralInline literal => literal.Content.ToString(),
+                        CodeInline code => code.Content,
+                        ContainerInline nested => InlineText(
+                            nested
+                        ),
+                        _ => string.Empty
+                    }
                 )
             );
 

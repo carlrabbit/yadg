@@ -1761,7 +1761,8 @@ public static class Program
 
                 diagnostics.AddRange(
                     analysis.Diagnostics.Select(
-                        diagnostic => diagnostic with {
+                        diagnostic => diagnostic with
+                        {
                             Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}"
                         }
                     )
@@ -1846,7 +1847,8 @@ public static class Program
                         workspace.Values.DiagramsAutoDetect
                     )
                         .Select(
-                            diagnostic => diagnostic with {
+                            diagnostic => diagnostic with
+                            {
                                 Message = $"Presentation '{deck.Declaration.Id}': {diagnostic.Message}"
                             }
                         )
@@ -2493,7 +2495,13 @@ public static class Program
         }
         finally
         {
-            try { if (Directory.Exists(stage)) { Directory.Delete(stage, true); } }
+            try
+            {
+                if (Directory.Exists(stage))
+                {
+                    Directory.Delete(stage, true);
+                }
+            }
             catch
             {
             }

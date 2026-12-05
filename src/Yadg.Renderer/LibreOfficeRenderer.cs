@@ -711,7 +711,11 @@ public sealed class LibreOfficeRenderer
 
     // On Windows, soffice.exe is a GUI-subsystem launcher whose redirected pipes can stay open after it exits.
     // soffice.com in the same directory is the console launcher and is used for probing and startup instead.
-    internal static string SelectExecutable(string path, string? requested, Action<string>? log)
+    internal static string SelectExecutable(
+        string path,
+        string? requested,
+        Action<string>? log
+    )
     {
         var selected = PreferSiblingConsoleLauncher(path);
         var origin = requested is null ? "discovered on PATH" : $"explicitly selected (requested '{requested}')";
@@ -730,7 +734,8 @@ public sealed class LibreOfficeRenderer
 
         var directory = Path.GetDirectoryName(path);
 
-        if (directory is null || !string.Equals(Path.GetFileName(path), "soffice.exe", StringComparison.OrdinalIgnoreCase))
+        if (directory is null
+            || !string.Equals(Path.GetFileName(path), "soffice.exe", StringComparison.OrdinalIgnoreCase))
         {
             return path;
         }
@@ -836,6 +841,7 @@ public sealed class LibreOfficeRenderer
                         $"Timed out obtaining the LibreOffice runtime version (deadline={deadline.TotalMilliseconds:F0} ms)."
                     )
                 );
+
                 return null;
             }
 

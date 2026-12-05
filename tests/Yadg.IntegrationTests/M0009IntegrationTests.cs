@@ -209,7 +209,10 @@ public sealed class M0009IntegrationTests
         }
         finally
         {
-            try { Directory.Delete(external, true); }
+            try
+            {
+                Directory.Delete(external, true);
+            }
             catch
             {
             }
@@ -218,7 +221,10 @@ public sealed class M0009IntegrationTests
 
     private sealed class PublishFixture : IDisposable
     {
-        public string Root { get; } = Path.Combine(
+        public string Root
+        {
+            get;
+        } = Path.Combine(
             Path.GetTempPath(),
             "yadg-m0009-publish-" + Guid.NewGuid().ToString("N")
         );
@@ -266,7 +272,10 @@ public sealed class M0009IntegrationTests
 
     private sealed class WordFixture : IDisposable
     {
-        public string Root { get; } = Path.Combine(
+        public string Root
+        {
+            get;
+        } = Path.Combine(
             Path.GetTempPath(),
             "yadg-m0009-word-" + Guid.NewGuid().ToString("N")
         );
@@ -294,12 +303,16 @@ public sealed class M0009IntegrationTests
 
             numbering.Numbering = new Numbering(
                 new AbstractNum(
-                    new Level {
+                    new Level
+                    {
                         LevelIndex = 0,
                         NumberingFormat = new NumberingFormat { Val = NumberFormatValues.Decimal },
                         LevelText = new LevelText { Val = "%1." }
                     }
-                ) { AbstractNumberId = 1 },
+                )
+                {
+                    AbstractNumberId = 1
+                },
                 new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 1 }
             );
 
@@ -455,7 +468,10 @@ public sealed class M0009IntegrationTests
 
     private sealed class CliPublishFixture : IDisposable
     {
-        public string Root { get; } = Path.Combine(
+        public string Root
+        {
+            get;
+        } = Path.Combine(
             Path.GetTempPath(),
             "yadg-m0009-cli-publish-" + Guid.NewGuid().ToString("N")
         );
@@ -505,7 +521,10 @@ public sealed class M0009IntegrationTests
 
     private sealed class EmptyPublishFixture : IDisposable
     {
-        public string Root { get; } = Path.Combine(
+        public string Root
+        {
+            get;
+        } = Path.Combine(
             Path.GetTempPath(),
             "yadg-m0009-empty-publish-" + Guid.NewGuid().ToString("N")
         );

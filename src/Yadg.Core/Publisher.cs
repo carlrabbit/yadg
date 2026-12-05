@@ -49,9 +49,11 @@ public static class Publisher
 
         var destination = configured is null
             ? null
-            : Path.GetFullPath(Path.IsPathRooted(configured)
-                ? configured
-                : Path.Combine(root, configured));
+            : Path.GetFullPath(
+                Path.IsPathRooted(configured)
+                    ? configured
+                    : Path.Combine(root, configured)
+            );
 
         if (destination is not null && IsReserved(destination, root))
         {

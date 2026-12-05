@@ -17,10 +17,12 @@ public sealed class M0022NestedReferenceTests
 
         Directory.CreateDirectory(Path.Combine(workspace, "YadgTemplates"));
         File.WriteAllText(Path.Combine(workspace, "YADG.md"), "Synthetic AC-09 nested reference workspace.");
+
         File.WriteAllText(
             Path.Combine(workspace, "content.md"),
             "# Overview {#overview}\n\nForward to nested [@nested] before its heading.\n\n## Middle {#middle}\n\n### Nested Target {#nested}\n\nBackward to [@overview] and to [@middle] from inside the nested section.\n"
         );
+
         CreateTemplate(Path.Combine(workspace, "YadgTemplates", "report.docx"));
 
         var check = RunCli(workspace, "check");
@@ -46,15 +48,18 @@ public sealed class M0022NestedReferenceTests
 
         // Forward: a nested (level-3) target resolves through the full heading context, not only its last level.
         var forward = ReferenceFieldIn(paragraphs[forwardParagraph]);
+
         Assert.Equal(" \\w \\h ", forward.Switches);
         AssertBookmarkOnHeading(body, forward.Bookmark, "Nested Target");
 
         // Backward: references from inside the nested section to a top-level and a middle-level heading.
         var toOverview = ReferenceFieldIn(paragraphs[backwardParagraph], "overview");
+
         Assert.Equal(" \\w \\h ", toOverview.Switches);
         AssertBookmarkOnHeading(body, toOverview.Bookmark, "Overview");
 
         var toMiddle = ReferenceFieldIn(paragraphs[backwardParagraph], "middle");
+
         Assert.Equal(" \\w \\h ", toMiddle.Switches);
         AssertBookmarkOnHeading(body, toMiddle.Bookmark, "Middle");
 
@@ -64,7 +69,11 @@ public sealed class M0022NestedReferenceTests
         );
     }
 
-    private static void AssertBookmarkOnHeading(Body body, string bookmark, string headingText)
+    private static void AssertBookmarkOnHeading(
+        Body body,
+        string bookmark,
+        string headingText
+    )
     {
         var start = Assert.Single(body.Descendants<BookmarkStart>(), item => item.Name?.Value == bookmark);
         var paragraph = start.Ancestors<Paragraph>().First();
@@ -76,8 +85,13 @@ public sealed class M0022NestedReferenceTests
     {
         var instruction = paragraph.Descendants<FieldCode>()
             .Select(field => field.Text ?? string.Empty)
-            .Single(text => text.Contains(" REF yadg_", StringComparison.Ordinal)
-                && (targetFragment is null || text.Contains(" REF yadg_" + targetFragment + "_", StringComparison.Ordinal)));
+            .Single(
+                text => text.Contains(" REF yadg_", StringComparison.Ordinal)
+                    && (
+                        targetFragment is null
+                        || text.Contains(" REF yadg_" + targetFragment + "_", StringComparison.Ordinal)
+                    )
+            );
 
         var tokens = instruction.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var bookmark = tokens[1];
@@ -120,6 +134,7 @@ public sealed class M0022NestedReferenceTests
             new AbstractNum(Level(0, "%1"), Level(1, "%1.%2"), Level(2, "%1.%2.%3")) { AbstractNumberId = 1 },
             new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 1 }
         );
+
         numberingPart.Numbering.Save();
 
         Body body = new();
@@ -146,19 +161,20 @@ public sealed class M0022NestedReferenceTests
 
     private static Paragraph P(string text) => new(new Run(new Text(text)));
 
-    private static Style HeadingStyle(int level) => level <= 3
-        ? new Style
-        {
-            Type = StyleValues.Paragraph,
-            StyleId = $"Heading{level}",
-            StyleParagraphProperties = new StyleParagraphProperties(
-                new NumberingProperties(
-                    new NumberingLevelReference { Val = level - 1 },
-                    new NumberingId { Val = 1 }
+    private static Style HeadingStyle(int level) =>
+        level <= 3
+            ? new Style
+            {
+                Type = StyleValues.Paragraph,
+                StyleId = $"Heading{level}",
+                StyleParagraphProperties = new StyleParagraphProperties(
+                    new NumberingProperties(
+                        new NumberingLevelReference { Val = level - 1 },
+                        new NumberingId { Val = 1 }
+                    )
                 )
-            )
-        }
-        : new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{level}" };
+            }
+            : new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{level}" };
 
     private static Level Level(int index, string text) => new(
         new StartNumberingValue { Val = 1 },
