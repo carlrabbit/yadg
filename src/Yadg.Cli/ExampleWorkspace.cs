@@ -1,6 +1,3 @@
-using System.Reflection;
-using System.Text;
-
 namespace Yadg.Cli;
 
 // `yadg init --example` (M0022 AC-01): extracts the finite, versioned example workspace embedded in this package. Resource
@@ -37,38 +34,65 @@ internal static class ExampleWorkspace
     };
 
     // Owned roots: an existing entry at any of these names is a conflict. Unrelated entries in the target are preserved.
-    private static readonly string[] OwnedRoots = { "YADG.md", "content.md", "YadgTemplates", "chapters", "slides", "images", "themes" };
+    private static readonly string[] OwnedRoots = {
+        "YADG.md",
+        "content.md",
+        "YadgTemplates",
+        "chapters",
+        "slides",
+        "images",
+        "themes"
+    };
 
     public static void Initialize(string root, Action fail)
     {
         var conflicts = OwnedRoots.Where(name => EntryExists(Path.Combine(root, name))).ToArray();
+
         if (conflicts.Length > 0)
         {
-            Console.Error.WriteLine($"error YADG-INIT-001: Example workspace conflicts with existing entries (no files were changed): {string.Join(", ", conflicts)}");
+            Console.Error.WriteLine(
+                $"error YADG-INIT-001: Example workspace conflicts with existing entries (no files were changed): {string.Join(
+                    ", ",
+                    conflicts
+                )}"
+            );
+
             fail();
             return;
         }
 
-        var created = new List<string>();
+        List<string> created = new();
+
         try
         {
             EnsureDirectory(root, created);
+
             var assembly = typeof(ExampleWorkspace).Assembly;
+
             foreach (var relative in Files)
             {
                 var target = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+
                 EnsureDirectory(Path.GetDirectoryName(target)!, created);
+
                 using var resource = assembly.GetManifestResourceStream(ResourcePrefix + relative)
                     ?? throw new InvalidDataException($"Embedded example resource is missing: {relative}");
+
                 created.Add(target);
-                using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+                using FileStream output = new(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
                 resource.CopyTo(output);
             }
         }
         catch (Exception ex)
         {
             Rollback(created);
-            Console.Error.WriteLine($"error YADG-INIT-002: Example workspace extraction failed; files created by this command were removed. {ex.Message}");
+
+            Console.Error.WriteLine(
+                $"error YADG-INIT-002: Example workspace extraction failed; files created by this command were removed. {ex.Message}"
+            );
+
             fail();
             return;
         }
@@ -77,21 +101,32 @@ internal static class ExampleWorkspace
             $"Initialized example workspace at {root} ({Files.Length} files).\n" +
             "Next steps: run yadg check --list to review the discovered documents, then yadg check for strict validation and yadg build for the authored DOCX and presentation.\n" +
             "For Word finalization run yadg render --renderer word; for LibreOffice run yadg render --renderer libreoffice. Rendering and presentation builds write only the owned output folders.\n" +
-            "Edit YADG.md, chapters, slides, images and themes; keep YadgTemplates in sync with your content.");
+            "Edit YADG.md, chapters, slides, images and themes; keep YadgTemplates in sync with your content."
+        );
 
     }
 
     // A link counts as an entry even when its target is missing, so broken links are conflicts.
-    private static bool EntryExists(string path) => File.Exists(path) || Directory.Exists(path) || new FileInfo(path).Attributes != (FileAttributes)(-1);
+    private static bool EntryExists(string path) =>
+        File.Exists(path)
+            || Directory.Exists(path)
+            || new FileInfo(path).Attributes != (FileAttributes)(-1);
 
     private static void EnsureDirectory(string path, List<string> created)
     {
-        var missing = new Stack<string>();
-        for (var current = path; !string.IsNullOrEmpty(current) && !Directory.Exists(current); current = Path.GetDirectoryName(current))
+        Stack<string> missing = new();
+
+        for (var current = path; !string.IsNullOrEmpty(current) && !Directory.Exists(current); current = Path.GetDirectoryName(
+            current
+        ))
+        {
             missing.Push(current);
+        }
+
         while (missing.Count > 0)
         {
             var directory = missing.Pop();
+
             Directory.CreateDirectory(directory);
             created.Add(directory);
         }
@@ -105,11 +140,22 @@ internal static class ExampleWorkspace
             try
             {
                 var entry = created[i];
-                if (File.Exists(entry)) File.Delete(entry);
-                else if (Directory.Exists(entry) && !Directory.EnumerateFileSystemEntries(entry).Any()) Directory.Delete(entry);
+
+                if (File.Exists(entry))
+                {
+                    File.Delete(entry);
+                }
+                else if (Directory.Exists(entry) && !Directory.EnumerateFileSystemEntries(entry).Any())
+                {
+                    Directory.Delete(entry);
+                }
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
     }
 }

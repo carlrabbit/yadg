@@ -25,6 +25,7 @@ public sealed class M0022FocusedTests
         Assert.Equal(11, Directory.GetFiles(Path.Combine(target, "chapters"), "*.md").Length);
 
         var check = RunCli(target, "check");
+
         Assert.Equal(0, check.ExitCode);
         Assert.Contains("check: valid", check.Output, StringComparison.Ordinal);
     }
@@ -34,19 +35,34 @@ public sealed class M0022FocusedTests
     {
         using var root = TempRoot();
         var target = Path.Combine(root.Path, "workspace");
+
         Directory.CreateDirectory(Path.Combine(target, "chapters"));
+
         var sentinel = Path.Combine(target, "chapters", "mine.md");
         var unrelated = Path.Combine(target, "notes.txt");
-        var sentinelBytes = new byte[] { 0x53, 0x65, 0x6E, 0x74, 0x00, 0xFF, 0x0A };
+        byte[] sentinelBytes = [0x53, 0x65, 0x6E, 0x74, 0x00, 0xFF, 0x0A];
+
         File.WriteAllBytes(sentinel, sentinelBytes);
         File.WriteAllText(unrelated, "keep");
-        var before = Directory.GetFileSystemEntries(target, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
+        var before = Directory.GetFileSystemEntries(target, "*", SearchOption.AllDirectories).OrderBy(
+            p => p,
+            StringComparer.Ordinal
+        ).ToArray();
 
         var result = RunCli(root.Path, "init", "--example", "--workspace", target);
 
         Assert.Equal(2, result.ExitCode);
         Assert.Contains("YADG-INIT-001", result.Output, StringComparison.Ordinal);
-        Assert.Equal(before, Directory.GetFileSystemEntries(target, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal).ToArray());
+
+        Assert.Equal(
+            before,
+            Directory.GetFileSystemEntries(target, "*", SearchOption.AllDirectories).OrderBy(
+                p => p,
+                StringComparer.Ordinal
+            ).ToArray()
+        );
+
         Assert.Equal(sentinelBytes, File.ReadAllBytes(sentinel));
         Assert.Equal("keep", File.ReadAllText(unrelated));
         Assert.False(File.Exists(Path.Combine(target, "YADG.md")));
@@ -57,13 +73,18 @@ public sealed class M0022FocusedTests
     {
         using var root = TempRoot();
         var target = Path.Combine(root.Path, "workspace");
+
         Directory.CreateDirectory(target);
+
         var link = Path.Combine(target, "images");
+
         try
         {
             File.CreateSymbolicLink(link, Path.Combine(root.Path, "missing-target"));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        catch (Exception ex) when (ex is IOException
+            or UnauthorizedAccessException
+            or PlatformNotSupportedException)
         {
             // Creating symbolic links needs a privilege on some hosts; the conflict is then not exercised here.
             return;
@@ -98,6 +119,7 @@ public sealed class M0022FocusedTests
     private static TempRootDirectory TempRoot()
     {
         var path = Path.Combine(Path.GetTempPath(), "yadg-m0022-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(path);
         return new TempRootDirectory(path);
     }
@@ -105,11 +127,24 @@ public sealed class M0022FocusedTests
     private static CliResult RunCli(string workingDirectory, params string[] arguments)
     {
         var executable = Path.Combine(AppContext.BaseDirectory, "yadg.exe");
-        var startInfo = new ProcessStartInfo(executable) { WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
+
+        ProcessStartInfo startInfo = new(executable)
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
         using var process = Process.Start(startInfo)!;
         var stdout = process.StandardOutput.ReadToEnd();
         var stderr = process.StandardError.ReadToEnd();
+
         process.WaitForExit();
         return new CliResult(process.ExitCode, stdout + stderr);
     }
@@ -119,12 +154,24 @@ public sealed class M0022FocusedTests
     private sealed class TempRootDirectory : IDisposable
     {
         public TempRootDirectory(string path) => Path = path;
-        public string Path { get; }
+
+        public string Path
+        {
+            get;
+        }
+
         public void Dispose()
         {
-            try { Directory.Delete(Path, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            try
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
     }
 }

@@ -23,11 +23,20 @@ public static class IllustrationBuilder
 
     public static void Build(string outputPath)
     {
-        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) throw new InvalidOperationException("PowerPoint automation requires an STA thread.");
-        if (File.Exists(outputPath) || Directory.Exists(outputPath)) throw new IOException("Refusing to overwrite the illustration.");
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+        {
+            throw new InvalidOperationException("PowerPoint automation requires an STA thread.");
+        }
+
+        if (File.Exists(outputPath) || Directory.Exists(outputPath))
+        {
+            throw new IOException("Refusing to overwrite the illustration.");
+        }
+
         var appType = Type.GetTypeFromProgID("PowerPoint.Application", throwOnError: true)!;
         dynamic app = Activator.CreateInstance(appType)!;
         dynamic? presentation = null;
+
         try
         {
             app.Visible = MsoTrue;
@@ -35,8 +44,10 @@ public static class IllustrationBuilder
             presentation.PageSetup.SlideSize = PpSlideSizeCustom;
             presentation.PageSetup.SlideWidth = 960f;
             presentation.PageSetup.SlideHeight = 540f;
+
             dynamic layouts = presentation.Designs.Item(1).SlideMaster.CustomLayouts;
             dynamic slide = presentation.Slides.AddSlide(1, layouts.Item(BlankLayoutIndex));
+
             slide.FollowMasterBackground = MsoFalse;
             slide.Background.Fill.Solid();
             slide.Background.Fill.ForeColor.RGB = White;
@@ -64,9 +75,20 @@ public static class IllustrationBuilder
         }
     }
 
-    private static void Text(dynamic slide, float x, float y, float w, float h, string text, float size, int color, bool bold)
+    private static void Text(
+        dynamic slide,
+        float x,
+        float y,
+        float w,
+        float h,
+        string text,
+        float size,
+        int color,
+        bool bold
+    )
     {
         dynamic box = slide.Shapes.AddTextbox(1, x, y, w, h);
+
         box.TextFrame.AutoSize = 0;
         box.TextFrame.TextRange.Text = text;
         box.TextFrame.TextRange.Font.Name = "Calibri";
@@ -77,9 +99,17 @@ public static class IllustrationBuilder
         box.Line.Visible = MsoFalse;
     }
 
-    private static void Panel(dynamic slide, float x, float y, float w, float h, int color)
+    private static void Panel(
+        dynamic slide,
+        float x,
+        float y,
+        float w,
+        float h,
+        int color
+    )
     {
         dynamic shape = slide.Shapes.AddShape(MsoRectangle, x, y, w, h);
+
         shape.Fill.Solid();
         shape.Fill.ForeColor.RGB = color;
         shape.Line.Visible = MsoFalse;
@@ -88,6 +118,7 @@ public static class IllustrationBuilder
     private static int Rgb(string hex)
     {
         var h = hex.TrimStart('#');
+
         return Convert.ToInt32(h[..2], 16) + 256 * Convert.ToInt32(h[2..4], 16) + 65536 * Convert.ToInt32(h[4..6], 16);
     }
 }

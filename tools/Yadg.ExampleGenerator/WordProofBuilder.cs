@@ -40,7 +40,11 @@ public sealed class WordProofBuilder
     private dynamic? _word;
     private dynamic? _doc;
 
-    private WordProofBuilder(WordPlan plan, IReadOnlyDictionary<string, string> svgFiles, string imageRoot)
+    private WordProofBuilder(
+        WordPlan plan,
+        IReadOnlyDictionary<string, string> svgFiles,
+        string imageRoot
+    )
     {
         _plan = plan;
         _svgFiles = svgFiles;
@@ -49,15 +53,28 @@ public sealed class WordProofBuilder
     }
 
     // svgFiles maps each diagram figure identifier to its rendered SVG file; raster paths resolve under imageRoot.
-    public static (string WordVersion, int Pages) Build(WordPlan plan, IReadOnlyDictionary<string, string> svgFiles, string imageRoot, string docxPath, string pdfPath) =>
+    public static (string WordVersion, int Pages) Build(
+        WordPlan plan,
+        IReadOnlyDictionary<string, string> svgFiles,
+        string imageRoot,
+        string docxPath,
+        string pdfPath
+    ) =>
         new WordProofBuilder(plan, svgFiles, imageRoot).Run(docxPath, pdfPath);
 
     private (string WordVersion, int Pages) Run(string docxPath, string pdfPath)
     {
-        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) throw new InvalidOperationException("Word automation requires an STA thread.");
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+        {
+            throw new InvalidOperationException("Word automation requires an STA thread.");
+        }
+
         IndexBlocks();
+
         var wordType = Type.GetTypeFromProgID("Word.Application", throwOnError: true)!;
+
         _word = Activator.CreateInstance(wordType)!;
+
         try
         {
             _word.Visible = false;
@@ -70,12 +87,19 @@ public sealed class WordProofBuilder
             UpdateAll();
             _doc.SaveAs2(docxPath, FormatXmlDocument);
             _doc.ExportAsFixedFormat(pdfPath, ExportFormatPdf);
+
             var pages = (int)_doc.ComputeStatistics(2);
+
             return ((string)_word.Version, pages);
         }
         finally
         {
-            if (_doc is not null) { _doc.Close(0); _doc = null; }
+            if (_doc is not null)
+            {
+                _doc.Close(0);
+                _doc = null;
+            }
+
             _word?.Quit();
             _word = null;
         }
@@ -84,11 +108,17 @@ public sealed class WordProofBuilder
     private void IndexBlocks()
     {
         foreach (var section in _plan.Sections)
+        {
             foreach (var block in section.Blocks)
+            {
                 switch (block)
                 {
                     case HeadingBlock heading when !string.IsNullOrEmpty(heading.Id):
-                        if (_sectionBookmarks.ContainsKey(heading.Id)) throw new InvalidDataException($"Duplicate heading identifier '{heading.Id}'.");
+                        if (_sectionBookmarks.ContainsKey(heading.Id))
+                        {
+                            throw new InvalidDataException($"Duplicate heading identifier '{heading.Id}'.");
+                        }
+
                         _sectionBookmarks[heading.Id] = Bookmark("sec", heading.Id);
                         break;
                     case FigureBlock figure when !string.IsNullOrEmpty(figure.Caption):
@@ -101,6 +131,8 @@ public sealed class WordProofBuilder
                         _tableBookmarks[grid.Id] = Bookmark("tab", grid.Id);
                         break;
                 }
+            }
+        }
     }
 
     internal static string Bookmark(string prefix, string id) => prefix + "_" + Regex.Replace(id, "[^A-Za-z0-9]", "_");
@@ -108,6 +140,7 @@ public sealed class WordProofBuilder
     private void SetupPage()
     {
         dynamic ps = _doc!.PageSetup;
+
         ps.PageWidth = (float)(210 * Mm);
         ps.PageHeight = (float)(297 * Mm);
         ps.LeftMargin = (float)(24 * Mm);
@@ -116,22 +149,32 @@ public sealed class WordProofBuilder
         ps.BottomMargin = (float)(22 * Mm);
         ps.HeaderDistance = (float)(10 * Mm);
         ps.FooterDistance = (float)(10 * Mm);
+
         dynamic section = _doc.Sections.Item(1);
+
         section.PageSetup.DifferentFirstPageHeaderFooter = -1;
+
         dynamic header = section.Headers.Item(PrimaryHeaderFooter).Range;
+
         header.Text = "YADG  /  ENGINEERING & AUTHORING";
         header.Font.Name = "Calibri";
         header.Font.Size = 9;
         header.Font.Color = Rgb("#526477");
+
         dynamic headerBorder = header.ParagraphFormat.Borders.Item(BorderBottom);
+
         headerBorder.LineStyle = 1;
         headerBorder.Color = Rgb("#B8CAD5");
+
         dynamic footer = section.Footers.Item(PrimaryHeaderFooter).Range;
+
         footer.Text = "YADG  /  ";
         footer.Font.Name = "Calibri";
         footer.Font.Size = 9;
         footer.Font.Color = Rgb("#526477");
+
         dynamic pageNumber = footer.Duplicate;
+
         pageNumber.End = pageNumber.End - 1;
         pageNumber.Collapse(CollapseEnd);
         _doc.Fields.Add(pageNumber, FieldPage);
@@ -141,10 +184,12 @@ public sealed class WordProofBuilder
     private void CreateOutlineTemplate()
     {
         dynamic lt = _doc!.ListTemplates.Add(true, "YadgOutline" + Guid.NewGuid().ToString("N")[..8]);
+
         for (var i = 1; i <= 9; i++)
         {
             dynamic level = lt.ListLevels.Item(i);
             dynamic style = _doc.Styles.Item(StyleHeading1 - (i - 1));
+
             level.NumberStyle = 0;
             level.NumberFormat = string.Join(".", Enumerable.Range(1, i).Select(n => "%" + n));
             level.TrailingCharacter = 0;
@@ -156,7 +201,13 @@ public sealed class WordProofBuilder
             style.LinkToListTemplate(lt, i);
             style.Font.Name = "Calibri";
             style.Font.Color = i == 1 ? Rgb("#142C46") : Rgb("#147D85");
-            style.Font.Size = i == 1 ? 25f : i == 2 ? 15f : 12f;
+
+            style.Font.Size = i == 1
+                ? 25f
+                : i == 2
+                    ? 15f
+                    : 12f;
+
             style.Font.Bold = -1;
             style.ParagraphFormat.KeepWithNext = -1;
             style.ParagraphFormat.KeepTogether = -1;
@@ -169,6 +220,7 @@ public sealed class WordProofBuilder
     private void CreateStyles()
     {
         dynamic normal = _doc!.Styles.Item(StyleNormal);
+
         normal.Font.Name = "Calibri";
         normal.Font.Size = 11;
         normal.Font.Color = Rgb("#25374A");
@@ -176,9 +228,11 @@ public sealed class WordProofBuilder
         normal.ParagraphFormat.LineSpacing = 13.8f;
         normal.ParagraphFormat.SpaceAfter = 8f;
         normal.ParagraphFormat.WidowControl = -1;
+
         string normalName = normal.NameLocal;
 
         dynamic caption = _doc.Styles.Item(StyleCaption);
+
         caption.Font.Name = "Calibri";
         caption.Font.Size = 9;
         caption.Font.Color = Rgb("#526477");
@@ -187,11 +241,13 @@ public sealed class WordProofBuilder
         caption.ParagraphFormat.SpaceAfter = 10f;
 
         dynamic codeInline = _doc.Styles.Add(CodeInlineStyle, 2);
+
         codeInline.Font.Name = "Courier New";
         codeInline.Font.Size = 10;
         codeInline.Font.Color = Rgb("#142C46");
 
         dynamic codeBlock = _doc.Styles.Add(CodeBlockStyle, 1);
+
         codeBlock.BaseStyle = normalName;
         codeBlock.Font.Name = "Courier New";
         codeBlock.Font.Size = 10;
@@ -200,30 +256,39 @@ public sealed class WordProofBuilder
         codeBlock.ParagraphFormat.Shading.BackgroundPatternColor = Rgb("#E7EEF4");
 
         dynamic quote = _doc.Styles.Add(QuoteStyle, 1);
+
         quote.BaseStyle = normalName;
         quote.Font.Italic = -1;
         quote.ParagraphFormat.LeftIndent = (float)(5 * Mm);
+
         dynamic quoteBorder = quote.ParagraphFormat.Borders.Item(BorderLeft);
+
         quoteBorder.LineStyle = 1;
         quoteBorder.Color = Rgb("#147D85");
 
         // The generated-table role is a concrete native table style with a first-row conditional look. The reviewed design
         // uses a light header with navy text (the white-on-navy variant was rejected in diagnostics as unreadable).
         dynamic tableStyle = _doc.Styles.Add(GeneratedTableStyle, 3);
+
         tableStyle.Font.Name = "Calibri";
         tableStyle.Font.Size = 10.5f;
         tableStyle.Font.Color = Rgb("#25374A");
+
         dynamic firstRow = tableStyle.Table.Condition(0);
+
         firstRow.Font.Bold = -1;
         firstRow.Font.Color = Rgb("#142C46");
         firstRow.Shading.BackgroundPatternColor = Rgb("#E7EEF4");
 
         dynamic title = _doc.Styles.Item(StyleTitle);
+
         title.Font.Name = "Calibri";
         title.Font.Size = 36;
         title.Font.Bold = -1;
         title.Font.Color = Rgb("#142C46");
+
         dynamic subtitle = _doc.Styles.Item(StyleSubtitle);
+
         subtitle.Font.Name = "Calibri";
         subtitle.Font.Size = 16;
         subtitle.Font.Color = Rgb("#147D85");
@@ -232,15 +297,29 @@ public sealed class WordProofBuilder
     private void WritePlacements()
     {
         foreach (var placement in _plan.PhysicalOrder)
+        {
             switch (placement)
             {
-                case CoverPlacement cover: WriteCover(cover); break;
-                case IndexesPlacement indexes: WriteIndexes(indexes); break;
-                case SectionPlacement section: WriteSection(section.Id, suppressHeading: false); break;
-                case FigurePlacement figure: WriteFigure(FindFigure(figure.Id)); break;
-                case PreparedTablePlacement table: WriteTable(FindTable(table.Id)); break;
-                default: throw new InvalidDataException($"Unhandled placement {placement.GetType().Name}.");
+                case CoverPlacement cover:
+                    WriteCover(cover);
+                    break;
+                case IndexesPlacement indexes:
+                    WriteIndexes(indexes);
+                    break;
+                case SectionPlacement section:
+                    WriteSection(section.Id, suppressHeading: false);
+                    break;
+                case FigurePlacement figure:
+                    WriteFigure(FindFigure(figure.Id));
+                    break;
+                case PreparedTablePlacement table:
+                    WriteTable(FindTable(table.Id));
+                    break;
+                default:
+                    throw new InvalidDataException($"Unhandled placement {placement.GetType().Name}.");
             }
+        }
+
         RemoveTrailingEmptyParagraph();
     }
 
@@ -267,12 +346,27 @@ public sealed class WordProofBuilder
 
     private void WriteSection(string id, bool suppressHeading)
     {
-        var section = _plan.Sections.SingleOrDefault(s => s.Id == id) ?? throw new InvalidDataException($"Missing section '{id}'.");
+        var section = _plan.Sections.SingleOrDefault(s => s.Id == id) ?? throw new InvalidDataException(
+            $"Missing section '{id}'."
+        );
+
         foreach (var block in section.Blocks)
         {
-            if (block is HeadingBlock && suppressHeading) continue;
-            if (block is FigureBlock figure && _overrides.Contains(figure.Id)) continue;
-            if (block is TableBlock table && _overrides.Contains(table.Id)) continue;
+            if (block is HeadingBlock && suppressHeading)
+            {
+                continue;
+            }
+
+            if (block is FigureBlock figure && _overrides.Contains(figure.Id))
+            {
+                continue;
+            }
+
+            if (block is TableBlock table && _overrides.Contains(table.Id))
+            {
+                continue;
+            }
+
             WriteBlock(block);
         }
     }
@@ -281,46 +375,90 @@ public sealed class WordProofBuilder
     {
         switch (block)
         {
-            case HeadingBlock heading: WriteHeading(heading); break;
-            case ParagraphBlock paragraph: AppendParagraph(StyleNormal, paragraph.Inlines); break;
-            case ListBlock list: WriteList(list); break;
-            case QuoteBlock quote: AppendParagraph(QuoteStyle, quote.Inlines); break;
+            case HeadingBlock heading:
+                WriteHeading(heading);
+                break;
+            case ParagraphBlock paragraph:
+                AppendParagraph(StyleNormal, paragraph.Inlines);
+                break;
+            case ListBlock list:
+                WriteList(list);
+                break;
+            case QuoteBlock quote:
+                AppendParagraph(QuoteStyle, quote.Inlines);
+                break;
             case CodeBlock code:
                 foreach (var line in code.Lines.Count == 0 ? new[] { string.Empty } : code.Lines.ToArray())
+                {
                     AppendParagraph(CodeBlockStyle, new Inline[] { new TextInline(line) });
+                }
+
                 break;
-            case TableBlock table: WriteTable(table); break;
-            case GridTableBlock grid: WriteGridTable(grid); break;
-            case FigureBlock figure: WriteFigure(figure); break;
-            default: throw new InvalidDataException($"Unhandled block {block.GetType().Name}.");
+            case TableBlock table:
+                WriteTable(table);
+                break;
+            case GridTableBlock grid:
+                WriteGridTable(grid);
+                break;
+            case FigureBlock figure:
+                WriteFigure(figure);
+                break;
+            default:
+                throw new InvalidDataException($"Unhandled block {block.GetType().Name}.");
         }
     }
 
     private void WriteHeading(HeadingBlock heading)
     {
-        if (heading.Level < 1 || heading.Level > 9) throw new InvalidDataException($"Heading level {heading.Level} is outside 1..9.");
+        if (heading.Level < 1 || heading.Level > 9)
+        {
+            throw new InvalidDataException($"Heading level {heading.Level} is outside 1..9.");
+        }
+
         dynamic paragraph = _doc!.Paragraphs.Last;
+
         paragraph.Style = StyleHeading1 - (heading.Level - 1);
+
         var start = DocEnd();
+
         AppendInlines(heading.Inlines);
-        if (!string.IsNullOrEmpty(heading.Id)) _doc.Bookmarks.Add(_sectionBookmarks[heading.Id], _doc.Range(start, DocEnd()));
+
+        if (!string.IsNullOrEmpty(heading.Id))
+        {
+            _doc.Bookmarks.Add(_sectionBookmarks[heading.Id], _doc.Range(start, DocEnd()));
+        }
+
         EndParagraph();
     }
 
     private void WriteList(ListBlock list)
     {
-        if (list.Items.Any(item => item.Ordered && item.Level != 0)) throw new InvalidDataException("Ordered list items are supported only at level 0 in this recipe.");
+        if (list.Items.Any(item => item.Ordered && item.Level != 0))
+        {
+            throw new InvalidDataException("Ordered list items are supported only at level 0 in this recipe.");
+        }
+
         dynamic template = CreateListTemplate(list.Items.Any(item => item.Ordered));
-        var first = true;
+        bool first = true;
+
         foreach (var item in list.Items)
         {
-            if (item.Level < 0 || item.Level > 8) throw new InvalidDataException("List level is outside 0..8.");
+            if (item.Level < 0 || item.Level > 8)
+            {
+                throw new InvalidDataException("List level is outside 0..8.");
+            }
+
             // Task markers follow the product rendering (WordAuthoring: "☒ " checked, "☐ " unchecked); null is an ordinary item.
             IReadOnlyList<Inline> inlines = item.Task is bool task
-                ? new Inline[] { new TextInline(task ? "☒ " : "☐ ") }.Concat(item.Inlines).ToArray()
+                ? new Inline[] { new TextInline(task
+                    ? "☒ "
+                    : "☐ ") }.Concat(item.Inlines).ToArray()
                 : item.Inlines;
+
             AppendParagraph(StyleNormal, inlines);
+
             dynamic paragraph = _doc!.Paragraphs.Item(_doc.Paragraphs.Count - 1);
+
             paragraph.Range.ListFormat.ApplyListTemplateWithLevel(template, !first, 2, 1, item.Level + 1);
             first = false;
         }
@@ -329,11 +467,16 @@ public sealed class WordProofBuilder
     // Unique list template per list (C6). A first-level arabic number is used only when the list contains ordered items.
     private dynamic CreateListTemplate(bool orderedFirstLevel)
     {
-        dynamic lt = _doc!.ListTemplates.Add(true, (orderedFirstLevel ? "YadgMixed" : "YadgBullet") + Guid.NewGuid().ToString("N")[..8]);
+        dynamic lt = _doc!.ListTemplates.Add(
+            true,
+            (orderedFirstLevel ? "YadgMixed" : "YadgBullet") + Guid.NewGuid().ToString("N")[..8]
+        );
+
         for (var i = 1; i <= 9; i++)
         {
             dynamic level = lt.ListLevels.Item(i);
             var arabic = orderedFirstLevel && i == 1;
+
             // NumberFormat before NumberStyle: Word rejects a bullet NumberStyle that is set first (COM 0x800A1200).
             level.NumberFormat = arabic ? "%1." : "•";
             level.NumberStyle = arabic ? 0 : 23;
@@ -344,39 +487,64 @@ public sealed class WordProofBuilder
             level.TabPosition = level.TextPosition;
             level.ResetOnHigher = i - 1;
         }
+
         return lt;
     }
 
     private void WriteTable(TableBlock table)
     {
         var grid = BuildCellTable(table.Header, table.Rows, table.Id, table.Caption);
+
         _ = grid;
     }
 
     private void WriteGridTable(GridTableBlock grid)
-    {
-        BuildCellTable(grid.Header, grid.Rows, grid.Id, grid.Caption);
-    }
+=> BuildCellTable(grid.Header, grid.Rows, grid.Id, grid.Caption);
 
-    private object? BuildCellTable(IReadOnlyList<IReadOnlyList<Inline>> header, IReadOnlyList<IReadOnlyList<IReadOnlyList<Inline>>> rows, string id, string? caption)
+    private object? BuildCellTable(
+        IReadOnlyList<IReadOnlyList<Inline>> header,
+        IReadOnlyList<IReadOnlyList<IReadOnlyList<Inline>>> rows,
+        string id,
+        string? caption
+    )
     {
-        var texts = new List<string[]> { header.Select(Plain).ToArray() };
+        List<string[]> texts = [header.Select(Plain).ToArray()];
+
         texts.AddRange(rows.Select(row => row.Select(Plain).ToArray()));
+
         var columns = header.Count;
-        if (texts.Any(row => row.Length != columns)) throw new InvalidDataException($"Table '{id}' has ragged rows.");
+
+        if (texts.Any(row => row.Length != columns))
+        {
+            throw new InvalidDataException($"Table '{id}' has ragged rows.");
+        }
+
         dynamic t = _doc!.Tables.Add(_doc.Range(DocEnd(), DocEnd()), texts.Count, columns);
+
         t.Style = GeneratedTableStyle;
         t.ApplyStyleHeadingRows = -1;
         t.ApplyStyleFirstColumn = 0;
         t.ApplyStyleRowBands = 0;
         t.Borders.Enable = -1;
+
         for (var r = 0; r < texts.Count; r++)
+        {
             for (var c = 0; c < columns; c++)
+            {
                 t.Cell(r + 1, c + 1).Range.Text = texts[r][c].Replace("\n", "\r");
+            }
+        }
+
         dynamic headerRow = t.Rows.Item(1);
+
         headerRow.HeadingFormat = -1;
         t.AutoFitBehavior(2);
-        if (!string.IsNullOrEmpty(caption)) WriteCaption("Table", caption, _tableBookmarks[id]);
+
+        if (!string.IsNullOrEmpty(caption))
+        {
+            WriteCaption("Table", caption, _tableBookmarks[id]);
+        }
+
         return null;
     }
 
@@ -384,32 +552,60 @@ public sealed class WordProofBuilder
     {
         string path;
         double width;
+
         if (figure.Producer == "raster")
         {
-            path = Path.Combine(_imageRoot, figure.Path ?? throw new InvalidDataException($"Raster figure '{figure.Id}' needs a path."));
+            path = Path.Combine(
+                _imageRoot,
+                figure.Path ?? throw new InvalidDataException($"Raster figure '{figure.Id}' needs a path.")
+            );
+
             width = 300;
         }
         else
         {
-            path = _svgFiles.GetValueOrDefault(figure.Id) ?? throw new InvalidDataException($"Figure '{figure.Id}' has no rendered SVG.");
+            path = _svgFiles.GetValueOrDefault(figure.Id) ?? throw new InvalidDataException(
+                $"Figure '{figure.Id}' has no rendered SVG."
+            );
+
             width = 420;
         }
+
         path = Path.GetFullPath(path);
-        if (!File.Exists(path)) throw new FileNotFoundException("Figure asset is missing.", path);
+
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException("Figure asset is missing.", path);
+        }
+
         dynamic shape = _doc!.InlineShapes.AddPicture(path, false, true, _doc.Range(DocEnd(), DocEnd()));
+
         shape.LockAspectRatio = -1;
         shape.Width = (float)width;
         EndParagraph();
+
         dynamic picture = _doc.Paragraphs.Last.Previous();
+
         picture.Alignment = 1;
-        if (!string.IsNullOrEmpty(figure.Caption)) WriteCaption("Figure", figure.Caption, _figureBookmarks[figure.Id]);
+
+        if (!string.IsNullOrEmpty(figure.Caption))
+        {
+            WriteCaption("Figure", figure.Caption, _figureBookmarks[figure.Id]);
+        }
     }
 
-    private void WriteCaption(string sequence, string text, string bookmark)
+    private void WriteCaption(
+        string sequence,
+        string text,
+        string bookmark
+    )
     {
         dynamic paragraph = _doc!.Paragraphs.Last;
+
         paragraph.Style = StyleCaption;
+
         var start = DocEnd();
+
         AppendRaw(sequence + " ");
         _doc.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, "SEQ " + sequence + " \\* ARABIC", false);
         _doc.Bookmarks.Add(bookmark, _doc.Range(start, DocEnd()));
@@ -420,16 +616,32 @@ public sealed class WordProofBuilder
     private FigureBlock FindFigure(string id)
     {
         foreach (var section in _plan.Sections)
+        {
             foreach (var block in section.Blocks)
-                if (block is FigureBlock figure && figure.Id == id) return figure;
+            {
+                if (block is FigureBlock figure && figure.Id == id)
+                {
+                    return figure;
+                }
+            }
+        }
+
         throw new InvalidDataException($"Missing figure '{id}'.");
     }
 
     private TableBlock FindTable(string id)
     {
         foreach (var section in _plan.Sections)
+        {
             foreach (var block in section.Blocks)
-                if (block is TableBlock table && table.Id == id) return table;
+            {
+                if (block is TableBlock table && table.Id == id)
+                {
+                    return table;
+                }
+            }
+        }
+
         throw new InvalidDataException($"Missing table '{id}'.");
     }
 
@@ -448,6 +660,7 @@ public sealed class WordProofBuilder
     private void AppendParagraph(object style, IReadOnlyList<Inline> inlines)
     {
         dynamic paragraph = _doc!.Paragraphs.Last;
+
         paragraph.Style = style;
         AppendInlines(inlines);
         EndParagraph();
@@ -456,24 +669,54 @@ public sealed class WordProofBuilder
     private void AppendInlines(IReadOnlyList<Inline> inlines)
     {
         foreach (var inline in inlines)
+        {
             switch (inline)
             {
-                case TextInline text: AppendRaw(text.Text); break;
-                case BoldInline bold: AppendFormatted(bold.Text, range => range.Font.Bold = -1); break;
-                case StrikeInline strike: AppendFormatted(strike.Text, range => range.Font.StrikeThrough = -1); break;
-                case CodeInline code: AppendFormatted(code.Text, range => range.Style = CodeInlineStyle); break;
-                case RefInline reference: AppendReference(reference.Target); break;
-                case LinkInline link: AppendLink(link); break;
-                default: throw new InvalidDataException($"Unhandled inline {inline.GetType().Name}.");
+                case TextInline text:
+                    AppendRaw(text.Text);
+                    break;
+                case BoldInline bold:
+                    AppendFormatted(bold.Text, range => range.Font.Bold = -1);
+                    break;
+                case StrikeInline strike:
+                    AppendFormatted(strike.Text, range => range.Font.StrikeThrough = -1);
+                    break;
+                case CodeInline code:
+                    AppendFormatted(code.Text, range => range.Style = CodeInlineStyle);
+                    break;
+                case RefInline reference:
+                    AppendReference(reference.Target);
+                    break;
+                case LinkInline link:
+                    AppendLink(link);
+                    break;
+                default:
+                    throw new InvalidDataException($"Unhandled inline {inline.GetType().Name}.");
             }
+        }
     }
 
     private void AppendReference(string target)
     {
-        if (_figureBookmarks.TryGetValue(target, out var figure)) { _doc!.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, $" REF {figure} \\h ", false); return; }
-        if (_tableBookmarks.TryGetValue(target, out var table)) { _doc!.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, $" REF {table} \\h ", false); return; }
+        if (_figureBookmarks.TryGetValue(target, out var figure))
+        {
+            _doc!.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, $" REF {figure} \\h ", false);
+            return;
+        }
+
+        if (_tableBookmarks.TryGetValue(target, out var table))
+        {
+            _doc!.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, $" REF {table} \\h ", false);
+            return;
+        }
+
         // Heading numbers: full-context paragraph number (\w) with a hyperlink, as required by AC-09.
-        if (_sectionBookmarks.TryGetValue(target, out var section)) { _doc!.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, $" REF {section} \\w \\h ", false); return; }
+        if (_sectionBookmarks.TryGetValue(target, out var section))
+        {
+            _doc!.Fields.Add(_doc.Range(DocEnd(), DocEnd()), FieldEmpty, $" REF {section} \\w \\h ", false);
+            return;
+        }
+
         throw new InvalidDataException($"Unresolved reference target '{target}'.");
     }
 
@@ -482,8 +725,12 @@ public sealed class WordProofBuilder
         if (link.Target.StartsWith('#'))
         {
             var id = link.Target[1..];
-            var bookmark = _sectionBookmarks.GetValueOrDefault(id) ?? _figureBookmarks.GetValueOrDefault(id) ?? _tableBookmarks.GetValueOrDefault(id)
+
+            var bookmark = _sectionBookmarks.GetValueOrDefault(id) ?? _figureBookmarks.GetValueOrDefault(id) ?? _tableBookmarks.GetValueOrDefault(
+                id
+            )
                 ?? throw new InvalidDataException($"Unresolved internal link '{link.Target}'.");
+
             _doc!.Hyperlinks.Add(_doc.Range(DocEnd(), DocEnd()), string.Empty, bookmark, string.Empty, link.Text);
         }
         else
@@ -495,6 +742,7 @@ public sealed class WordProofBuilder
     private void AppendFormatted(string text, Action<dynamic> format)
     {
         var start = DocEnd();
+
         AppendRaw(text);
         format(_doc!.Range(start, DocEnd()));
     }
@@ -502,6 +750,7 @@ public sealed class WordProofBuilder
     private void AppendRaw(string text)
     {
         dynamic range = _doc!.Range(DocEnd(), DocEnd());
+
         range.InsertAfter(text);
     }
 
@@ -509,8 +758,11 @@ public sealed class WordProofBuilder
     private void EndParagraph()
     {
         dynamic range = _doc!.Range(DocEnd(), DocEnd());
+
         range.InsertParagraphAfter();
+
         dynamic trailing = _doc.Paragraphs.Last;
+
         trailing.Style = StyleNormal;
         trailing.Range.ListFormat.RemoveNumbers();
     }
@@ -518,35 +770,51 @@ public sealed class WordProofBuilder
     private void EnsureTrailingParagraph()
     {
         dynamic last = _doc!.Paragraphs.Last;
-        if ((string)last.Range.Text != "\r") EndParagraph();
+
+        if ((string)last.Range.Text != "\r")
+        {
+            EndParagraph();
+        }
     }
 
     private void RemoveTrailingEmptyParagraph()
     {
         dynamic last = _doc!.Paragraphs.Last;
+
         if ((string)last.Range.Text == "\r" && _doc.Paragraphs.Count > 1)
         {
             dynamic previous = last.Previous();
+
             previous.Range.Characters.Last.Delete();
         }
     }
 
     private int DocEnd() => (int)_doc!.Content.End - 1;
 
-    private static string Plain(IReadOnlyList<Inline> inlines) => string.Concat(inlines.Select(inline => inline switch
-    {
-        TextInline text => text.Text,
-        BoldInline bold => bold.Text,
-        StrikeInline strike => strike.Text,
-        CodeInline code => code.Text,
-        LinkInline link => link.Text,
-        _ => throw new InvalidDataException("Table cells support text, emphasis, code and link runs only."),
-    }));
+    private static string Plain(IReadOnlyList<Inline> inlines) =>
+        string.Concat(
+            inlines.Select(
+                inline => inline switch
+                {
+                    TextInline text => text.Text,
+                    BoldInline bold => bold.Text,
+                    StrikeInline strike => strike.Text,
+                    CodeInline code => code.Text,
+                    LinkInline link => link.Text,
+                    _ => throw new InvalidDataException("Table cells support text, emphasis, code and link runs only."),
+                }
+            )
+        );
 
     private static int Rgb(string hex)
     {
         var h = hex.TrimStart('#');
-        if (!Regex.IsMatch(h, "^[0-9A-Fa-f]{6}$")) throw new InvalidDataException($"Invalid colour '{hex}'.");
+
+        if (!Regex.IsMatch(h, "^[0-9A-Fa-f]{6}$"))
+        {
+            throw new InvalidDataException($"Invalid colour '{hex}'.");
+        }
+
         return Convert.ToInt32(h[..2], 16) + 256 * Convert.ToInt32(h[2..4], 16) + 65536 * Convert.ToInt32(h[4..6], 16);
     }
 
@@ -554,10 +822,21 @@ public sealed class WordProofBuilder
     {
         _doc!.Repaginate();
         _doc.Fields.Update();
+
         dynamic contents = _doc.TablesOfContents;
-        for (var i = 1; i <= (int)contents.Count; i++) contents.Item(i).Update();
+
+        for (var i = 1; i <= (int)contents.Count; i++)
+        {
+            contents.Item(i).Update();
+        }
+
         dynamic figures = _doc.TablesOfFigures;
-        for (var i = 1; i <= (int)figures.Count; i++) figures.Item(i).Update();
+
+        for (var i = 1; i <= (int)figures.Count; i++)
+        {
+            figures.Item(i).Update();
+        }
+
         _doc.Repaginate();
     }
 }
