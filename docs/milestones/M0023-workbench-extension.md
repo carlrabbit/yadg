@@ -141,3 +141,28 @@ Transport seed: `.execution/M0023.md` was removed from the index in `796c1c6` an
 4. Confirm whether sudden-termination tracing must be exercised before a later adoption.
 
 Remaining blockers: AC-04, AC-05 and AC-07 depend on planning decisions above.
+
+## Amendment A1 completion evidence (current)
+
+Outcome: Autoformat and AgentTrace adopted under A1 on the approved deployment; extension `dotnet-ai-workbench` 0.1.0 registered. Planner verification of AC-07 is requested and pending. The original pilot note above is historical and is not the current disposition.
+
+Implementation revisions (on top of the amended baseline e950e37):
+- `bed0b96` tracked root `.agenttrace.json` selecting the central SQLite store (`C:/AgentTrace/YADG/traces.db`), shared by all YADG worktrees.
+- `eaa9821` restores the accepted pilot `.editorconfig` (from `827a23a`) and the scoped first-pass normalization of `src/Yadg.Core/ValueSubstitution.cs` (from `e606837`). No further formatter run was performed.
+- `bc7f278` registers `dotnet-ai-workbench` 0.1.0 in `.guide-profile.json` and updates the engineering pointer.
+
+Operational evidence (A1):
+- Deployment: `f2c7991f9b186f2ae644c706e9f6f613b7e77424-20261205T100816Z-c568bd93`, verified at session entry through `eng/use.ps1` and both build-info checks; process-only pin.
+- Central store: created on first start; the historical JSONL file was copied unchanged to the local history folder with a hash match and is not replayed into SQLite. No local JSONL fallback was created.
+- Cross-worktree (AC-08): a unique marker recorded from the primary worktree was read from a disposable second worktree created from the committed configuration (same session listed, marker present). The disposable worktree was removed afterwards.
+- Canonical validation (AC-05.1), run once on the adopted state: exit 0; `Passed: 223, Failed: 0, Skipped: 0`; fixture verifiers passed; repository hygiene verified; the `M0018` review-manifest check was deferred by the script's own rule.
+- Protected paths against `main`: only `src/Yadg.Core/ValueSubstitution.cs` changed under `src`; `tests`, `eng`, `third-party` (gitlink `cbb84ee`), `global.json`, `Directory.Build.props`, `.gitmodules`, the solution, `docs/specs`, M0022 and `.guide/system` are unchanged.
+- Trace: the A1 correction session (`YADG-M0023`, `correction-01`) recorded 7 paired commands with 0 failures, one marker and the stop note. The Markdown report and JSON export were generated locally after the stop and transferred as sanitized copies with no redactions required.
+
+Note on ordering: the completion-note commit and push occurred after the stop and are not part of the transferred report.
+
+Obligations: AC-01, AC-02, AC-03, AC-04, AC-05.1, AC-06, AC-08, DOC-01 and DOC-02 done as recorded in the ledger; AC-05 superseded; AC-07 pending planner.
+
+Requests to planning:
+1. Independently verify AC-07 (composition of the registered extension, the candidate and the durable guidance, and a sample subsequent handoff).
+2. Review the non-blocking second-pass whitespace/brace finding accepted under A1 and the code-style severities noted in the pilot, which the amendment excludes from builds.
