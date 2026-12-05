@@ -1424,7 +1424,7 @@ public static class WordAuthoring
         if (target.StartsWith("label:", StringComparison.Ordinal)) target = target[6..];
         var paragraphNumber = target.StartsWith("section:", StringComparison.Ordinal);
         var bookmark = paragraphNumber ? target[8..] : target;
-        var instruction = paragraphNumber ? $" REF {bookmark} \\p \\h " : $" REF {bookmark} \\h ";
+        var instruction = paragraphNumber ? $" REF {bookmark} \\w \\h " : $" REF {bookmark} \\h ";
         return new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new FieldCode(instruction), new FieldChar { FieldCharType = FieldCharValues.Separate }, new Text("0"), new FieldChar { FieldCharType = FieldCharValues.End });
     }
 

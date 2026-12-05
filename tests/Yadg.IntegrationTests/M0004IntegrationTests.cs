@@ -32,7 +32,8 @@ public sealed class M0004IntegrationTests
         Assert.Contains(body.Descendants<FieldCode>(), field => field.Text?.Contains("SEQ Table", StringComparison.OrdinalIgnoreCase) == true);
         Assert.Contains(body.Descendants<FieldCode>(), field => field.Text?.Contains("REF yadg_fig", StringComparison.Ordinal) == true);
         Assert.Contains(body.Descendants<FieldCode>(), field => field.Text?.Contains("REF yadg_matrix", StringComparison.Ordinal) == true);
-        Assert.Contains(body.Descendants<FieldCode>(), field => field.Text?.Contains("\\p", StringComparison.Ordinal) == true);
+        Assert.Contains(body.Descendants<FieldCode>(), field => field.Text?.StartsWith(" REF yadg_architecture_", StringComparison.Ordinal) == true && field.Text.EndsWith(" \\w \\h ", StringComparison.Ordinal));
+        Assert.DoesNotContain(body.Descendants<FieldCode>(), field => field.Text?.Contains("\\p", StringComparison.Ordinal) == true);
         Assert.NotEmpty(body.Descendants<BookmarkStart>());
         Assert.Equal(body.Descendants<BookmarkStart>().Count(), body.Descendants<BookmarkEnd>().Count());
         Assert.Contains(body.Descendants<FieldCode>(), field => field.Text?.Contains("TOC", StringComparison.OrdinalIgnoreCase) == true);

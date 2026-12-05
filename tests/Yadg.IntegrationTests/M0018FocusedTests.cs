@@ -489,6 +489,63 @@ public sealed class M0018FocusedTests
     }
 
     [Fact]
+    public void Presentation_list_levels_use_matching_native_bullet_examples_with_single_exemplar_fallback()
+    {
+        using (var fixture = PresentationFixture.CreateRich())
+        {
+            ReplaceBulletExamples(fixture.Template, new[] { BulletExample(0, 457200), BulletExample(1, 1016000) });
+            var levels = BuildListParagraphs(fixture);
+            Assert.Equal((0, 457200), (levels.Parent.Level ?? -1, levels.Parent.Margin ?? -1));
+            Assert.Equal((1, 1016000), (levels.Child.Level ?? -1, levels.Child.Margin ?? -1));
+        }
+        using (var fixture = PresentationFixture.CreateRich())
+        {
+            ReplaceBulletExamples(fixture.Template, new[] { BulletExample(0, 457200) });
+            var levels = BuildListParagraphs(fixture);
+            Assert.Equal((0, 457200), (levels.Parent.Level ?? 0, levels.Parent.Margin ?? -1));
+            Assert.Equal((1, 457200), (levels.Child.Level ?? -1, levels.Child.Margin ?? -1));
+        }
+    }
+
+    private static void ReplaceBulletExamples(string template, IEnumerable<A.Paragraph> examples)
+    {
+        using var document = OpenXmlPresentationDocument.Open(template, true);
+        var slide = document.PresentationPart!.SlideParts.Single(part => part.Slide.InnerText.Contains("{{slide:text-image}}", StringComparison.Ordinal));
+        var text = slide.Slide.Descendants<P.Shape>().Single(shape => shape.NonVisualShapeProperties?.NonVisualDrawingProperties?.Name == "text").TextBody!;
+        var bullet = text.Elements<A.Paragraph>().Single(paragraph => paragraph.InnerText == "bullet example");
+        foreach (var example in examples) bullet.InsertBeforeSelf(example);
+        bullet.Remove();
+        slide.Slide.Save();
+        document.PresentationPart.Presentation.Save();
+    }
+
+    private static A.Paragraph BulletExample(int level, int leftMargin) => new(
+        new A.ParagraphProperties(new A.CharacterBullet { Char = "•" }) { Level = level, LeftMargin = leftMargin, Indent = -228600 },
+        new A.Run(new A.RunProperties { FontSize = 1800 }, new A.Text($"bullet example level {level}")));
+
+    private static ((int? Level, int? Margin) Parent, (int? Level, int? Margin) Child) BuildListParagraphs(PresentationFixture fixture)
+    {
+        var imageDirectory = Path.Combine(fixture.Root, "images");
+        Directory.CreateDirectory(imageDirectory);
+        File.WriteAllBytes(Path.Combine(imageDirectory, "pixel.png"), Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
+        var source = Path.Combine(fixture.Root, "lists.md");
+        File.WriteAllText(source, "# Lists {#text-image}\n\n## Copy {#text}\n\n- Parent item\n  - Child item\n\n## Picture {#image}\n\n![Pixel](images/pixel.png)");
+        var output = Path.Combine(fixture.Root, "lists.pptx");
+        var diagnostics = PresentationAuthoring.Build(fixture.Template, new[] { new PresentationSource(source, File.ReadAllText(source)) }, fixture.Root, output, values: new Dictionary<string, string>(StringComparer.Ordinal));
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
+        using var document = OpenXmlPresentationDocument.Open(output, false);
+        var slide = (SlidePart)document.PresentationPart!.GetPartById(document.PresentationPart.Presentation.SlideIdList!.Elements<P.SlideId>().First().RelationshipId!.Value!);
+        var paragraphs = slide.Slide.Descendants<A.Paragraph>().ToArray();
+        (int?, int?) Read(string text)
+        {
+            var properties = Assert.Single(paragraphs, paragraph => paragraph.InnerText == text).ParagraphProperties;
+            return (properties?.Level?.Value, properties?.LeftMargin?.Value);
+        }
+        var parent = Read("Parent item"); var child = Read("Child item");
+        return ((parent.Item1, parent.Item2), (child.Item1, child.Item2));
+    }
+
+    [Fact]
     public void Presentation_inline_code_uses_a_scoped_template_run_and_yolo_falls_back_plain()
     {
         using var fixture = PresentationFixture.CreateRich();

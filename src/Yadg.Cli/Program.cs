@@ -843,9 +843,11 @@ public static class Program
     {
         var command = new Command("init", "Create a starter YADG workspace without overwriting existing files.");
         var workspace = new Option<DirectoryInfo?>("--workspace") { Description = "Workspace root; defaults to the current directory." }; command.Add(workspace);
+        var example = new Option<bool>("--example") { Description = "Create the complete embedded example workspace instead of the minimal starter." }; command.Add(example);
         command.SetAction(result =>
         {
             var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
+            if (result.GetValue(example)) { ExampleWorkspace.Initialize(root, fail); return; }
             var owned = new[] { "YADG.md", "content.md", "YadgTemplates" }.Select(name => Path.Combine(root, name)).Where(path => File.Exists(path) || Directory.Exists(path)).ToArray();
             if (owned.Length > 0) { Console.Error.WriteLine($"error YADG-INIT-001: Bootstrap conflicts: {string.Join(", ", owned.Select(path => Path.GetRelativePath(root, path)))}"); fail(); return; }
             try

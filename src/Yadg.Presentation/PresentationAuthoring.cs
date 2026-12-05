@@ -423,7 +423,7 @@ public static class PresentationAuthoring
                     break;
                 case PresentationList list:
                     if (bullet is null) { diagnostics.Add(new("YADG-PPT-TEMPLATE-012", "Text region requires a bullet formatting example.")); continue; }
-                    FlattenList(list, 0, generated, bullet, diagnostics, slidePart, codeSample);
+                    FlattenList(list, 0, generated, samples.Where(IsBulletParagraph).ToArray(), bullet, diagnostics, slidePart, codeSample);
                     break;
             }
         }
@@ -444,15 +444,23 @@ public static class PresentationAuthoring
         }
     }
 
-    private static void FlattenList(PresentationList list, int level, List<A.Paragraph> output, A.Paragraph exemplar, List<Diagnostic> diagnostics, SlidePart slidePart, A.RunProperties? codeProperties)
+    private static void FlattenList(PresentationList list, int level, List<A.Paragraph> output, IReadOnlyList<A.Paragraph> bulletExamples, A.Paragraph fallbackExemplar, List<Diagnostic> diagnostics, SlidePart slidePart, A.RunProperties? codeProperties)
     {
         foreach (var item in list.Items)
         foreach (var block in item.Blocks)
         {
-            if (block is PresentationParagraph paragraph) output.Add(NewParagraph(exemplar, paragraph.Inlines, level, slidePart, codeProperties));
-            else if (block is PresentationList nested) FlattenList(nested, level + 1, output, exemplar, diagnostics, slidePart, codeProperties);
+            if (block is PresentationParagraph paragraph) output.Add(NewParagraph(ListExemplarForLevel(bulletExamples, fallbackExemplar, level), paragraph.Inlines, level, slidePart, codeProperties));
+            else if (block is PresentationList nested) FlattenList(nested, level + 1, output, bulletExamples, fallbackExemplar, diagnostics, slidePart, codeProperties);
             else diagnostics.Add(new("YADG-PPT-MD-018", "Nested list content must be paragraph or list blocks."));
         }
+    }
+
+    // A bullet example whose explicit a:pPr/@lvl matches the item's effective level (omitted means 0) supplies that level's native
+    // margins and formatting; otherwise the first bullet example is used, preserving the single-exemplar behavior.
+    private static A.Paragraph ListExemplarForLevel(IReadOnlyList<A.Paragraph> bulletExamples, A.Paragraph fallbackExemplar, int level)
+    {
+        var target = Math.Clamp(level, 0, 8);
+        return bulletExamples.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target) ?? fallbackExemplar;
     }
 
     private static A.Paragraph NewParagraph(A.Paragraph exemplar, IReadOnlyList<PresentationInline> inlines, int? listLevel = null, SlidePart? slidePart = null, A.RunProperties? codeProperties = null)
