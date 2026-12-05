@@ -173,3 +173,8 @@ Keep the default theme visually consistent with Word/PPTX. Test representative t
 - Review exact native Word COM field/index/numbering/list/prototype and PowerPoint COM region/role operations; seed difficult parts from working native examples, not direct OOXML as claimed native proof.
 - Establish actual executor image export and Transfer review route (the Drive uploads in this planning session are checked, not evidence that the executor's host mount and render tooling work). Decide who performs final visual review, with planner/owner review rather than assumed model visual judgment if necessary.
 - Reconcile final approved design with milestone and ledger before changing the readiness state. All eight obligations stay pending.
+
+
+## Design iteration 03 — native diagram source preparation (2026-12-05)
+
+See [diagram atlas planning seed](M0022-diagram-atlas/README.md), containing complete 22-kind native Markdown source, four candidate themes and a bounded adapter probe for the actual Windows executor. The actual gitlink is `cbb84ee62df8c9680a6d1b597d388b18c7b6e862`, not the upstream ancestor quoted in v01/v02. The inventory, native syntax forms and camelCase theme vocabulary were checked against that exact fork. The planner environment lacks .NET and direct GitHub filesystem access, so native rendering remains unverified. Run only the independent planning diagnostic after authorization, review the actual SVGs through Transfer, and resolve failures before readiness. No product changes or new implementation obligations. All eight ledger IDs remain pending; milestone stays draft.
