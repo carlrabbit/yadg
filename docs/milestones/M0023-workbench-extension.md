@@ -57,4 +57,61 @@ Required: engineering policy, trace ignore, skills, conditional registration. Co
 
 ## Completion note
 
-Pending implementation and independent planner review.
+**Outcome: BLOCKED — returned to planning.** The bounded compatibility experiment did not produce successful Autoformat adoption: the selected-file normalization was not idempotent (AC-05). Per the milestone, the managed policy and normalized source were reverted, the extension was not registered (AC-04), and the policy remains inactive. The Workbench skills, trace ignore, transport-seed removal, engineering guidance and AgentTrace lifecycle evidence are retained.
+
+### Pre-trace steps (in order)
+
+1. Imported `WORKBENCH_SOURCE` and `WORKBENCH_HOME` from user scope into the process only (values not printed; not present in the process environment at start).
+2. `dotnet autoformat --build-info` and `agenttrace --build-info` both reported `0.13.0-preview.0`, source revision `f2c7991f9b186f2ae644c706e9f6f613b7e77424`, `sourceState: clean`, deployment ID `f2c7991f9b186f2ae644c706e9f6f613b7e77424-20261205T100816Z-c568bd93`.
+3. Ran the Workbench `eng/use.ps1` (no `-Revision`, pinning the active deployment) and reran both build-info checks; the same deployment ID was reported. `WORKBENCH_REVISION` was set per process only. No activation, installation or update was performed.
+4. Committed the minimal `.gitignore` change (`.agenttrace/`, commit `133b9bc`) after confirming `git check-ignore` matches the trace store, before the first trace.
+
+### Trace evidence
+
+- Session key `YADG-M0023-38074edd-a1`, actor `implementer-01`, default local JSONL storage under the ignored `.agenttrace/` directory. Raw events are not tracked and are not shared.
+- Final state: stopped on blockage. `agenttrace report` shows 78 events, 35 paired commands, 5 reported failures, 2 starts with no matching end, 0 unmatched ends, 0 ambiguous pairs, 0 cross-actor overlaps. Observed command coverage 00:05:24; the remaining 00:04:53 of the observed window is unattributed gap (not model thinking time).
+- Lifecycle exercised: start, pause, stop, resume (same key), stop on blockage. Failure recorded truthfully: `git show-ref --verify --quiet refs/heads/__m0023_nonexistent__` (absence check, exit 1) and `git rev-parse --verify refs/heads/__m0023_nonexistent__` (deliberate failure, exit 128).
+- Correction path: **simulated** within the same session (marked as a simulation); no independent correction session was run.
+- Not exercised: sudden termination and the next-session interruption path.
+- Known trace imperfections, disclosed rather than repaired:
+  - Two harness invocations were recorded as failed (exit 1) because `cmd.exe` could not resolve `dotnet`/`agenttrace` in this shell; they were replaced by a process-based capture that is recorded as complete. These were harness errors, not formatter or tool results.
+  - Two `cmd /c` command starts have no end because a helper call passed an invalid `--status` argument; they appear as unmatched starts.
+  - The `dotnet autoformat init` start was recorded without `--output json`, which was used in the actual run. The recorded text is therefore not an exact match for that run.
+
+### Operations and results
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Done | Both tools report the approved revision and common deployment ID from the consumer directory; pin is process-only. |
+| AC-02 | Not adopted (reverted) | `init` produced `.editorconfig` (commit `827a23a`). A Release build with unchanged SDK 10.0.400/warning policy passed with 0 warnings. Adoption then failed at AC-05, so the file was removed by the revert commit (`7782561`). |
+| AC-03 | Done | `skill sync` created `dotnet-autoformat` and `dotnet-agenttrace` under `.claude/skills` and `.agents/skills` with `.workbench-skill.json` ownership records (commit `afc4759`). Bytes equal `skill show` output for all four files (SHA-256 match). Unchanged rerun reported `unchanged` for all four. |
+| AC-04 | Not done | Registration withheld: prerequisite AC-05 failed. `.guide-profile.json` still has `planningExtensions: []`. Candidate `.guide/extensions/dotnet-ai-workbench/EXTENSION.md` unchanged. |
+| AC-05 | Blocked (non-idempotent) | First scoped normalize (`src/Yadg.Core/ValueSubstitution.cs`, 1 file) changed 194 lines; token-level review shows only added braces around single-statement bodies and explicit local types for `var` with identical target types, no semantic change (commit `e606837`). The identical repeat changed the file again (brace and `with` layout placement only; 24 insertions, 11 deletions) and was therefore not a fixed point. The repeat diff was kept as a sanitized diagnostic outside the repository, and the working-tree change was discarded. The source is back to the `main` base. |
+| AC-06 | Done with limitations | Command pairs, lifecycle and failure paths recorded as above; trace outcome reported; no raw events shared. |
+| AC-07 | Pending planner (not performed here) | Requested planner verification of discovery and composition. Not applicable as an approval of composition because no registration exists. |
+| DOC-01 | Done | `docs/engineering/WORKBENCH.md` (commit `c58a0c9`), linked from `docs/ENGINEERING.md`; `.agenttrace/` ignored before the first trace. The guide states that Autoformat is inactive and gives its future operating rules. |
+| DOC-02 | Done | This note. |
+
+Transport seed: `.execution/M0023.md` was removed from the index in `796c1c6` and retained locally as an ignored file. Operational state is not committed.
+
+### Validation
+
+- Compatibility build (before normalization, with the policy file): `dotnet restore Yadg.slnx` exit 0; `dotnet build Yadg.slnx --no-restore --configuration Release` exit 0, 0 warnings, 0 errors.
+- Code-style probe (informational, not part of the canonical build): with `-p:EnforceCodeStyleInBuild=true` and `--no-incremental`, the generated policy's severities produced 651 errors (dominantly `IDE0011` braces and `IDE0040` accessibility modifiers) and 2 `IDE0004` warnings across the existing code. The canonical build does not enforce code style, so this does not affect YADG's current validation, but it confirms the generated policy is not compatible with enforced code style without a planner decision.
+- Final canonical validation (`./eng/validate.ps1` once, on the final state at `c58a0c9`, before this note): exit 0; `Passed: 223, Failed: 0, Skipped: 0`; fixture provenance and hash verifiers passed; M0018 review-manifest consistency deferred by the script's own rule; repository hygiene verified.
+- Protected paths: no net change against `main` under `src`, `tests`, `eng`, `third-party`, `global.json`, `Directory.Build.props`, `.gitmodules`, the solution file, `docs/specs`, M0022 and `.guide/system`. DiagramForge gitlink `cbb84ee` unchanged and its working tree clean.
+
+### Observed overhead and attribution
+
+- Per AgentTrace start or end call: roughly 0.3–0.5 s (UTC timestamp differences; not a measured process runtime).
+- Longest recorded commands: `dotnet autoformat normalize` about 48–54 s per run; `./eng/validate.ps1` about 2 min 25 s; `dotnet autoformat init` about 11 s.
+- Failure attribution: the two `cmd.exe` invocation failures and the `--output`/`--status` recording mistakes are harness or operator errors. The non-idempotent normalization is a formatter-output failure of the policy. The code-style probe failure reflects the generated severities under enforcement.
+
+### Requests to planning
+
+1. Decide whether a non-idempotent normalization is acceptable, or whether the pilot is abandoned, the policy severities are revised, or the file set changes. Any retry requires a new accepted experiment.
+2. Decide whether the generated code-style severities (`IDE0011` and `IDE0040` as errors) are acceptable for a future enforced build.
+3. Perform the AC-07 composition review. No extension is registered yet, so the review can only assess the candidate and the durable guidance.
+4. Confirm whether sudden-termination tracing must be exercised before a later adoption.
+
+Remaining blockers: AC-04, AC-05 and AC-07 depend on planning decisions above.
