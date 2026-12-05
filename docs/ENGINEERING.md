@@ -266,4 +266,4 @@ GitHub workflow automation remains postponed and is not M0010 scope.
 
 ## M0023 Workbench tooling
 
-AgentTrace session recording and the Workbench skill operations for implementation and correction sessions are documented in [the Workbench engineering guide](engineering/WORKBENCH.md). Autoformat is not adopted: the M0023 compatibility experiment failed its idempotence check and was reverted. Tool deployments are pinned per process and never installed or activated by an implementation session.
+AgentTrace session recording and the Workbench skill operations for implementation and correction sessions are documented in [the Workbench engineering guide](engineering/WORKBENCH.md). Autoformat and AgentTrace are adopted under M0023 amendment A1 on the approved Workbench deployment; the earlier pilot's idempotence failure is superseded and recorded as historical evidence. The central AgentTrace store is selected by the tracked root `.agenttrace.json`. The project's planning extension `dotnet-ai-workbench` 0.1.0 is registered in `.guide-profile.json`. Tool deployments are pinned per process and never installed or activated by an implementation session.
