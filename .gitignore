@@ -5,6 +5,7 @@ TestResults/
 
 .execution/
 .review/
+.agenttrace/
 artifacts/
 
 # LibreOffice/Office editor lock files (transient, never fixtures)

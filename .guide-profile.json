@@ -67,5 +67,10 @@
     "issue-templates",
     "unmanaged-guide-copies"
   ],
-  "planningExtensions": []
+  "planningExtensions": [
+    {
+      "id": "dotnet-ai-workbench",
+      "version": "0.1.0"
+    }
+  ]
 }
