@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Yadg.Cli;
 
 namespace Yadg.IntegrationTests;
 
@@ -97,6 +98,48 @@ public sealed class M0022FocusedTests
         Assert.NotNull(new FileInfo(link).LinkTarget);
         Assert.False(Directory.Exists(Path.Combine(root.Path, "missing-target")));
         Assert.False(File.Exists(Path.Combine(target, "YADG.md")));
+    }
+
+    [Fact]
+    public void Example_init_extraction_failure_rolls_back_only_files_this_command_created()
+    {
+        using var root = TempRoot();
+        var target = Path.Combine(root.Path, "workspace");
+
+        Directory.CreateDirectory(target);
+
+        var unrelated = Path.Combine(target, "notes.txt");
+
+        File.WriteAllText(unrelated, "keep");
+
+        var error = new StringWriter();
+        var previousError = Console.Error;
+        var failures = 0;
+
+        // Deterministic seam: the failure happens on a later owned file, after earlier files and directories were created.
+        ExampleWorkspace.BeforeFileCreated = relative =>
+        {
+            if (relative == "themes/corporate.json")
+            {
+                throw new IOException("Injected extraction failure for the AC-01 rollback test.");
+            }
+        };
+
+        try
+        {
+            Console.SetError(error);
+            ExampleWorkspace.Initialize(target, () => failures++);
+        }
+        finally
+        {
+            Console.SetError(previousError);
+            ExampleWorkspace.BeforeFileCreated = null;
+        }
+
+        Assert.Equal(1, failures);
+        Assert.Contains("YADG-INIT-002", error.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["notes.txt"], Directory.GetFileSystemEntries(target).Select(path => Path.GetFileName(path)!).ToArray());
+        Assert.Equal("keep", File.ReadAllText(unrelated));
     }
 
     [Fact]

@@ -44,6 +44,9 @@ internal static class ExampleWorkspace
         "themes"
     };
 
+    // Deterministic test seam (M0022 AC-01): invoked with the served path before each owned file is created. Null in product use.
+    internal static Action<string>? BeforeFileCreated { get; set; }
+
     public static void Initialize(string root, Action fail)
     {
         var conflicts = OwnedRoots.Where(name => EntryExists(Path.Combine(root, name))).ToArray();
@@ -78,10 +81,12 @@ internal static class ExampleWorkspace
                 using var resource = assembly.GetManifestResourceStream(ResourcePrefix + relative)
                     ?? throw new InvalidDataException($"Embedded example resource is missing: {relative}");
 
-                created.Add(target);
+                BeforeFileCreated?.Invoke(relative);
 
+                // Track only after exclusive creation succeeds, so rollback never removes a file this command did not create.
                 using FileStream output = new(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
 
+                created.Add(target);
                 resource.CopyTo(output);
             }
         }
