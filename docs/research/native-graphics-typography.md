@@ -2,6 +2,10 @@
 
 Status: candidate comparison, not dependency selection or implementation authority. Last verified 2026-12-06. Companion to [layout](native-graphics-layout.md) and [connections](native-graphics-connections.md).
 
+## Resource preparation — 2026-12-06
+
+The complete data-only font metrics resource has now been generated from the exact Debian fonts-liberation 1:2.1.5-3 installed binaries, with all eight input hashes matching the earlier experiment. See [resource preparation](../../eng/graphics/README.md) for the actual resource, generator, original OFL notice and checks. No font binary or runtime font dependency added. The following earlier experiment is retained as historical evidence.
+
 ## Preferred direction — precomputed metrics (2026-12-06)
 
 Owner prefers an 80/20 implementation: restricted English/German typography, native SVG text, precomputed metrics rather than a runtime font or SVG engine. This supersedes the backend and outline preferences recorded in the historical comparison. Final metric-data provenance, line-box/spacing defaults and supported theme contract still require promotion into project authority; this is research, not a ready milestone.
