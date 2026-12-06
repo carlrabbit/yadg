@@ -1,334 +1,133 @@
-# Design exploration — YADG Graphics grammar v1
+# YADG Graphics v1 — consolidated language draft
 
-Status: proposal for discussion, not implemented, not an accepted specification or a ready milestone. 2026-12-06. [Motivation and evidence](native-graphics.md). See [composition and layout design](native-graphics-layout.md) for the refined sizing and element rules; it elaborates this draft. See [connection design](native-graphics-connections.md) for anchors, points, routing and reference D.
+Status: 2026-12-06. Consolidated design for review, not operative specification or implementation handoff. Owner approved the ten-element vocabulary, nonblocking visual recovery, native SVG text with precomputed metrics and Heroicons-only policy. This document consolidates the syntax and parsing contract; the linked [layout](native-graphics-layout.md), [connections](native-graphics-connections.md), [theme](native-graphics-theme.md), [primitives](native-graphics-primitives.md) and [typography](native-graphics-typography.md) drafts supply the corresponding algorithms and defaults. Where earlier exploratory examples differ, use this consolidated grammar. [Motivation and evidence](native-graphics.md).
 
-## Language direction
+## 1. Parser integration and evidence
 
-Extend Markdown with a small declarative composition vocabulary. Do not extend Mermaid or DiagramForge. A graphics source describes a composition tree plus a separate set of connections, not an automatically laid-out graph. It produces one static figure. The examples below are proposed valid inputs once the grammar is implemented; no actual render or parser validation has been performed.
+Observed at YADG revision `7078badda844567ec9893ac6481b19c7d1ef29e7`: [Yadg.Core project](https://github.com/carlrabbit/yadg/blob/7078badda844567ec9893ac6481b19c7d1ef29e7/src/Yadg.Core/Yadg.Core.csproj) pins Markdig 0.38.0. [MarkdownDocumentParser](https://github.com/carlrabbit/yadg/blob/7078badda844567ec9893ac6481b19c7d1ef29e7/src/Yadg.Core/MarkdownDocumentParser.cs) enables pipe/grid tables, generic attributes, strike emphasis and task lists. [PresentationMarkdownParser](https://github.com/carlrabbit/yadg/blob/7078badda844567ec9893ac6481b19c7d1ef29e7/src/Yadg.Presentation/PresentationMarkdownParser.cs) enables pipe tables, generic attributes and strike emphasis. Both already interpret FencedCodeBlock, read raw opening metadata and preserve native DiagramForge body. Neither enables custom containers. Existing outer YADG parsing and table/figure IDs, captions, template styles, producer behavior and ordinary Markdown policy remain unchanged.
 
-The language must express the rich credit contract, record-bearing interest workflow and revision comparison without handwritten SVG, hardcoded text coordinates, or domain-specific diagram types. Further extensions should be judged by those graphics and other real authoring use cases.
+Markdig already provides headings, paragraphs, emphasis, code, lists, thematic breaks, line breaks, pipe-table AST and alignments. Its [custom-container documentation](https://xoofx.github.io/markdig/docs/extensions/custom-containers/) demonstrates nesting by different colon counts; generic attributes are HTML-oriented and not a typed DSL validator. The documented extension is similar but not a proven match for the proposed fixed-colon indentation semantics, exact close validation and specialized declarations. Do not enable all extensions or rely on undocumented behavior of our pinned version. The current public docs describe the library, not executed tests of 0.38.0; no package upgrade needed for this proposal.
 
-## Proposed document grammar
+Proposed boundary:
+1. Existing outer Markdown parser recognizes explicit graphic fence and passes literal body, ID, caption and source location to one shared Office-independent producer; both Word and PPTX use it. No autodetection or workspace substitution of body. Outer parsing must not inspect inner headings, tables, code markers or icons as ordinary document content (including existing PPTX YOLO inline-code pre-scan). Existing caption substitution and identity registry remain applicable.
+2. A small graphics structural parser handles version, indentation-scoped directive tree, typed attribute tokens and top-level declarations. It segments direct Markdown runs, not Markdown inline syntax, tables or lists. No change to ordinary Markdown pipeline. Prefer an explicit stack/recursive descent, not a regex-only parser for nested grammar.
+3. Dedicated graphics Markdig pipeline using 0.38.0: common Markdown + UsePipeTables() + a focused InlineParser for icon token. Do not enable CustomContainers, GenericAttributes, GridTables, TaskLists or EmphasisExtras here merely because normal documents enable them. Keep HTML recognizable to reject HTML AST nodes (never render HTML); no generic attribute stripping. Parse each contiguous direct Markdown run once after removing structural indentation; preserve source line mapping. Walk supported AST to native graphics content; no intermediate HTML, no Office template-style resolution, no second Markdown parser. InlineParser matches exact icon token at colon before ordinary literal fallback, respecting code and escape handling through Markdig. A custom Markdig extension class is optional packaging; no global parser registration. Verify actual AST shape/ordering against pinned library during implementation. No need for a separate experiment milestone.
+4. Resolve semantic model, styles, measure/arrange, anchors/routes, safe SVG and existing embedding boundary. Exact producer model/dispatch and command integration still require a planning pass; current GeneratedSource handling assumes DiagramForge, so do not simply send graphic body to existing adapter. Reuse shared validation without changing existing contracts.
 
-Use the existing explicit figure fence shape: lower-case `graphic {#figure-id caption="Optional caption"}`. Figure ID mandatory and workspace-wide; no automatic detection. Internal IDs are case-sensitive and unique per graphic. They are not document references. A required `version: 1` line is the first nonblank body line; one root layout container follows; then optional anchor, waypoint, junction and connection declarations. Proposed root width is 720 logical SVG units unless specified; height is content-driven unless fixed. Width is not a page or slide measurement.
+## 2. Source and lexical grammar
+
+Outer fence: three or more matching backticks or tildes as supported by outer Markdig. Exact lower-case label graphic and existing figure metadata form:
+
+````markdown
+```graphic {#capacity caption="Illustrative collateral capacity"}
+version: 1
+
+::: stack {width=720}
+  ::: card {#source icon=circle-stack}
+    ## Collateral
+    **800 BT** market valuation
+  :::
+  ::: bar {value=640 max=800}
+  :::
+:::
+```
+````
+
+Required unique outer figure ID using existing ASCII ID pattern; optional existing caption (same escaping limitations as current figure metadata parser, not new inner attribute grammar). No other fence options. Version first nonblank line, exactly version: 1. Exactly one root stack/row/grid/card; declarations only after root. Default root width 720; no auto root width. Units logical SVG units.
 
 ```text
-graphic-body = version-line, root-container, { declaration };
-version-line = "version: 1";
-root-container = stack | row | grid | card;
-directive = ":::", kind, [ attributes ], newline,
-            body, newline, ":::";
-attributes = "{", { id | key "=" value }, "}";
-id = "#", identifier;
-identifier = letter, { letter | digit | "_" | "-" };
-value = bare-token | double-quoted-string;
-declaration = anchor | waypoint | junction | connection;
-anchor = "anchor", element-id "." port-id, attributes;
-waypoint = "waypoint", point-id, attributes;
-junction = "junction", point-id, attributes;
-connection = "connect", endpoint, "->", endpoint, [ attributes ];
-element-anchor = element-id "." anchor-name;
-endpoint = element-anchor | junction-id;
+body          = version-line, root-container, { declaration };
+directive     = opener, body-lines, closer;
+opener        = indent, ":::", SP, kind, [ SP, attributes ], EOL;
+closer        = indent, ":::", EOL;
+attributes    = "{", [ token, { SP, token } ], "}";
+token         = "#" identifier | key "=" value;
+identifier    = ASCII-letter, { ASCII-letter | ASCII-digit | "_" | "-" };
+name          = lower-case letter, { lower-case letter | digit | "-" };
+value         = bare-token | quoted-string;
+declaration   = anchor | waypoint | junction | connection;
+anchor        = "anchor", SP, element-anchor, SP, attributes;
+waypoint      = "waypoint", SP, identifier, SP, attributes;
+junction      = "junction", SP, identifier, SP, attributes;
+connection    = "connect", SP, endpoint, SP, "->", SP, endpoint,
+                [ SP, attributes ];
+element-anchor = identifier, ".", identifier;
+endpoint      = element-anchor | identifier;
 ```
 
-This is a schematic production grammar; literal token separation, quoted escapes and Markdown block integration are elaborated below. Horizontal spaces separate tokens. Keys/kinds/enum tokens are lower-case kebab-case; IDs match existing YADG ASCII ID grammar. Quoted strings may contain spaces and use \\" and \\ escapes (only quote and backslash); no arbitrary expressions. Numbers use invariant decimal syntax, finite values only. Duplicate or unknown keys and unsupported versions fail. Blank lines allowed. Structural lines match whole lines, not prefixes of ordinary prose.
+SP = one or more ASCII spaces/tabs between tokens (not structural indentation). EOL = LF after newline normalization (CRLF and CR -> LF). Final line may end at EOF. Ignore trailing horizontal whitespace on structural lines; do not strip Markdown trailing spaces used for hard breaks. Attributes on one logical line; no multiline openers, continuation syntax or comments in v1. Whitespace permitted after opening/before closing brace; no whitespace around equals. Empty attribute set valid. At most one #id token in permitted target; order immaterial. Values case-sensitive except hex digits. Bare token is a nonempty sequence without whitespace, braces, quote, backslash or control characters; permits colon, percent, dollar, hash, period and comma as used by typed values. Quoted values accept literal spaces/Unicode and only two escapes: backslash followed by double quote, or backslash followed by backslash. No unescaped newline or control characters. Unknown escape, duplicate token/key, unbalanced brace/quote, stray trailing token or malformed structural line is an error. Numeric lexical form: optional minus, digits, optional decimal point and one or more digits; no exponent, thousands separator, unit suffix or locale decimal comma. Positive/nonnegative or signed constraints enforced by typed field. Integer requires digits only; percentages append %. Fractions append fr to positive decimal. Reject nonfinite or unrepresentable numbers. No evaluation/substitution.
 
-### Nesting and Markdown boundaries
+Indent is exactly two ASCII spaces per directive nesting level; root and declarations at column zero, matching closer exactly opener indent. Nonblank direct Markdown body lines require at least opener indent + two spaces; strip exactly that prefix, retaining list-relative indentation. Empty/whitespace-only lines allowed and retained within runs. A directive opener or closer is reserved only at the expected direct structural indentation (or an ancestor's matching indentation for its closer); inside additional Markdown indentation do not reinterpret as a child. At direct level, lines starting with ::: must be a complete known opener or matching closer; escape a literal prefix with backslash (\:::), leave escape to Markdig. Flush pending direct Markdown before a child opener or closer, parse runs separately. A directive boundary is always a block boundary; a list/table cannot continue across it. Tabs in required leading structural spaces, unexpected dedent, unmatched/unclosed directive, unsupported nesting, or nonblank text outside root/declarations error. A pipe table row or inline code token is never scanned for directive delimiters; fenced/indented code blocks inside graphics are unsupported. Closing outer fence does not implicitly close inner directives.
 
-Use two spaces per nesting level for directives and content. Closing `:::` matches the opener's indentation. Strip the current directive's body indentation before handing Markdown to Markdig; retain relative list indentation. Tabs in structural indentation, mismatched closers and unclosed blocks are errors. No indentation-based code blocks or fenced code inside v1. A directive marker at the beginning of a Markdown paragraph can be escaped as literal text; do not scan inside table cells or inline code. Top-level anchor/waypoint/junction/connect declarations occur only after the root closes. Nested declarations are invalid. Use a focused structural parser and the existing Markdown AST for supported content; exact integration approach remains a design/implementation investigation. Do not build a second general Markdown parser or reuse the ordinary document-table ID requirement inside graphics.
+## 3. Element body and attribute reference
 
-## Layout vocabulary
-
-| Directive | Body / semantics |
+| Kind | Body |
 |---|---|
-| `stack` | Ordered children, vertical layout. Markdown blocks or child directives. |
-| `row` | Ordered child directives, horizontal layout. No implicit wrapping/reflow. |
-| `grid` | Child directives in explicitly chosen cells or row-major order. Supports spans. |
-| `card` | Styled stack/container; any supported content, not a fixed title/body/footer schema. |
-| `text` | One or more supported Markdown text blocks (not tables); allows a local style, dimensions, ID or grid placement. |
-| `table` | Exactly one Markdown pipe table; explicit wrapper for table ID, grid placement, style or highlights. Plain pipe tables in stacks/cards also work. |
-| `spacer` | Empty body; explicit reserved space, can have ID/anchors; no visible paint. |
-| `icon` | Empty-body fixed-square leaf, Heroicons outline only; see [primitive design](native-graphics-primitives.md) for standalone/heading/inline proposals. |
-| `shape` | Circle/ellipse/diamond/hexagon, empty or one inline-rich paragraph. |
-| `bar` | Empty-body proportional track, single value or explicit segments. |
+| stack, card | One or more supported Markdown blocks and/or directives |
+| row, grid | One or more directives only |
+| text | One or more supported text blocks (no table or directive) |
+| table | Exactly one rectangular Markdown pipe table |
+| spacer, icon, bar | Empty (blank lines allowed) |
+| shape | Empty or one paragraph with supported inlines |
 
-All containers nest; row/grid children are explicit directives so a paragraph never accidentally becomes an extra grid cell. Stack/card children may mix ordinary headings, paragraphs, lists, pipe tables, dividers and nested directives. All leaves can be wrapped in an identified directive when a connection or explicit placement is needed. `card` is a convenience container style; a separate properties or metric primitive is not required initially (two-column table or styled heading/text). Ordinary leaf body content must not contain directives. Empty containers are invalid; spacer, icon and bar are empty-body leaves; shape may be empty. No chart engine, generic shapes canvas or UI controls in the initial grammar. Basic shape and bar leaves are owner-approved scope; see primitive design.
+A bare table or paragraph in stack/card is an anonymous internal leaf; no ordinary document table ID/caption. Explicit wrapper needed for identity, selectors and positioning. Root must be container. No nested graphic fences, arbitrary SVG inclusion, external data or additional directive kinds.
 
-### Common layout attributes (proposal)
+Attribute groups (closed vocabulary, no pass-through):
+- P: row, column, span, row-span (positive integer, only direct grid child); weight (positive decimal, only direct row child without fixed width or effective fixed-square size); align, valign (start/center/end/stretch). Placement row/column must occur together; spans default 1. align/valign are slot alignment, not text alignment. P allowed on all nonroot elements except weight restrictions below.
+- D: width, height (positive decimal or auto); min-width, max-width, min-height, max-height (positive decimal). Missing/auto derives layout. Root width fixed positive/default720. Explicit fixed sizes are requested, recovered if insufficient. No percentage dimensions.
+- B: fill, stroke (hex #RRGGBB, $paletteName or none), stroke-width (nonnegative), padding (nonnegative scalar or quoted 2/4 numbers). radius (nonnegative) only where specified. No paint properties on spacer.
+- F: font-role sans/mono, font-size positive, font-weight normal/bold, font-style normal/italic, color (opaque hex or palette reference).
+- S: style (named role), no multi-role or CSS class syntax. Role names use lower-kebab names; palette keys case-sensitive camelCase. ID permitted on every directive. Root no P; use explicit root padding/gap for inset.
 
-| Attribute | Accepted form |
+| Kind | Allowed groups and additional keys |
 |---|---|
-| `width`, `height` | positive logical units or `auto`; omitted = parent sizing rules. Root has a finite width; fixed height is a constraint, never clip silently. |
-| `min-width`, `max-width`, `min-height`, `max-height` | optional finite positive bounds; conflicting finite positive bounds are relaxed with warnings |
-| `padding`, `gap` | nonnegative logical units; padding also accepts quoted 2/4-value shorthand; gap for layout containers |
-| `row-gap`, `column-gap` | grid-only overrides for individual axes |
-| `grow` | direct stack/card spacer only: positive share of spare height |
-| `align` | start/center/end/stretch on horizontal axis |
-| `valign` | start/center/end/stretch on vertical axis |
-| `style` | named theme role |
-| `fill`, `stroke`, `color` | supported local color overrides; hex colors, palette references (or none for fill/stroke) |
-| `font-size` | positive logical units where applicable |
+| stack | P D B F S; gap, radius |
+| card | P D B F S; gap, radius, icon (canonical Heroicons name) |
+| row | P D B F S; gap, radius |
+| grid | P D B F S; gap, radius, row-gap, column-gap, columns (required), rows |
+| text | P D B F S; radius, text-align (left/center/right) |
+| table | P D B F S; columns (track list only), cell-padding, rule-color, rule-width, row-styles, cell-styles |
+| spacer | P D; grow (only direct stack/card child without fixed height); no style or padding |
+| icon | P except weight; S, name (required), size, color, stroke-width; no D, fixed square |
+| shape circle | P except weight; B F S; kind=circle, size; padding symmetric scalar/2 values only; no D |
+| shape other | P D B F S; kind=ellipse/diamond/hexagon; padding symmetric scalar/2 values only |
+| bar | P D S; value or segments (exactly one), max (required), fill, track-color |
 
-See the theme design for proposed per-kind presentation vocabulary. Unknown structural directives/attributes fail; invalid recognized presentation-only values warn and fall back when safely separable. Defaults come from the theme, not a CSS cascade. Theme styles do not assign grid positions or alter identities. An explicit size that cannot contain measured content is relaxed by deterministic growth with a warning; no implicit font shrinking or clipping. See the layout draft for content-preserving recovery.
+gap, row-gap, column-gap, rule-width nonnegative. cell-padding same grammar as padding. rule-color opaque (no none; rule-width=0 removes rule). size positive; default icon24/circle48. icon and circle do not stretch, center in a stretch slot. Shape text centered; no shape text-align. Grid columns positive integer count (equal fr) or quoted whitespace-separated track list; rows optional track list. A single track token may be bare; distinguish integer grid column count from fixed one-track width by quoting track list (e.g. columns="120"). Table columns only track list; count must match header. Tracks positive fixed, auto, positive fr. Fractional grid rows require explicit fixed height. Grid placements either all explicit or all implicit, no mixing. Row weights allocate remaining width after fixed widths. See layout draft for allocation and recovery.
 
-### Grid and row
+Table selectors: row-styles="2:updated,4:summary", cell-styles="2.4:positive,4.4:positive", data row and column indices 1-based, header excluded; optional ASCII whitespace around comma/colon separators; nonempty list, no trailing comma. Duplicate/conflicting selectors error; out-of-range presentation selector skipped with warning. No selector changes track identity. Bar segments="600:accent,40:updated" follows same comma/colon whitespace rules; numeric values and role names required, repeated styles legal. Valid proportions and visible fallback in primitive design.
 
-- `grid {columns=2}` means two equal proportional tracks. Explicit track list: `columns="2fr 1fr"`, or a mix of fixed logical widths, `auto` and positive fractions. Optional `rows` uses the same track notation (auto/content-height by default); only permit fractional height tracks when the grid has a finite height. Track allocation and worked arithmetic are defined in the companion layout draft: fixed and intrinsic auto tracks first, then strict proportional fr tracks; spanning widths consume allocated tracks in the normal case; insufficient minima grow tracks/ancestors with warnings, retaining fractional ratios; row spans can increase auto row heights. A grid with fractional row tracks requires explicit fixed height.
-- Direct children accept `row`, `column`, `span` (column span) and `row-span`. All positions are 1-based. Use either implicit non-backfilling row-major first-fit placement for all children (with spans), or explicit row/column for all children; no mixing within one grid. Reject overlaps, out-of-range spans and incomplete position pairs. Unoccupied cells are intentionally blank.
-- Row children are placed in source order. `weight` allows positive proportional allocation of remaining width (default 1). Fixed widths allocate first; omitted/auto widths share the remainder. For natural-width columns use grid auto tracks.
-- Layout measures content and solves sizes within constraints, then arranges. Connections do not participate in measurement and must not shift nodes. Reserve gaps/spacers for connector labels and routes. No graph auto-layout, automatic edge-driven node movement or general collision-avoidance rearrangement.
-- Recoverable overflow is a warning in normal strict and YOLO: expand effective dimensions and preserve information, not implicit shrink/clipping. Intentional nesting is not an overlap. No arbitrary overlay in v1. Ambiguous source structure, missing semantic targets and unsafe output remain errors. Text break policy and connector clearance remain to be finalized.
+## 4. Markdown and inline contract
 
-## Text and tables
+Supported Markdig AST subset: heading levels 1–3 (ATX or Setext if AST represents supported level), paragraphs, literal text, strong/emphasis, inline code, entities (decoded by Markdig), soft/hard line breaks, ordered/unordered lists, thematic breaks, rectangular pipe tables and custom IconInline. Do not interpret links, images, HTML, raw code blocks, blockquotes, nested graphics, grid tables or other unsupported blocks/inlines. Fail unsupported content rather than silently erase or transform it. This is separate from ordinary Markdown support and template settings. Literal characters properly escaped in Markdown stay literal. Headerless/ragged tables that Markdig normalizes are not automatically valid: enforce header and uniform AST cell coverage; if parser discarded or padded source cells, detect via focused source-span validation or explicitly document Markdig's normalization during final implementation planning; no handwritten replacement table parser. Column alignments from Table.ColumnDefinitions, default left. Cells contain one paragraph of supported inlines; no merged/spanned cells. Preserve AST table semantics, numeric labels as text and all meaningful data.
 
-Initial Markdown subset: headings #–###, paragraphs, strong/emphasis, inline code, ordinary unordered/ordered lists, thematic separators, hard/soft line breaks, rectangular pipe tables with standard column alignment. Preserve Unicode, spaces required by Markdown and line breaks according to the AST. Plain text must be escaped in SVG output. Reject unsupported HTML, links/images, nested code, nested graphics, unsupported blocks and table shapes instead of silently approximating them. No workspace value substitution in the initial body; evaluate a safe literal-binding mechanism separately (caption follows ordinary YADG figure rules).
+Lists: one paragraph per item plus optional nested lists; ordered start index from AST, increment by one in source order; unordered bullet U+2022. Nested depth adds listIndent per level. Marker column width max measured marker width across that list plus 6 units, at least listIndent; continuation lines aligned with text, nested lists begin at item's text origin. Item gap listGap, no extra paragraphGap; do not infer task state. Maximum nine nested list levels initially (existing Word constraint reused as bounded policy, not Office dependence). Multi-paragraph or other item blocks unsupported. Heading styles and text spacing from theme, separators are divider leaves.
 
-Table header is distinct from data rows. Numeric column alignment is authored by standard pipe-table alignment markers, not inferred from contents. Table columns must measure contents, wrap within available width and preserve all text. Default widths are content-adaptive from measured minimum/preferred sizes; explicit `columns` permits authored track widths. See the layout draft for allocation arithmetic. Wrapper may use `row-styles="2:updated"` and `cell-styles="2.4:positive"`; comma-separated selector:style entries, 1-based data rows and columns, header excluded from selectors. Reject duplicate/conflicting selectors. Out-of-range presentation selectors are skipped with a warning, and unknown named styles use the applicable fallback with a warning. Cell style overrides row style for matching properties; typography inside a cell uses supported Markdown emphasis. A semantic highlight is presentation, not a computed comparison. Do not auto-calculate numbers, totals or deltas.
+Text wrapping: collapse ordinary ASCII whitespace (space/tab/soft break) runs to single space across adjacent styled runs; trim line-start/end ordinary spaces; hard break forces newline (including blank line). Preserve nonbreaking space U+00A0/U+202F, other Unicode literals and inline code's Markdig-normalized literal content; no hyphenation or arbitrary token split. Treat inline code as indivisible; a word split by style boundaries remains one word. Greedy break at collapsed ASCII space; line measures total advances, safety margins, icon squares. Preserve original Unicode display text, NFC only for measurement. Explicit unbreakable text causes layout growth, warning if requested constraint relaxed. Use XML escaping, xml:space="preserve" for significant whitespace, explicit baseline per line. No automatic glyph shrinking.
 
-## Anchors and connectors
+Inline icon lexical form `:icon[lower-kebab-name]:` (nonempty valid name token), e.g. `:icon[check-circle]: Validated`. Recognize well-formed tokens even if name unknown; unknown names warn and visible placeholder. Malformed tokens remain ordinary text, not partial matches. Escaped opening colon or code span remains literal. Do not expand inside links/HTML or plain connector labels; unsupported outer AST still error. Resolve heading shorthand into first direct heading's icon plus space; if no direct heading insert standalone icon and warn as previously designed. Icons have no inline identity. Keep icon and next word in same breakable group if separated by a single ordinary space (no hard break); otherwise normal word rules. Size 1em in current effective face; bottom at baseline plus font descent. Include icon extent in ascent/descent and line box. Inline icons require positioned SVG groups, not SVG text content. For a line containing icons, split into consecutive text chunks separated by icon squares. Reserve each chunk's summed advance times (1+widthAllowance) plus 2*edgeAllowanceEm*largest chunk size; reserve icon exactly its measured size. Arrange chunks and icons sequentially in a measured line box, align the whole line left/center/right, emit native text/tspan per chunk at explicit start x plus edge inset, same baseline, then icon geometry at assigned x/y. Do not use text-anchor across separate SVG groups; conservative extra space at icon boundaries is acceptable. For lines without icons, existing single text/tspan and text-anchor policy remains. Inline key matching uses plain text of cell with icon omitted (icon is visual, not key); normalize line breaks to spaces and trim outer whitespace, no case/numeric/Unicode normalization. If duplicate keys result, semantic error.
 
-See the [connection design](native-graphics-connections.md) for refined grammar, endpoint selectors, relative points, local routing algorithm, labels, warnings and complete record-lineage reference. All connections resolve after layout recovery; they never move composition elements. Element sides expose implicit midpoint anchors. Named anchors select side/offset or project another anchor via align-to. Table anchors may select a data row by ordinal or unique exact key, optionally a cell. Junctions are explicit shared endpoints; waypoints are intermediate routing points. Both use anchor-derived axis coordinates rather than handwritten absolute coordinates.
+## 5. Declaration reference
 
-```text
-anchor combine.contracts {side=top align-to=expand.bottom}
-anchor combine.rates {side=top align-to=rates.bottom}
-connect expand.bottom -> combine.contracts
-connect rates.bottom -> combine.rates
-connect combine.bottom -> total.top {label="3 records"}
-```
+Definitions case-sensitive. Element, point and optional edge IDs share figure-local namespace. Anchor IDs scoped to element, cannot shadow implicit top/right/bottom/left. Forward references valid; no dependency cycles. Anchor coordinates refer to arranged actual bounds, not pre-recovery requested dimensions. Table selectors locate real row/cell rectangles; shape anchors use nominal silhouette intersection. See connection and primitive designs for exact geometry.
 
-Connection attributes: route (orthogonal default, straight), via, line, start-marker, end-marker, label, label-at, label-side, label-offset, style, bounded local line/label overrides and optional local ID. Markers include arrow/diamond/circle variants; no Bezier in v1. A target junction has no arrow by default. Relative point references and named row/cell anchors are part of proposed v1. Unresolved/ambiguous semantic targets are errors; routing conflicts and label overlaps are ordinary nonblocking warnings. No silent edge omission or graph topology changes.
+| Declaration | Required attributes | Optional attributes |
+|---|---|---|
+| anchor element.name | side (top/right/bottom/left) | offset (0–100%, default50%) OR align-to (element-anchor); row (positive data index/header) OR key-column + key (exact cell text); column (positive, with row/key only); mark none/dot; label literal; style |
+| waypoint name | x, y (each anchor ref or two refs for midpoint) | dx, dy signed finite units |
+| junction name | x, y (same) | dx, dy, mark dot/none, style |
+| connect source -> target | endpoint references in declaration | #id, route orthogonal/straight, via (ordered waypoint list), line solid/dashed/dotted, start-marker, end-marker, label, label-at (0–100%, default50%), label-side left/right, label-offset nonnegative, style, stroke, stroke-width, color, font-size |
 
-## Themes
+Anchor row/key selection only on table wrapper; key-column/key pair inseparable, header explicit only, unique exact match. offset vs align-to exclusive. x/y point values reference element anchors only; one or two tokens (quoted when two), dx/dy default0. Waypoints cannot be endpoints; junction cannot be via. No point cycles or absolute arbitrary expressions. Connection endpoints either named/implicit element anchor or bare junction. Marker values none, arrow, open-arrow, diamond, open-diamond, circle; start default none, target default arrow unless junction. label is literal single-line, not Markdown. Default orthogonal, solid. Connector stroke must be opaque color (none not permitted for semantic edge; invalid presentation value falls back/warns); positive stroke-width, not zero. No theme may suppress edge or change endpoints. See bounded local routing and warning policy in connection draft. Shape route collision uses conservative bounding box but ignore the empty corners of its own endpoint box for the initial/final outward cardinal path; actual nominal silhouette entry is the endpoint violation. Other shape obstacles conservatively rectangular. Avoid false warning for every noncentral shape anchor.
 
-See the [theme design](native-graphics-theme.md) for proposed versioned JSON, independent graphics.theme configuration, two built-in palettes with identical geometry, default values, per-target named style patches, inheritance/override precedence, typography estimates and bounded local styling. Resolve before measuring. Only base text properties inherit; no CSS cascade, arbitrary font families or structural changes from themes. Valid local overrides win. Unknown/inapplicable named styles and separable presentation failures warn with fallback. Structural syntax/semantic ambiguity remains an error. Reference sources use built-in metric, properties, updated, summary and positive roles. SVG native text/tspan and precomputed sans/mono metrics remain the selected direction.
+## 6. Styling, measurement and recovery
 
-## Reference source A — Contract
+[Theme design](native-graphics-theme.md) supplies complete default palettes, typography and roles. Only text inherits. Named role patch then valid explicit overrides. Shapes/bars/icons defined in primitive design. Standalone icon uses normalized 24-unit geometry, conservative inset as defined there. All geometry solved before connections, no graph-driven layout.
 
-````markdown
-```graphic {#contract-k001 caption="Castoro's investment loan"}
-version: 1
+Classification: unknown/inapplicable structural key or kind, malformed grammar, duplicate IDs/keys, unsupported version/body, missing/ambiguous semantic targets, invalid track/placement/data syntax, unrepresentable geometry or unsafe SVG -> error. Recognized presentation-only fields with invalid finite/range/enum/color value or inapplicable to kind (e.g. radius on table) -> warn and ignore that field, default applies. A recognized structural field used on wrong target (e.g. value on card, weight on fixed circle) -> error. Unknown key cannot be assumed cosmetic -> error. For ambiguous classification, closed groups above determine structural vs presentation: P, D, kind, name/icon identity, required data/tracks/selectors, references, route/via/side/offset/align-to and marker/mark selection are structural; B/F/S, visual gaps, size (icon/circle requested size), label style/offset/at/side and table visual selector roles are presentation (malformed selector syntax/duplicate remains error). Nonfinite/unparseable dimension/data syntax remains error; finite conflicting size bounds recovered under layout policy. Unknown well-formed icon name -> placeholder; unknown style -> fallback. Invalid numeric relationship on bar with syntactically valid finite data -> visible value fallback. Collision and approximate font limitations warn, no hidden loss. No extra strictness switch. Check/build share diagnostics. Do not turn normal wrapping into warning. Exact diagnostic codes and product integration are next design step.
 
-::: grid {width=720 columns=2 gap=36}
-  ::: card {#contract span=2}
-    ## K001 · Castoro Holzwerke
+## 7. Reference corpus and remaining work
 
-    Investment loan
+Use [paired SVG and Markdown references A–E](native-graphics-references/README.md) as canonical complete authored examples, not duplicated in this document. They are independent design targets, not renderer results. Additional focused cases for parser isolation, escaped delimiters/icon tokens, row/column selectors, waypoint routing, standalone/heading icon and recovery; no separate full native application matrix per capability. No new element kinds in v1; full charts, quantitative timelines, arbitrary canvas, reusable parameterized components, local data binding, custom SVG and custom icon packs deferred.
 
-    ::: row {gap=24}
-      ::: text {style=metric weight=1}
-        # 1.000 BT
-      :::
-      ::: table {weight=2 style=properties}
-        | Property | Value |
-        |---|---:|
-        | Rate | 4 % fixed |
-        | Maturity | 31.12.2027 |
-        | Amortization | Bullet |
-      :::
-    :::
-  :::
-
-  ::: card {#interest}
-    ### Interest Leg
-
-    | Date | Amount |
-    |---|---:|
-    | 31.03. | 10 BT |
-    | 30.06. | 10 BT |
-    | 30.09. | 10 BT |
-    | 31.12. | 10 BT |
-
-    ::: spacer {grow=1}
-    :::
-
-    ---
-
-    **Total: 40 BT**
-  :::
-
-  ::: card {#principal}
-    ### Principal Leg
-
-    | Date | Amount |
-    |---|---:|
-    | 31.12. | 1.000 BT |
-
-    ::: spacer {grow=1}
-    :::
-
-    ---
-
-    **Total: 1.000 BT**
-  :::
-:::
-
-junction split {x=contract.bottom y="contract.bottom interest.top"}
-connect contract.bottom -> split
-connect split -> interest.top
-connect split -> principal.top
-```
-````
-
-Target: wide contract header, two aligned child cards, proper table columns, totals and visible connectors in the gap. An explicit gap-midpoint junction represents the shared branch; this is a design check, not a promised result.
-
-## Reference source B — Interest workflow
-
-````markdown
-```graphic {#interest-workflow}
-version: 1
-
-::: grid {width=760 columns="2fr 1fr" gap=36}
-  ::: card {#contracts row=1 column=1}
-    ## Source · Contracts
-
-    Revision R12 · 3 records
-
-    | ID | Nominal | Rate |
-    |---|---:|---|
-    | K001 | 1.000 | 4 % |
-    | K002 | 2.000 | BIBOR + 1 % |
-    | K003 | 500 | 5 % |
-  :::
-
-  ::: card {#rates row=1 column=2}
-    ## Source · Rates
-
-    Revision R08
-
-    # 3 %
-
-    BIBOR
-  :::
-
-  ::: card {#expand row=2 column=1}
-    ### Flat Map
-
-    Contract → Leg → Cashflow
-  :::
-
-  ::: card {#combine row=3 column=1 span=2}
-    ## Combine · Interest calculation
-
-    | ID | Formula | Amount |
-    |---|---|---:|
-    | K001/Q1 | 1.000 × 4 % / 4 | 10 BT |
-    | K002/Q1 | 2.000 × 4 % / 4 | 20 BT |
-    | K003/Y1 | 500 × 5 % | 25 BT |
-
-    3 cashflow records · 31.03.2027
-  :::
-
-  ::: card {#total row=4 column=1 span=2}
-    ## Group Reduce
-
-    Group key: 2027-03 / BT / Interest
-
-    ::: text {style=metric}
-      # 55 BT
-    :::
-
-    3 records → 1 result
-  :::
-:::
-
-anchor combine.contracts {side=top align-to=expand.bottom}
-anchor combine.rates {side=top align-to=rates.bottom}
-connect contracts.bottom -> expand.top
-connect expand.bottom -> combine.contracts
-connect rates.bottom -> combine.rates
-connect combine.bottom -> total.top {label="3 records"}
-```
-````
-
-Target: intentionally asymmetric layout with second source bypassing the first transformation through unoccupied space. Table alignment, text sizing, multi-source connections and connection labels must work without automatic graph layout. Financial assumptions: simplified annual/quarterly interest, K003's annual payment due 31 March, no principal payments in this slice. This is a pedagogical calculation, not a product workflow contract.
-
-## Reference source C — Revision comparison
-
-````markdown
-```graphic {#rates-correction}
-version: 1
-
-::: stack {width=720 gap=32}
-  ::: grid {columns=2 gap=24}
-    ::: card {#before}
-      ## G1
-
-      Rates · R08
-
-      # 3 %
-    :::
-    ::: card {#after style=updated}
-      ## G2
-
-      Rates · R09
-
-      # 4 %
-    :::
-  :::
-
-  ::: table {#delta row-styles="2:updated,4:summary" cell-styles="2.4:positive,4.4:positive"}
-    | Record | G1 | G2 | Delta |
-    |---|---:|---:|---:|
-    | K001/Q1 | 10 | 10 | — |
-    | K002/Q1 | 20 | 25 | +5 |
-    | K003/Y1 | 25 | 25 | — |
-    | Total | 55 | 60 | +5 |
-  :::
-
-  ::: grid {columns=2 gap=32}
-    ::: card {#contracts}
-      ### Contracts · R12
-
-      Unchanged · reuse
-    :::
-    ::: card {#rates style=updated}
-      ### Rates · R08 → R09
-
-      1 updated record
-    :::
-    ::: card {#combine span=2 style=updated}
-      ### Combine
-
-      0 Create / 1 Update / 0 Delete
-    :::
-    ::: card {#total span=2}
-      ### Group Reduce
-
-      # 60 BT
-
-      +5 BT compared with G1
-    :::
-  :::
-:::
-
-anchor combine.contracts {side=top align-to=contracts.bottom}
-anchor combine.rates {side=top align-to=rates.bottom}
-connect contracts.bottom -> combine.contracts
-connect rates.bottom -> combine.rates {style=updated}
-connect combine.bottom -> total.top {label="1 update"}
-```
-````
-
-Target: visually stable before/after cards, explicit row/cell emphasis, shared workflow shape. This example presumes a correction to the relevant reference-rate input before the final fixing and unchanged other execution inputs. No automatic delta computation or semantics inferred from the style names.
-
-## Extension roadmap and decision surface
-
-| Capability | Disposition |
-|---|---|
-| Nested layout, rich Markdown, styles, table alignment and selective highlighting | Core to the desired graphics. |
-| Anchors, explicit routing and labels, reserved whitespace | Core; proposed contract in connection design. |
-| Relative waypoints, explicit junctions, row/cell anchors including key selectors | Proposed v1; reference D exercises record lineage. |
-| Reusable cards/components and parameterized layouts | Later; expand into the same ordinary tree without introducing a second renderer. |
-| External data binding, expressions, conditional rendering | Separate decision; no arbitrary execution, loops or network in core. |
-| Heroicons outline icons (standalone, heading shorthand, inline) | Owner-approved v1 direction; [primitive design](native-graphics-primitives.md) defines proposed integration. |
-| Basic shape and quantitative bar leaves | Owner-approved v1 scope, proposed concrete rules in primitive design. |
-| Full charts, quantitative timelines, images | Later, driven by examples. |
-| Absolute-position canvas, overlays, arbitrary SVG inclusion | Separate decision, not a requirement for reference graphics. |
-| Custom SVG visual primitive / direct SVG file support | Deferred separate capability; no custom icon mechanism. |
-
-## Next design work
-
-Create exact designer-authored reference SVGs and compare the candidate grammar against them. Review the proposed [layout semantics](native-graphics-layout.md), review the proposed [connection rules](native-graphics-connections.md), decide text measurement library and fonts, theme schema, Markdown boundary parsing and compatibility tests before issuing a ready milestone. Distinguish structural/layout correctness from visual quality at actual DOCX/PPTX scale. New native SVG features may warrant focused consumer verification; don't impose a blanket full Office test matrix on every change.
-
-The proposed architecture and grammar must be promoted to an explicit project specification/accepted milestone when agreed. Existing figure, failure, output-commit and Office-independent core boundaries remain unchanged until then. No implementation handoff is authorized by this draft.
+This consolidation chooses a narrow graphics-only parsing boundary and explicit grammar. No .NET compilation/Markdig AST execution or native YADG rendering performed. Need focused validation of exact Markdig AST (especially pipe-table normalization), per-kind resolved theme defaults and icon data/license, metric provenance, preview and producer integration, and executor-feasible milestone planning before promotion to project authority. Existing YADG contracts remain unchanged.

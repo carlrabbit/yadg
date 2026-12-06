@@ -175,6 +175,21 @@ Shared element defaults:
   },
   "junction": {
     "fill": "$connector"
+  },
+  "icon": {
+    "size": 24,
+    "strokeWidth": 1.5
+  },
+  "shape": {
+    "fill": "$surface",
+    "stroke": "$border",
+    "strokeWidth": 1,
+    "padding": 8
+  },
+  "bar": {
+    "fill": "$accent",
+    "trackColor": "$subtle",
+    "height": 12
   }
 }
 ```
@@ -218,6 +233,12 @@ Named roles, common to both presets:
     "connection": {
       "stroke": "$border",
       "color": "$muted"
+    },
+    "bar": {
+      "fill": "$border"
+    },
+    "icon": {
+      "color": "$muted"
     }
   },
   "metric": {
@@ -249,6 +270,9 @@ Named roles, common to both presets:
     "card": {
       "fill": "$header",
       "fontWeight": "bold"
+    },
+    "bar": {
+      "fill": "$connector"
     }
   },
   "accent": {
@@ -277,6 +301,16 @@ Named roles, common to both presets:
     },
     "junction": {
       "fill": "$accent"
+    },
+    "shape": {
+      "fill": "$accentSurface",
+      "stroke": "$accent"
+    },
+    "bar": {
+      "fill": "$accent"
+    },
+    "icon": {
+      "color": "$accent"
     }
   },
   "positive": {
@@ -305,6 +339,16 @@ Named roles, common to both presets:
     },
     "junction": {
       "fill": "$positive"
+    },
+    "shape": {
+      "fill": "$positiveSurface",
+      "stroke": "$positive"
+    },
+    "bar": {
+      "fill": "$positive"
+    },
+    "icon": {
+      "color": "$positive"
     }
   },
   "updated": {
@@ -333,6 +377,16 @@ Named roles, common to both presets:
     },
     "junction": {
       "fill": "$updated"
+    },
+    "shape": {
+      "fill": "$updatedSurface",
+      "stroke": "$updated"
+    },
+    "bar": {
+      "fill": "$updated"
+    },
+    "icon": {
+      "color": "$updated"
     }
   },
   "negative": {
@@ -361,6 +415,16 @@ Named roles, common to both presets:
     },
     "junction": {
       "fill": "$negative"
+    },
+    "shape": {
+      "fill": "$negativeSurface",
+      "stroke": "$negative"
+    },
+    "bar": {
+      "fill": "$negative"
+    },
+    "icon": {
+      "color": "$negative"
     }
   },
   "error": {
@@ -389,16 +453,26 @@ Named roles, common to both presets:
     },
     "junction": {
       "fill": "$negative"
+    },
+    "shape": {
+      "fill": "$negativeSurface",
+      "stroke": "$negative"
+    },
+    "bar": {
+      "fill": "$negative"
+    },
+    "icon": {
+      "color": "$negative"
     }
   }
 }
 ```
 
-Role patches are target-specific: card, stack, row, grid, text, table, tableHeader, tableRow, tableCell, connection, anchor, junction, divider. A missing target means no patch and inapplicable role warning, not copying a card fill into a connection. default is implicit no patch, always available. Custom styles use same target/field rules. No special alias resolution; error is a second role with identical initial patches to negative. Roles are visual conventions only; use explicit visible terms such as "Updated", "Unchanged" or numeric delta, not color alone.
+Role patches are target-specific: card, stack, row, grid, text, table, tableHeader, tableRow, tableCell, connection, anchor, junction, divider, icon, shape, bar. A missing target means no patch and inapplicable role warning, not copying a card fill into a connection. default is implicit no patch, always available. Custom styles use same target/field rules. No special alias resolution; error is a second role with identical initial patches to negative. Roles are visual conventions only; use explicit visible terms such as "Updated", "Unchanged" or numeric delta, not color alone.
 
 ## Local presentation attributes and permitted fields
 
-Draft scope, reconcile fully in grammar consolidation. Theme JSON and source map to the same resolved properties; no arbitrary SVG attribute passthrough.
+The [consolidated grammar](native-graphics-grammar.md) controls source attribute applicability and recovery. Theme JSON and source map to the same resolved properties; no arbitrary SVG attribute passthrough.
 
 | Target | Local DSL presentation | Theme patch fields |
 |---|---|---|
@@ -411,17 +485,20 @@ Draft scope, reconcile fully in grammar consolidation. Theme JSON and source map
 | connection | style, stroke, stroke-width, color, font-size (plus existing connector grammar) | stroke, strokeWidth, color, fontSize, fontRole, fontWeight, fontStyle |
 | anchor | style, mark, label (plus existing position grammar) | fill, color, fontSize, fontRole, fontWeight, fontStyle |
 | junction | style, mark (plus existing point grammar) | fill |
+| icon | style, color, size, stroke-width | color, size, strokeWidth |
+| shape | style, fill, stroke, stroke-width, padding (symmetric), font-role, font-size, font-weight, font-style, color | same paint/text/padding fields camelCase |
+| bar | style, fill, track-color (height via sizing) | fill, trackColor, height |
 | spacer | no presentation attributes | none |
 
 Theme typography fontRole=sans/mono, fontWeight=normal/bold, fontStyle=normal/italic. Default font stacks are Arial, Liberation Sans, sans-serif and Courier New, Liberation Mono, monospace; metrics from selected Liberation release. No arbitrary family overrides. Source font-size positive, nonnegative widths/radii/spacing, finite. Clamp radius at paint time to half smaller box dimension (warn only if an explicit authored value is reduced, not normal rounded capsule sizing); no geometry inflation. Strokes inset within composition boxes. Color none allowed for fill/stroke, not text color or palette entries; stroke none charges zero stroke inset. Padding scalar, 2/4 values as in layout; JSON arrays, quoted numbers in DSL. Unknown structural directives/attributes still error; invalid recognized presentation override falls back and warns where safely separable from structure. Theme defaults cannot set structural fields. No silent override of authored valid local styles except documented recovery.
 
 ## Icons (approved direction; proposed field additions)
 
-Heroicons only; see [primitive design](native-graphics-primitives.md) for accepted pack scope, shared resource integration and proposed standalone/heading/inline semantics. Proposed icon target patches: inherited color, strokeWidth (default 1.5 in 24-unit coordinates), size (default 24 for standalone). Inline size 1em, heading shorthand measured as inline icon. Theme may not supply icon identity or visibility; standalone name and heading icon authored explicitly. Icon geometry/attribute matrix to consolidate. No custom SVG/icon providers in v1. These additions extend the target vocabulary above; complete JSON defaults will be reconciled in consolidation.
+Heroicons only; see [primitive design](native-graphics-primitives.md) for accepted pack scope, shared resource integration and proposed standalone/heading/inline semantics. Proposed icon target patches: inherited color, strokeWidth (default 1.5 in 24-unit coordinates), size (default 24 for standalone). Inline size 1em, heading shorthand measured as inline icon. Theme may not supply icon identity or visibility; standalone name and heading icon authored explicitly. See consolidated grammar and primitive design for exact attributes, geometry and inline layout. No custom SVG/icon providers in v1. Defaults and applicable roles are included in the JSON above.
 
 ## Shapes and bars (approved scope; proposed field additions)
 
-See [primitive design](native-graphics-primitives.md) for complete proposed geometry/data handling and theme defaults. Shape inherits text and accepts fill, stroke, strokeWidth, padding; default surface/border/1/8; semantic role patches reuse card fills/strokes. Bar uses fill, trackColor, height (default accent/subtle/12), semantic role colors for fills. Theme cannot assign shape kind, data, max, identity or topology. Full JSON and allowed-field matrix to reconcile at consolidation.
+See [primitive design](native-graphics-primitives.md) for complete proposed geometry/data handling and theme defaults. Shape inherits text and accepts fill, stroke, strokeWidth, padding; default surface/border/1/8; semantic role patches reuse card fills/strokes. Bar uses fill, trackColor, height (default accent/subtle/12), semantic role colors for fills. Theme cannot assign shape kind, data, max, identity or topology. Defaults and roles are included above; consolidated grammar controls source attributes.
 
 ## Typography and measurement defaults
 
@@ -429,7 +506,7 @@ Retain owner-preferred precomputed advance metrics, native SVG text/tspan, no ru
 - font size is SVG logical units; default 16; tables 14; labels 12. h1/h2/h3 multiply effective base size by 1.65/1.25/1.1; do not add an extra size increment for inline emphasis. Metrics role sets base size 20, so a metric h1 is 33.
 - Measure normalized (NFC) Unicode scalars from static face advances, including significant spaces. Preserve original display text. A run uses its specified face and size. For one candidate line reserve sum of run advances times (1+widthAllowance) plus two times edgeAllowanceEm times largest run font size. Empty line has zero text width; baseline/height remain base size. Do not apply width allowance per character or introduce letter spacing in SVG. Reserve overhang only at line edges, not between adjacent styled runs. Emit one positioned text line with tspans for styles, no artificial gaps between runs; left/center/right alignment uses SVG text-anchor start/middle/end respectively, using reserved edge inset for start/end. No textLength forced stretching.
 - For each line compute maximum scaled ascent A and absolute descent D across its runs from precomputed face metrics. Include base text size/face for empty line. Natural line box = max(A+D+max scaled nonnegative lineGap, lineHeight*largest size); baseline from top = A + (boxHeight-A-D)/2. LineHeight is multiplier >=1; widthAllowance/edgeAllowanceEm nonnegative. At size 16, sans hhea A=14.484375, D=3.390625, lineGap=.5234375, 1.3em=20.8, baseline 15.946875 from line box top. Mixed runs share baseline. This is conservative estimated geometry, not ink-precise or Office guarantee. Default safety margin is a provisional design value, calibrated through real reference review; no separate native verification gate.
-- Use greedy wrapping at legal whitespace breaks; preserve nonbreaking spaces as indivisible; no automatic hyphenation or arbitrary identifier splitting. Markdig soft breaks normalized to spaces and hard breaks force a new line; inline code remains an indivisible span unless its own literal spaces are explicitly treated under final grammar. Full whitespace, list and break grammar in consolidation. If token or requested slot cannot fit, use existing content-preserving growth and warnings. Unknown scalar uses 1em provisional width, original Unicode stays in SVG and warn once per distinct unsupported scalar per figure; no shaping guarantee outside supported English/German Latin text and common symbols. No host font installation or font parser at runtime. Actual font fallback remains a limitation. Font metrics provenance and appropriate data notice remain pending before production adoption.
+- Use greedy wrapping at legal whitespace breaks; preserve nonbreaking spaces as indivisible; no automatic hyphenation or arbitrary identifier splitting. Markdig soft breaks normalized to spaces and hard breaks force a new line; inline code remains an indivisible span unless its own literal spaces are explicitly treated under final grammar. See consolidated grammar for whitespace, list and inline-icon layout. If token or requested slot cannot fit, use existing content-preserving growth and warnings. Unknown scalar uses 1em provisional width, original Unicode stays in SVG and warn once per distinct unsupported scalar per figure; no shaping guarantee outside supported English/German Latin text and common symbols. No host font installation or font parser at runtime. Actual font fallback remains a limitation. Font metrics provenance and appropriate data notice remain pending before production adoption.
 
 ## Custom theme example
 
