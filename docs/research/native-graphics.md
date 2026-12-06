@@ -52,7 +52,7 @@ Owner direction accepted in discussion on 2026-12-06: native DSL; SVG; no automa
 
 ## Open investigations
 
-1. Final grammar, layout constraint semantics, authoring ergonomics and extension boundaries. See companion draft.
+1. Final grammar, layout constraint semantics, authoring ergonomics and extension boundaries. See companion [grammar](native-graphics-grammar.md), [layout](native-graphics-layout.md) and [connection](native-graphics-connections.md) drafts. The connection pass proposes explicit relative points, row/cell anchors and bounded local routing rather than auto graph layout; real output remains unverified.
 2. Text measurement, font resolution, line breaking and Office rendering compatibility. Compare a small number of established .NET approaches with known fonts, Unicode, mixed styles and wrapping; decide how to make output reproducible and prevent overlaps. No library selected or tested here.
 3. Theme schema, style roles, preview/export command contract, diagnostic policy, and shared SVG validation factoring.
 4. Reference SVGs and corresponding complete source samples; visual comparison and realistic baseline implementer feasibility before milestone readiness.

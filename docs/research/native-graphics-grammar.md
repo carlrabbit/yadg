@@ -1,6 +1,6 @@
 # Design exploration — YADG Graphics grammar v1
 
-Status: proposal for discussion, not implemented, not an accepted specification or a ready milestone. 2026-12-06. [Motivation and evidence](native-graphics.md). See [composition and layout design](native-graphics-layout.md) for the refined sizing and element rules; it elaborates this draft.
+Status: proposal for discussion, not implemented, not an accepted specification or a ready milestone. 2026-12-06. [Motivation and evidence](native-graphics.md). See [composition and layout design](native-graphics-layout.md) for the refined sizing and element rules; it elaborates this draft. See [connection design](native-graphics-connections.md) for anchors, points, routing and reference D.
 
 ## Language direction
 
@@ -10,7 +10,7 @@ The language must express the rich credit contract, record-bearing interest work
 
 ## Proposed document grammar
 
-Use the existing explicit figure fence shape: lower-case `graphic {#figure-id caption="Optional caption"}`. Figure ID mandatory and workspace-wide; no automatic detection. Internal IDs are case-sensitive and unique per graphic. They are not document references. A required `version: 1` line is the first nonblank body line; one root layout container follows; then optional anchor and connection declarations. Proposed root width is 720 logical SVG units unless specified; height is content-driven unless fixed. Width is not a page or slide measurement.
+Use the existing explicit figure fence shape: lower-case `graphic {#figure-id caption="Optional caption"}`. Figure ID mandatory and workspace-wide; no automatic detection. Internal IDs are case-sensitive and unique per graphic. They are not document references. A required `version: 1` line is the first nonblank body line; one root layout container follows; then optional anchor, waypoint, junction and connection declarations. Proposed root width is 720 logical SVG units unless specified; height is content-driven unless fixed. Width is not a page or slide measurement.
 
 ```text
 graphic-body = version-line, root-container, { declaration };
@@ -22,17 +22,20 @@ attributes = "{", { id | key "=" value }, "}";
 id = "#", identifier;
 identifier = letter, { letter | digit | "_" | "-" };
 value = bare-token | double-quoted-string;
-declaration = anchor | connection;
+declaration = anchor | waypoint | junction | connection;
 anchor = "anchor", element-id "." port-id, attributes;
+waypoint = "waypoint", point-id, attributes;
+junction = "junction", point-id, attributes;
 connection = "connect", endpoint, "->", endpoint, [ attributes ];
-endpoint = element-id "." anchor-name;
+element-anchor = element-id "." anchor-name;
+endpoint = element-anchor | junction-id;
 ```
 
 This is a schematic production grammar; literal token separation, quoted escapes and Markdown block integration are elaborated below. Horizontal spaces separate tokens. Keys/kinds/enum tokens are lower-case kebab-case; IDs match existing YADG ASCII ID grammar. Quoted strings may contain spaces and use \\" and \\ escapes (only quote and backslash); no arbitrary expressions. Numbers use invariant decimal syntax, finite values only. Duplicate or unknown keys and unsupported versions fail. Blank lines allowed. Structural lines match whole lines, not prefixes of ordinary prose.
 
 ### Nesting and Markdown boundaries
 
-Use two spaces per nesting level for directives and content. Closing `:::` matches the opener's indentation. Strip the current directive's body indentation before handing Markdown to Markdig; retain relative list indentation. Tabs in structural indentation, mismatched closers and unclosed blocks are errors. No indentation-based code blocks or fenced code inside v1. A directive marker at the beginning of a Markdown paragraph can be escaped as literal text; do not scan inside table cells or inline code. Top-level anchor/connect declarations occur only after the root closes. Nested declarations are invalid. Use a focused structural parser and the existing Markdown AST for supported content; exact integration approach remains a design/implementation investigation. Do not build a second general Markdown parser or reuse the ordinary document-table ID requirement inside graphics.
+Use two spaces per nesting level for directives and content. Closing `:::` matches the opener's indentation. Strip the current directive's body indentation before handing Markdown to Markdig; retain relative list indentation. Tabs in structural indentation, mismatched closers and unclosed blocks are errors. No indentation-based code blocks or fenced code inside v1. A directive marker at the beginning of a Markdown paragraph can be escaped as literal text; do not scan inside table cells or inline code. Top-level anchor/waypoint/junction/connect declarations occur only after the root closes. Nested declarations are invalid. Use a focused structural parser and the existing Markdown AST for supported content; exact integration approach remains a design/implementation investigation. Do not build a second general Markdown parser or reuse the ordinary document-table ID requirement inside graphics.
 
 ## Layout vocabulary
 
@@ -53,7 +56,7 @@ All containers nest; row/grid children are explicit directives so a paragraph ne
 | Attribute | Accepted form |
 |---|---|
 | `width`, `height` | positive logical units or `auto`; omitted = parent sizing rules. Root has a finite width; fixed height is a constraint, never clip silently. |
-| `min-width`, `max-width`, `min-height`, `max-height` | optional finite positive bounds, min <= max |
+| `min-width`, `max-width`, `min-height`, `max-height` | optional finite positive bounds; conflicting finite positive bounds are relaxed with warnings |
 | `padding`, `gap` | nonnegative logical units; padding also accepts quoted 2/4-value shorthand; gap for layout containers |
 | `row-gap`, `column-gap` | grid-only overrides for individual axes |
 | `grow` | direct stack/card spacer only: positive share of spare height |
@@ -81,17 +84,17 @@ Table header is distinct from data rows. Numeric column alignment is authored by
 
 ## Anchors and connectors
 
-Every identified layout/content element exposes `top`, `bottom`, `left`, `right` at side midpoints. A named anchor declaration defines a side and offset fraction expressed as percent of side length, measured left-to-right or top-to-bottom. Named anchors cannot shadow defaults. Multiple named anchors on one side are allowed; duplicates and missing IDs are errors. Ports need not be visible; optional visible markers can be decided later. Initial table wrapper anchors are supported; per-record row/cell anchors need a separate address/geometry design.
+See the [connection design](native-graphics-connections.md) for refined grammar, endpoint selectors, relative points, local routing algorithm, labels, warnings and complete record-lineage reference. All connections resolve after layout recovery; they never move composition elements. Element sides expose implicit midpoint anchors. Named anchors select side/offset or project another anchor via align-to. Table anchors may select a data row by ordinal or unique exact key, optionally a cell. Junctions are explicit shared endpoints; waypoints are intermediate routing points. Both use anchor-derived axis coordinates rather than handwritten absolute coordinates.
 
 ```text
-anchor combine.contracts {side=top offset=25%}
-anchor combine.rates {side=top offset=75%}
-connect contracts.bottom -> combine.contracts {route=orthogonal}
-connect rates.bottom -> combine.rates {route=orthogonal}
-connect combine.bottom -> total.top {label="3 records" route=straight}
+anchor combine.contracts {side=top align-to=expand.bottom}
+anchor combine.rates {side=top align-to=rates.bottom}
+connect expand.bottom -> combine.contracts
+connect rates.bottom -> combine.rates
+connect combine.bottom -> total.top {label="3 records"}
 ```
 
-Proposed connection attributes: `route=straight|orthogonal`, `line=solid|dashed|dotted`, `start-arrow=none|arrow`, `end-arrow=none|arrow`, `label="..."`, `style=...`, optional local `#id`. Default orthogonal, solid and target arrow; no requirement for configurable corner radius. Orthogonal routing should be deterministic, honor explicit endpoint sides, and use only horizontal/vertical segments. Simple direct or midpoint-bend route is sufficient for aligned source/target sides. For complex paths we need explicitly controlled waypoints/corridors: evaluate references to spacer anchors or logical-unit points and a compact via grammar; do not claim a complete automatic router. Do not silently route through unrelated content or move boxes. Report connector and label collisions as nonblocking visual warnings if a safe, semantically faithful graphic can still be produced; exact routing and label recovery to be resolved against reference cases.
+Connection attributes: route (orthogonal default, straight), via, line, start-marker, end-marker, label, label-at, label-side, label-offset, style, bounded local line/label overrides and optional local ID. Markers include arrow/diamond/circle variants; no Bezier in v1. A target junction has no arrow by default. Relative point references and named row/cell anchors are part of proposed v1. Unresolved/ambiguous semantic targets are errors; routing conflicts and label overlaps are ordinary nonblocking warnings. No silent edge omission or graph topology changes.
 
 ## Themes
 
@@ -157,12 +160,14 @@ version: 1
   :::
 :::
 
-connect contract.bottom -> interest.top
-connect contract.bottom -> principal.top
+junction split {x=contract.bottom y="contract.bottom interest.top"}
+connect contract.bottom -> split
+connect split -> interest.top
+connect split -> principal.top
 ```
 ````
 
-Target: wide contract header, two aligned child cards, proper table columns, totals and visible connectors in the gap. A shared branch rather than overlapping coincident paths may need a junction or explicit via; this is a design check, not a promised result.
+Target: wide contract header, two aligned child cards, proper table columns, totals and visible connectors in the gap. An explicit gap-midpoint junction represents the shared branch; this is a design check, not a promised result.
 
 ## Reference source B — Interest workflow
 
@@ -224,8 +229,8 @@ version: 1
   :::
 :::
 
-anchor combine.contracts {side=top offset=33%}
-anchor combine.rates {side=top offset=83%}
+anchor combine.contracts {side=top align-to=expand.bottom}
+anchor combine.rates {side=top align-to=rates.bottom}
 connect contracts.bottom -> expand.top
 connect expand.bottom -> combine.contracts
 connect rates.bottom -> combine.rates
@@ -294,8 +299,8 @@ version: 1
   :::
 :::
 
-anchor combine.contracts {side=top offset=25%}
-anchor combine.rates {side=top offset=75%}
+anchor combine.contracts {side=top align-to=contracts.bottom}
+anchor combine.rates {side=top align-to=rates.bottom}
 connect contracts.bottom -> combine.contracts
 connect rates.bottom -> combine.rates {style=updated}
 connect combine.bottom -> total.top {label="1 update"}
@@ -309,8 +314,8 @@ Target: visually stable before/after cards, explicit row/cell emphasis, shared w
 | Capability | Disposition |
 |---|---|
 | Nested layout, rich Markdown, styles, table alignment and selective highlighting | Core to the desired graphics. |
-| Anchors, explicit routing and labels, reserved whitespace | Core; exact routing semantics need work. |
-| Explicit complex routing / junctions, per-row anchors | Evaluate against reference SVGs before finalizing v1 scope. |
+| Anchors, explicit routing and labels, reserved whitespace | Core; proposed contract in connection design. |
+| Relative waypoints, explicit junctions, row/cell anchors including key selectors | Proposed v1; reference D exercises record lineage. |
 | Reusable cards/components and parameterized layouts | Later; expand into the same ordinary tree without introducing a second renderer. |
 | External data binding, expressions, conditional rendering | Separate decision; no arbitrary execution, loops or network in core. |
 | Bar charts, quantitative timelines, shapes, images/icons | Later or bounded additions driven by examples; no new renderer per diagram type. |
@@ -319,6 +324,6 @@ Target: visually stable before/after cards, explicit row/cell emphasis, shared w
 
 ## Next design work
 
-Create exact designer-authored reference SVGs and compare the candidate grammar against them. Review the proposed [layout semantics](native-graphics-layout.md), decide concrete connector routing/label/diagnostic rules, text measurement library and fonts, theme schema, Markdown boundary parsing and compatibility tests before issuing a ready milestone. Distinguish structural/layout correctness from visual quality at actual DOCX/PPTX scale. New native SVG features may warrant focused consumer verification; don't impose a blanket full Office test matrix on every change.
+Create exact designer-authored reference SVGs and compare the candidate grammar against them. Review the proposed [layout semantics](native-graphics-layout.md), review the proposed [connection rules](native-graphics-connections.md), decide text measurement library and fonts, theme schema, Markdown boundary parsing and compatibility tests before issuing a ready milestone. Distinguish structural/layout correctness from visual quality at actual DOCX/PPTX scale. New native SVG features may warrant focused consumer verification; don't impose a blanket full Office test matrix on every change.
 
 The proposed architecture and grammar must be promoted to an explicit project specification/accepted milestone when agreed. Existing figure, failure, output-commit and Office-independent core boundaries remain unchanged until then. No implementation handoff is authorized by this draft.
