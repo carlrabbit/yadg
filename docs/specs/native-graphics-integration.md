@@ -20,7 +20,7 @@ Inspected planning revision `8aa997272398df4ae1bc4ee98f1b38da4962380c`. Existing
 
 Existing workspace, direct DOCX and PPTX YOLO paths also perform raw-source regex pre-scans for code spans and/or thematic separators. Graphic fence bodies must be excluded from those pre-scans (use actual AST fence spans; not ad hoc triple-backtick string search). Otherwise legal graphics inline code and dividers could produce false outer-policy degradations. Preserve ordinary-source diagnostics and other producer behavior; focus change on new graphic fence isolation. The observed PPTX caption mismatch can be recorded for separate correction rather than expanding this milestone by accident.
 
-## 2. Proposed preview command
+## 2. Preview command
 
 ```powershell
 yadg graphics preview --source contracts.md --id contract-k001 --output contract.svg
@@ -55,7 +55,7 @@ Validate argument counts/forbidden combinations before operations. Domain invali
 
 Keep the implementation in existing Yadg.Core, organized under Graphics/ by responsibility; no new project, plugin framework or public general renderer SDK merely for folder separation. Internal model has no Open XML or Office references. Use existing Markdig dependency, System.Text.Json, XML writer/reader and built-in resources.
 
-Proposed organization (names illustrative, responsibility boundaries intentional):
+Organization (names illustrative, responsibility boundaries intentional):
 - Graphics/Parsing: shared fence recognition for graphic only (exact metadata, literal body, source span, location); structural lexer/parser, scoped Markdig AST conversion and IconInline parser.
 - Graphics/Model: typed element tree, Markdown runs/blocks, table cell data, attributes, IDs, anchors, points, connections; validation before measurement.
 - Graphics/Styling: typed immutable resolved theme, defaults, palette references and local/role resolution. Config reader integration remains existing WorkspaceValuesParser.
@@ -79,13 +79,13 @@ Both formats: parse, resolve, measure and route once per source/operation as cur
 
 Add optional root graphics mapping, only theme key, to both existing schema-v1 workspace and direct allowlists and parser. `graphics.theme: light | dark | relative path to JSON` case-sensitive built-ins, default light. Existing front-matter structural validity, duplicate roots/keys, unsupported schema, unsupported keys and invalid YAML types remain errors. A syntactically valid string that cannot resolve a graphics theme (missing file, inaccessible/escaping path, invalid JSON/version, invalid recognized presentation fields) follows owner-approved visual fallback. Never reinterpret an invalid explicit theme as success without warning. Validate configured theme once per invocation even without selected graphic, like existing theme-loading scope; downstream render/publish untouched. Resolve only config-location-relative local file path; reject URI, rooted/UNC/drive-relative paths, wildcards, escaping traversal and reparse/link escape without reading target; fallback to light with warning. Custom valid base light/dark, property-by-property patch per theme design. Invalid base falls back light with warning; duplicate JSON properties in same object invalidate theme file and fallback light with warning (no last-one-wins ambiguity). No custom theme chain. Use immutable resolved object in WorkspaceValues rather than reread file every figure; no persistent cache. For absent/unparseable file, unknown theme version or non-object use complete light fallback. For valid partial object, ignore invalid property and preserve valid defaults/patches. Existing DiagramForge theme errors remain unchanged, not converted to graphics fallback.
 
-Proposed code families (stable meaning, not exact message snapshot):
+Code families (stable meaning, not exact message snapshot):
 - YADG-GRAPHIC-001: explicit fence identity/metadata/body boundary invalid.
 - YADG-GRAPHIC-002: structural/Markdown/attribute/data grammar error.
 - YADG-GRAPHIC-003: invalid/ambiguous identity, placement or endpoint reference.
 - YADG-GRAPHIC-004: unproducible safe finite geometry, internal rendering failure.
 - YADG-GRAPHIC-005: unsafe or invalid generated SVG.
-- YADG-GRAPHIC-WARN-001: recoverable size/constraint growth or other layout deviation.
+- YADG-GRAPHIC-WARN-001: recoverable size/constraint growth, missing trailing data-row cells, or other layout deviation.
 - YADG-GRAPHIC-WARN-002: presentation/theme/style fallback or invalid selector.
 - YADG-GRAPHIC-WARN-003: text/unsupported glyph/icon fallback.
 - YADG-GRAPHIC-WARN-004: connection routing/marker/label/visual-bound recovery.
@@ -108,7 +108,7 @@ Preparation files are under [eng/graphics](../../eng/graphics/README.md): exact 
 
 ### Font metrics
 
-Prepared full data-only resource in this branch: eight faces, exact Debian fonts-liberation 1:2.1.5-3 binaries, FontTools 4.63.0 extraction, SHA-256 and original OFL notice; see [resource preparation](../../eng/graphics/README.md). 18,528 mapped advances across eight faces; 209,901 bytes, deterministic repeated extraction. Git blob matched the local bytes. Treat metric resource as OFL-1.1 data separately from MIT code, include original notice in package. No font binaries or runtime generator, native renderer, font installer, Python or font parser. Embed data in core at implementation. Missing scalar fallback, font-substitution and Office fidelity limitations remain. No resvg/librsvg requirement.
+Prepared full data-only resource in this branch: eight faces, exact Debian fonts-liberation 1:2.1.5-3 binaries, FontTools 4.63.0 extraction, SHA-256 and original OFL notice; see [resource preparation](../../eng/graphics/README.md). 18,528 mapped advances across eight faces; 209,901 bytes, deterministic repeated extraction. Git blob matched the local bytes. Treat metric resource as OFL-1.1 data separately from MIT code, include original notice in package at THIRD-PARTY-NOTICES/LiberationFonts/LICENSE. Extend existing package inspection to verify this entry and THIRD-PARTY-NOTICES/Heroicons/LICENSE, embedded data availability and absence of bundled font binaries or a new runtime dependency. No font binaries or runtime generator, native renderer, font installer, Python or font parser. Embed data in core at implementation. Missing scalar fallback, font-substitution and Office fidelity limitations remain. No resvg/librsvg requirement.
 
 
 ## Verification
