@@ -49,8 +49,10 @@ Use two spaces per nesting level for directives and content. Closing `:::` match
 | `table` | Exactly one Markdown pipe table; explicit wrapper for table ID, grid placement, style or highlights. Plain pipe tables in stacks/cards also work. |
 | `spacer` | Empty body; explicit reserved space, can have ID/anchors; no visible paint. |
 | `icon` | Empty-body fixed-square leaf, Heroicons outline only; see [primitive design](native-graphics-primitives.md) for standalone/heading/inline proposals. |
+| `shape` | Circle/ellipse/diamond/hexagon, empty or one inline-rich paragraph. |
+| `bar` | Empty-body proportional track, single value or explicit segments. |
 
-All containers nest; row/grid children are explicit directives so a paragraph never accidentally becomes an extra grid cell. Stack/card children may mix ordinary headings, paragraphs, lists, pipe tables, dividers and nested directives. All leaves can be wrapped in an identified directive when a connection or explicit placement is needed. `card` is a convenience container style; a separate properties or metric primitive is not required initially (two-column table or styled heading/text). Ordinary leaf body content must not contain directives. Empty containers are invalid; spacer and icon are empty-body leaves. No chart engine, generic shapes canvas or UI controls in the initial grammar. Basic shape and bar leaves remain candidates for owner review.
+All containers nest; row/grid children are explicit directives so a paragraph never accidentally becomes an extra grid cell. Stack/card children may mix ordinary headings, paragraphs, lists, pipe tables, dividers and nested directives. All leaves can be wrapped in an identified directive when a connection or explicit placement is needed. `card` is a convenience container style; a separate properties or metric primitive is not required initially (two-column table or styled heading/text). Ordinary leaf body content must not contain directives. Empty containers are invalid; spacer, icon and bar are empty-body leaves; shape may be empty. No chart engine, generic shapes canvas or UI controls in the initial grammar. Basic shape and bar leaves are owner-approved scope; see primitive design.
 
 ### Common layout attributes (proposal)
 
@@ -320,7 +322,7 @@ Target: visually stable before/after cards, explicit row/cell emphasis, shared w
 | Reusable cards/components and parameterized layouts | Later; expand into the same ordinary tree without introducing a second renderer. |
 | External data binding, expressions, conditional rendering | Separate decision; no arbitrary execution, loops or network in core. |
 | Heroicons outline icons (standalone, heading shorthand, inline) | Owner-approved v1 direction; [primitive design](native-graphics-primitives.md) defines proposed integration. |
-| Basic shape and quantitative bar leaves | Candidate additions for review; geometry/value semantics not finalized. |
+| Basic shape and quantitative bar leaves | Owner-approved v1 scope, proposed concrete rules in primitive design. |
 | Full charts, quantitative timelines, images | Later, driven by examples. |
 | Absolute-position canvas, overlays, arbitrary SVG inclusion | Separate decision, not a requirement for reference graphics. |
 | Custom SVG visual primitive / direct SVG file support | Deferred separate capability; no custom icon mechanism. |

@@ -1,6 +1,6 @@
 # Design exploration — Graphics visual primitives
 
-Status: 2026-12-06. Icon direction accepted by owner; specific integration/geometry rules below remain proposals to consolidate. Other primitive candidates are not yet selected. Research, not an implementation contract or ready milestone. See [grammar](native-graphics-grammar.md), [layout](native-graphics-layout.md), [connections](native-graphics-connections.md), [theme](native-graphics-theme.md).
+Status: 2026-12-06. Icon, shape and bar scope accepted by owner; specific integration/geometry rules below remain proposals to consolidate. Research, not an implementation contract or ready milestone. See [grammar](native-graphics-grammar.md), [layout](native-graphics-layout.md), [connections](native-graphics-connections.md), [theme](native-graphics-theme.md).
 
 ## Accepted icon scope and rationale
 
@@ -41,34 +41,45 @@ Standalone icon: empty-body leaf with positive requested square size (default 24
 
 Theme additions to consolidate: icon default size 24, strokeWidth 1.5, inlineSizeEm 1, inherited color; icon target patch fields color, strokeWidth, size (standalone default); card icon presence/name structural authored only, never automatic based on role. Exact per-target allowed attributes, parser and extent calculation must be finalized before implementation. This is a fixed geometry leaf, not a new layout engine.
 
-## Other primitives — proposals for owner review
+## Agreed final primitive scope — shape and bar
 
-Favor a small set of new capabilities, not a collection of specialized diagram renderers. Each primitive should be a measured leaf or an explicit use of existing layout. Preserve explicit information, no graph auto-layout or hidden data transformations.
+Owner accepted both additions on 2026-12-06. Ten directive kinds are the v1 design boundary; no more specialized primitives without an identified reference need. The following concrete rules are proposed planner decisions, to review/consolidate before handoff.
 
-### 1. Basic geometric shapes
-
-Candidate `shape` leaf for simple symbolic elements: ellipse/circle, diamond, optionally hexagon, with optional short Markdown text. Rectangles/rounded rectangles already covered by card or decorated text; no need to duplicate them unless a uniform shape syntax improves authoring. Example:
+### Shapes
 
 ```markdown
-::: shape {#valid kind=diamond width=180 height=96 style=accent}
+::: shape {#decision kind=diamond width=180 height=96 style=accent}
   Valid?
 :::
-```
-
-Useful for decision/state markers and small symbols in mixed rich-content graphics. Shape has ordinary outer-box sizing, explicit four side anchors at true cardinal boundary points, no arbitrary path/rotation/freeform coordinate system. Content must fit a conservative inscribed rectangle (not entire shape bounding box), grow with warning instead of clipping. For diamond use centered box half outer width/height; ellipse inscribed centered rectangle width/height 1/sqrt(2) of inner dimensions; exact stroke/padding and natural/fixed sizing interactions need design before adoption. Keep to a short text leaf rather than arbitrary tables/nested content within nonrectangular shapes. For standalone unlabeled symbol body may be empty; meaningful information belongs in nearby text/label. Dedicated shape candidate is not yet a binding vocabulary addition.
-
-### 2. Quantitative horizontal bars
-
-A compact measured `bar` leaf expresses proportional length, useful inside dashboard cards and comparison rows. Proposal:
-
-```markdown
-::: bar {value=600 max=640 style=accent height=12}
+::: shape {kind=circle size=48}
+  **01**
 :::
 ```
 
-This fills 600/640 = 93.75% of a common track. Author supplies units/label using ordinary adjacent text; renderer must not infer percentage from nearby labels. Values finite and nonnegative; max strictly positive. Common explicit max and same arranged track width required for comparisons; author owns scale. Do not silently clamp an out-of-range value or draw a misleading ratio; preserve visible numeric value and issue warning with explicit overflow treatment (e.g. overflow mark plus original value), design exact policy before adoption. Negative/signed bars and axes, auto scales, pie charts, plot legends not in this candidate. Segment stacks could be later small extension of same bar model if concrete use requires; avoid separate chart DSL now. Proposed bar role styles supply foreground and track colors, height and padding only; data and domain meaning never from theme. No implicit calculation of collateral values, deltas or other financial numbers beyond drawing ratio supplied by author.
+Kind is required: circle, ellipse, diamond, hexagon. Rectangular and rounded elements already exist as decorated text/card; no duplicate kind needed. Body empty or one Markdown paragraph with supported inline text (including emphasis and icons); no nested blocks, tables or directives. Text centered horizontally and vertically. A labelled shape is a measured leaf, not a container. All shapes have ordinary local ID, grid placement, slot alignment, and style. Circle uses size (default 48) instead of width/height; fixed requested square, no stretch. Measure the natural unwrapped paragraph (hard breaks retained) first, choose diameter at least the requested size and sufficient for its inscribed text rectangle on both axes. Grow/warn on insufficient size; no width-height feedback loop. Treat its resulting square as fixed-width in row allocation. No authored min/max or weight on circle; use size and alignment. Ellipse, diamond and hexagon use ordinary width/height/min/max and weight; unlabelled default preferred/minimum 48 on both axes unless explicit size smaller. Labelled shapes derive intrinsic widths and natural height from text, including padding. For noncircle the height is measured after width allocation, width never depends on measured height.
 
-Example motivation: collateral limit 640 BT, allocated 600 BT, remaining 40 BT, each from authored example. A pair of horizontal bars using common 800 BT scale can depict valuation vs eligible/allocated; keep numeric labels and distinguish quantities explicitly. Do not infer collateral eligibility, haircut or funds availability. A comparative bar within table cell may require a new inline/block content model and is not included in the initial leaf proposal; row/grid composition already provides adjacent labels and values.
+Use an outer bounding rectangle (W,H), stroke width s (zero if stroke none), centered similar shape drawn on bounds reduced by s with round joins, so stroke stays within outer bounds. Compute conservative centered inscription rectangle within the stroke-centerline shape: multiply its width/height by factors (ellipse/circle 1/sqrt(2),1/sqrt(2); diamond 1/2,1/2; hexagon 1/2,1). Then subtract 2s and symmetric padding (scalar, or two values vertical/horizontal), clamped to nonnegative text area. This is intentionally conservative; derive required outer width by inverting the same equation, and height likewise after wrapping. Geometry: ellipse axes half the stroke-centerline bounds; diamond vertices at four cardinal midpoints; hexagon horizontal top/bottom edges from quarter to three-quarter width, points centered left/right. No rotation or custom paths. For circle use same factor as ellipse with equal dimensions. Radius does not apply. Text is centered in safe rectangle; grow instead of clip/shrink. Stroke and fill resolved from theme. Empty shapes still measure finite positive size.
+
+Implicit top/bottom/left/right use actual cardinal boundary (outer nominal silhouette); named anchor offset/align-to uses its ordinary axis coordinate, then intersects the corresponding half of the nominal shape boundary, not the bounding-box corner. Keep cardinal outward normal as routing direction. Projection/clamping uses actual outer bounds; at extreme positions, shared corner contacts allowed. For ellipse use y=centerY±(H/2)*sqrt(1-((x-centerX)/(W/2))^2) and symmetric x formula; diamond/hexagon use piecewise linear interpolation. Tiny stroke/round-join deviations from nominal boundary are accepted approximations. Protect bounding rectangle conservatively in routing. No additional geometry solver.
+
+### Bars
+
+```markdown
+::: bar {value=600 max=800 height=12 style=accent}
+:::
+::: bar {max=640 segments="600:accent,40:updated" height=20}
+:::
+```
+
+Empty body, exactly one value or segments, required max. All finite invariant-decimal values. Segments comma-separated value:style pairs; ordered, nonnegative, style must be a named bar role (unknown style uses default color with warning). Allow repeated styles; zero value segments paint no width. Max strictly positive. A bar is one measured outer track with ordinary width/height, alignment, grid placement, ID and side anchors; no segment anchors or text in segment. Default height 12, minimum width 48, preferred width 160 (unless authored explicit width); default horizontal stretch. No padding, radius, border, axis, labels, auto-scale, stacking beyond the supplied ordered values. Explicit height is track height. Fill segment width = trackWidth * value/max. Single bar starts at left; multiple segments accumulate exact full-precision fractions, leaving unfilled track for unused capacity. Common comparison scales/widths are authored, not inferred. Adjacent labels and legends use existing text/layout; no automatic domain values or unit interpretation. Color and track-color are resolved via theme; segment role changes fill only, not track or size. Source fill and track-color may be opaque hex or palette reference. Single bar style controls fill/track defaults; segment style overrides individual fills. Do not silently clamp negative values or overflows: for max<=0, negative value/segment, or total>max (with numeric comparison tolerance 1e-9 * max(1,abs(max),abs(total))), render a visible text fallback instead of a proportional track, preserving all authored numeric values and scale (e.g. "Out of range: 700 / 640" or "Out of range: 600 + 80 / 640"). Warn; use ordinary base text sizing and growth to fit, retain element ID and anchors on fallback rectangle. No misleading saturated ratio, invented scale or omission. Nonfinite/unparseable numbers and missing/ambiguous data attributes remain semantic source errors. Normal bars keep labels authored separately; for segments use explicit legend, not color alone.
+
+### Theme additions
+
+Shape default fill=$surface, stroke=$border, strokeWidth=1, padding=8, inherited base text; same card semantic fills/strokes for accent/positive/updated/negative/error (text color inherited). Bar defaults fill=$accent, trackColor=$subtle, height=12; role fill palette accent/positive/updated/negative (error same negative), muted=$border, summary=$connector. Theme can patch shape paint/text/padding and bar fill/trackColor/height; not shape kind, circle size, data or max. Shape local style/fill/stroke/stroke-width/padding/font-role/font-size/font-weight/font-style/color; bar local style/fill/track-color and structural sizing. Resolve defaults before measurement. Built-in palettes share geometry. Preserve earlier warning policy. No new dedicated badge, timeline or annotation primitive.
+
+## Reference graphics
+
+See [reference design catalog](native-graphics-references/README.md) for paired complete source and manually authored SVG design targets, including collateral allocation. These are independent design artifacts, not renderer-generated golden snapshots. Review information fidelity, layout and legibility; no requirement to match exact designer coordinates. No implementation/runtime/font/icon changes yet.
 
 ### 3. Badges, callouts and annotations — compose rather than create new primitives
 
@@ -86,10 +97,6 @@ Current updated role applies color (not background) to text; a filled tag needs 
 
 Ordered event cards connected through named anchors, relative waypoints and junctions in a row/grid cover qualitative timelines and process sequences. Header cells and intentional empty cells cover comparison matrices, column/row swimlanes, layered architectures. Do not pretend equal-spaced event cards represent actual date intervals; a quantitatively scaled time axis would be a distinct future capability requiring domain and tick semantics. Avoid special-case diagram types when plain grid/table/card already expresses the needed content. DiagramForge remains useful for conventional diagrams and mockups.
 
-### Deferred explicitly
+## Deferred explicitly
 
-General charts (axes, scales, series, legends, signed/stacked data), automatic date axes, arbitrary drawing canvas/overlays, freeform paths, SVG asset primitive, custom icon packs, bitmap images, interactive widgets, external data binding and computed business values are not initial primitive requirements. Revisit only when concrete reference graphics justify capability. Reference samples should include actual data and meaningful distinctions, not gratuitous visual complexity. The baseline implementer should not invent geometry or numerical error policy; if shapes/bars accepted, planner finalizes their rules before ready milestone.
-
-## Status
-
-Owner-approved icon scope, proposed single shared provider integration and specific icon syntax/defaults; other primitives are options for review. No change to product authority or existing DiagramForge behavior. Next decide shapes/bars scope, consolidate grammar and theme fields, construct exact reference SVGs and preview/integration plan. No runtime font/graphics/icon library dependency added.
+Full charts, time-scaled axes, arbitrary drawing canvas/overlays, custom SVG visual primitive, custom icon packs, bitmap images, interactive widgets, external data binding and computed business values are deferred. Compose qualitative timelines, badges and callouts. No product changes in this research.

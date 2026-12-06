@@ -419,6 +419,10 @@ Theme typography fontRole=sans/mono, fontWeight=normal/bold, fontStyle=normal/it
 
 Heroicons only; see [primitive design](native-graphics-primitives.md) for accepted pack scope, shared resource integration and proposed standalone/heading/inline semantics. Proposed icon target patches: inherited color, strokeWidth (default 1.5 in 24-unit coordinates), size (default 24 for standalone). Inline size 1em, heading shorthand measured as inline icon. Theme may not supply icon identity or visibility; standalone name and heading icon authored explicitly. Icon geometry/attribute matrix to consolidate. No custom SVG/icon providers in v1. These additions extend the target vocabulary above; complete JSON defaults will be reconciled in consolidation.
 
+## Shapes and bars (approved scope; proposed field additions)
+
+See [primitive design](native-graphics-primitives.md) for complete proposed geometry/data handling and theme defaults. Shape inherits text and accepts fill, stroke, strokeWidth, padding; default surface/border/1/8; semantic role patches reuse card fills/strokes. Bar uses fill, trackColor, height (default accent/subtle/12), semantic role colors for fills. Theme cannot assign shape kind, data, max, identity or topology. Full JSON and allowed-field matrix to reconcile at consolidation.
+
 ## Typography and measurement defaults
 
 Retain owner-preferred precomputed advance metrics, native SVG text/tspan, no runtime dependency. Proposed exact initial numeric policy:

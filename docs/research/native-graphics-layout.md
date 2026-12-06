@@ -6,7 +6,7 @@ Status: proposed design decisions for owner review, 2026-12-06. Extends the [gra
 
 The author owns topology: tree structure, ordering, tracks, placement, spans, local identities and connections. The renderer owns geometry: text measurement, wrapping, size allocation, alignment and final coordinates. Graph topology must never move elements. The model is Office-independent and remains passive, static, SVG-oriented and offline. Preserve all authored content; no invisible truncation, automatic font reduction, automatic wrapping of a row into another row, implicit overlay, or hidden graph-layout pass. Owner decision (2026-12-06): recoverable presentation deviations are warnings in normal mode, not blockers. The planner often cannot render drafts before handoff; return useful review graphics rather than force another authoring roundtrip. Layout intent is preserved when feasible; documented recovery may relax sizes, never semantic topology.
 
-The original seven directives are enough for the three reference graphics, with a few targeted extensions to their attributes. Do not start with a general-purpose UI framework or arbitrary shapes language.
+The original seven directives cover the initial reference graphics; owner approved icon, shape and bar as the remaining three v1 leaves. See [primitive design](native-graphics-primitives.md) for their sizing, data and recovery rules.
 
 ## Element vocabulary
 
@@ -19,10 +19,13 @@ The original seven directives are enough for the three reference graphics, with 
 | text | Identified/styled rich text block | Markdown headings, paragraphs, lists, dividers; no directives or tables |
 | table | Identified/styled rectangular table | Exactly one Markdown pipe table |
 | spacer | Reserved invisible space and optional anchor target | Empty |
+| icon | Fixed-square Heroicons leaf | Empty |
+| shape | Measured nonrectangular symbol | Empty or one inline-rich paragraph |
+| bar | Measured proportional track | Empty |
 
 Plain Markdown paragraphs, headings, lists, tables and dividers in a stack/card become the corresponding internal leaves in source order. No independent document-table IDs or captions inside the graphic. A `text` or `table` wrapper allows an ID, positioning and local style. All four container kinds may nest each other. Row/grid children must be explicit directives. A card is equivalent to a stack with the card presentation role; any layout container may receive a supported background, stroke and padding so visible groups do not require a separate group directive.
 
-Properties are a two-column table with a suitable style; metrics are styled headings/text. Header/footer, annotations, legends and badges can be composed using ordinary primitives and named styles. Do not encode financial or workflow semantics into the layout engine. A future shorthand must expand to the same composition model. Rectangles are already possible using styled containers; dedicated circles, diamonds, arbitrary shapes, chart primitives, overlays and absolute canvases are not needed for the initial reference graphics. Junctions/waypoints will be designed in the connections pass; an invisible spacer is not a new domain node.
+Properties are a two-column table with a suitable style; metrics are styled headings/text. Header/footer, annotations, legends and badges can be composed using ordinary primitives and named styles. Do not encode financial or workflow semantics into the layout engine. A future shorthand must expand to the same composition model. Rectangles are already possible using styled containers; simple shapes and proportional bars are measured leaves, not a general chart or drawing engine. Arbitrary shapes, overlays and absolute canvases remain deferred. Junctions/waypoints will be designed in the connections pass; an invisible spacer is not a new domain node.
 
 ## Geometry and attribute semantics
 
