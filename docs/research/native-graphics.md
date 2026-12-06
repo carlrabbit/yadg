@@ -47,7 +47,7 @@ Owner direction accepted in discussion on 2026-12-06: native DSL; SVG; no automa
 - Prefer actual Markdown for existing text/table semantics; introduce dedicated directives only for layout, styles, anchors and connections. Keep language passive, static, compact and diffable.
 - Separate composition model, parser, layout (measure/arrange), routing and SVG writing. Keep Office dependencies out of the graphics core. Reuse existing validation and embedding, not a second document writer.
 - Theme and named styles provide consistent typography/color/spacing; local overrides allow meaningful emphasis. Do not invent CSS or arbitrary code execution.
-- Stable local element IDs and figure IDs are separate namespaces. Explicit malformed sources should fail with actionable diagnostics; do not silently drop content.
+- Stable local element IDs and figure IDs are separate namespaces. Owner refinement (2026-12-06): recoverable presentation issues must generate actionable nonblocking warnings in ordinary strict mode. Preserve authored information and permit layout growth rather than fail on cosmetic issues; reserve errors for ambiguity, unsupported/invalid source semantics and unsafe/unproducible output. See [layout recovery](native-graphics-layout.md#content-preserving-recovery-and-diagnostic-policy). Do not silently drop content or infer missing relationships.
 - Reference visuals must guide the grammar and implementation. An accepted target SVG is not a generated snapshot. Evaluate actual renderer outputs at document scale, including real consumer compatibility when materially new SVG features warrant it.
 
 ## Open investigations
