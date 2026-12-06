@@ -15,6 +15,7 @@ Development-time generator: `tools/Yadg.ExampleGenerator/` (AC-08). It is not re
 `proofs/provenance/provenance.json` records the following for the committed proofs and derived templates:
 
 - origin applications: Microsoft Word 16.0 and PowerPoint 16.0 (desktop, COM), created by the generator;
+- `templateRederivation`: the M0022 correction that re-derived `overview.pptx` from the unchanged proof, with the previous and new template hashes and the reason (image region autosize);
 - repository revision used for proof creation: `477739bda5f8375d94bad4a07dbca4ece713380a`;
 - DiagramForge pin: `cbb84ee62df8c9680a6d1b597d388b18c7b6e862`;
 - .NET SDK: 10.0.403;
@@ -53,6 +54,16 @@ The staging directory contains:
 - `review/powerpoint/`: slide PNG previews, and `review/word-proof.pdf`.
 
 The generator stops with a diagnostic when a figure or an Office step fails. The staging directory is then evidence and should be kept, not reused.
+
+Office ownership: the generator refuses to start an automation step while a PowerPoint or Word process is already running, so it never reuses or closes a session you have open. It closes only the documents it opened or created, and quits only the application instance it started, and only when no other document is open in that instance. Close Word and PowerPoint before you run it.
+
+To re-derive only the PowerPoint template from the committed proof, without regenerating any proof, pass the committed proof path. The proof's SHA-256 must match `proofs/provenance/provenance.json`, and the derivation writes `provenance/powerpoint-rederivation.json` into the fresh staging directory:
+
+```powershell
+dotnet tools/Yadg.ExampleGenerator/bin/Release/net10.0-windows/Yadg.ExampleGenerator.dll --repository-root C:\path\to\checkout --output C:\path\to\fresh-staging --rederive-powerpoint-template C:\path\to\checkout\examples\showcase\proofs\overview.pptx
+```
+
+Every image region of the derived template is verified at its recipe rectangle, with autosize disabled, before the file is saved.
 
 ## Promote assets deliberately
 
