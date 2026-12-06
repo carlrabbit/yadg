@@ -65,6 +65,17 @@ Internal implementation may use multiple passes and cached measurements within o
 
 Fixed outer dimensions must fit within parent slots. For an auto-sized child, stretch uses the available slot up to its max; start/center/end use natural preferred size capped by the available slot and max, but never below minimum. A fixed size or max-capped stretch size retains the specified/capped size; leftover space is at the end for stretch/start, evenly split for center, at start for end. A child in a natural-height stack slot does not stretch vertically merely because its parent has extra space. A slot narrower than minimum or shorter than the measured content is an error. Explicit constraints may leave deliberate unused space; no silent dimension expansion. Root fixed height must fit all content. If no fixed height, output grows to the measured height. Check final actual rendered text bounds when supported by the selected metrics approach.
 
+### Intrinsic composition widths
+
+To make nested measurement reproducible, derive intrinsic width requirements using the same track rules as actual allocation:
+
+- For stack/card, take the maximum child outer minimum and maximum child outer preferred width separately, then add horizontal insets.
+- For row and grid, use the fixed/auto/fr width allocation described below, but solve for the required total fractional-track space rather than assuming a known outer width. The fixed and auto track sizes are already determined; auto tracks use preferred singleton widths. For a child's span, let K be the sum of its covered fixed/auto track widths and internal gaps, F the sum of its covered fractional weights, and T the sum of all fractional weights in the parent. Its required share of total fractional space is max(0, requiredOuterWidth - K) * T / F when F > 0. Take the maximum requirement across children, once using their minimum widths, once using their preferred widths. Add all fixed/auto widths, all column gaps and parent insets. When F=0, a minimum width greater than K is unsatisfiable; preferred width above K simply wraps and does not expand the track. Row is the one-row, no-span case of this calculation. Empty fr tracks still participate in T.
+- For a default adaptive table, intrinsic minimum/preferred are the sum of corresponding column sizes plus table frame insets. For explicit table tracks use the grid calculation with cell-column measurements as singleton evidence.
+- Apply explicit element dimensions and min/max to the resulting outer requirements. Fixed width must satisfy the intrinsic minimum; a preferred width may be capped without loss if minimum fits. For auto size, increase minimum to an explicit min-width, clamp preferred into the resulting allowed range; an explicit max below minimum is invalid. If an auto parent is asked to fit into a narrower slot than its intrinsic minimum, diagnose, rather than revise the declared track ratios.
+
+Arithmetic example: three tracks "100 2fr 1fr", gap 10, no insets. A child in the second track needs minimum 180; it requires 180*3/2=270 total fractional space. A child in the third needs 120; requires 120*3/1=360. A spanning child across tracks 1–2 needs 350; K=110, F=2, T=3; requires 360. Intrinsic minimum width = 100+20+360=480; actual track widths at 480 are 100,240,120. No iterative constraint solver is needed for this restricted model. The real text metrics and line-breaking policy remain to be selected.
+
 ## Stack and card
 
 - Each child occupies the parent content width as a slot and its measured outer height after applying width and height constraints.
@@ -87,7 +98,7 @@ Example: width 720, horizontal padding 16 each, gap 24, children weight 1 and 2,
 
 ### Placement
 
-`columns=3` means three 1fr tracks. A quoted list may contain positive fixed numbers, auto, and positive nfr tokens. `rows` is optional; when absent, infer row count from occupied cells and use auto tracks. An explicit row list defines exact row count; gaps and empty cells are intentional. Fractional row tracks require a finite allocated grid content height; an auto-height root cannot use them. A fixed-height ancestor can supply such height only if allocation is unambiguous without measuring that grid's natural height; otherwise require explicit height on the grid. In v1, require explicit fixed height on a grid declaring fr rows to avoid cyclic sizing.
+`columns=3` means three 1fr tracks. A quoted list may contain positive fixed numbers, auto, and positive nfr tokens. `rows` is optional; when absent, infer row count from occupied cells and use auto tracks. An explicit row list defines exact row count; gaps and empty cells are intentional. In v1, fractional row tracks require an explicit fixed height on the grid itself, not just a finite ancestor slot. This avoids cyclic sizing when measuring an auto-height parent.
 
 Two mutually exclusive placement modes:
 - Implicit: start at cell (1,1); place each child at the first fitting free rectangle at or after the row-major cursor; advance the cursor past that child's starting cell. Never backfill earlier holes or move earlier elements. Grow inferred rows as needed.
