@@ -182,24 +182,35 @@ All other A2/A3/A5 requirements remain: explicit actual worktree root via AgentT
 
 ## Completion note (filled after implementation)
 
-Status: implementation evidence recorded for the correction revision; not accepted; Planner visual review pending; no release or merge authorization.
+Status: implementation evidence recorded for the second correction round; not accepted; Planner visual review pending; the canonical validation is not green (see below); no release or merge authorization.
 
-Revision: candidate `589a3c8` on `claude/xenodochial-torvalds-d12dab` (lifecycle/test checkpoint `48620cc`, Autoformat and AC-09 coverage in `589a3c8`), corrections on baseline `6a03ac102dc037e30e805d67b41ecef40986aea3`, PR #35 (draft).
+Revision: code and documentation at `23535b6` on `claude/xenodochial-torvalds-d12dab`, PR #35 (draft). The round is built on `680c9d4`. Commits in the round: `fff7cb6` (checkpoint), `9d3791e` (Autoformat), `23535b6` (documentation).
 
-Applied amendments: A5 (LibreOffice launcher and bounded probe, issue #33) and A6 (active Workbench deployment `f2c7991f9b186f2ae644c706e9f6f613b7e77424-20261205T100816Z-c568bd93` recorded as preflight).
+Applied amendments: A5 (LibreOffice launcher and bounded probe, issue #33) and A6 (active Workbench deployment `f2c7991f9b186f2ae644c706e9f6f613b7e77424-20261205T100816Z-c568bd93` recorded as preflight, source state clean).
 
-Verified:
-- Canonical `eng/validate.ps1`: exit 0; 240 of 240 tests passed; no blame, crash or hang markers.
-- Pack: `Yadg.1.2.0.nupkg`, SHA-256 `4d589f2d72cf76f4d9887c5da5cd7662348b268680b636d9dd01999b3cd998d6`.
-- Installed package: `yadg init --example` extracts the authored files byte-identically to `examples/showcase/workspace`; `check` valid (11 DOCX sources, 1 DOCX template, 1 presentation, 65 references); `build` writes the presentation.
-- LibreOffice finalization of the installed example: exit 0, 12 s, no LibreOffice process left behind, outputs `report.docx` and `report.pdf` delivered.
-- Finalized nested heading references: cached results `4`, `5`, `5.1` (full-context number).
+Corrections in this round:
+- PowerPoint image regions: the five regions (slides 5, 9, 10, 11, 12) were saved as shape-to-fit textboxes at 24.234 pt height. Autosize is now disabled and the recipe rectangles are restored and verified before save. The template was re-derived from the unchanged committed proof (SHA-256 `535A5704…`); the derived template SHA-256 is `7BE0C264…`. The serialized template shows `noAutofit` and the recipe rectangles for all five regions (`examples/showcase/proofs/provenance/provenance.json`, `templateRederivation`).
+- Owned-process cleanup: the owned-process query uses the absolute system PowerShell host, drains both streams within a bound, and accepts only exit code 0 with a completion sentinel. A failed, timed-out or malformed query is reported as `YADG-RENDER-019` at both passes. Ownership requires the known LibreOffice program directory and this invocation's profile argument and session folder. Kills are revalidated against the observed start time. The sweep is not run on non-Windows hosts.
+- Office ownership in the generator: each automation refuses to start while the application is already running, closes only documents it opened or created, and quits only an instance it started with no other document open.
 
-Not verified in this revision: Word finalization, PowerPoint PNG export and the visual review of proofs, templates, inventory and diagrams. Earlier evidence for these remains in `rev-3738962-r1`, with the Word and PowerPoint paths unchanged here.
+Verified in this round:
+- Focused `M0022LibreOfficeLauncherTests`: 11 of 11 pass, including the scoped owned sweep and the deterministic query-failure check.
+- Focused real LibreOffice render (`M0005`): passes; no LibreOffice process left.
+- Focused cancellation test `M0021` (four cases): passes when run alone.
+- Image-region geometry: the derived template and the packaged template are verified at the recipe rectangles for slides 5, 9, 10, 11 and 12 (`provenance/image-region-geometry-check.txt` in Transfer). The committed template before the fix fails the same check.
+- Pack: `Yadg.1.2.0.nupkg`, SHA-256 `2769be9e2371feb777de1b7e01ae70578c3fbae56d999776ff79f800715cd3ce`.
+- Installed package: `init --example`, `check` and `build` succeed; the built presentation and the five native PowerPoint PNG exports are in Transfer.
+
+Canonical validation: not green. Two full runs of `eng/validate.ps1` on `23535b6`, each with one different failing test and no other failures:
+- Run 1: `M0021CliContractTests.Strict_render_cancellation_at_a_safe_boundary_exits_130_and_keeps_previous_outputs(renderer: "libreoffice", boundary: "result-set-commit")` returned exit 2 instead of 130. The same case passed when run alone. The log contains no renderer diagnostic, so the cause is not established.
+- Run 2: `M0006IntegrationTests.Invalid_value_front_matter_and_missing_reference_fail_without_changing_output` failed with a pipe end-of-stream timeout: `yadg.exe` exited while a descendant held its pipes. This test does not reach LibreOffice. No leftover LibreOffice, YADG or Office process was present afterwards.
+Both failures match the intermittent pipe and process class recorded earlier, and neither is explained by the changed code. Neither run is accepted as canonical evidence.
+
+Not verified in this round: Word finalization; the Word template derivation path under the new ownership preflight (its code changed, but the derivation was not executed); the visual review of all proofs, templates, inventory and diagrams, which is the Planner's.
 
 Known limitations:
-- The test-host exit hang was mitigated, not root-caused: bounded test helpers and a bounded renderer lifecycle were added, and the canonical run exited normally. Which change removed the hang was not isolated.
-- The owned-process sweep is Windows-only; other hosts report `YADG-RENDER-019` as unverified.
+- The test-host exit hang was mitigated, not root-caused (earlier entry in this note's history). Round 2 shows that pipe-holding descendants can still stall a single test within the bound.
+- The owned-process sweep is Windows-only; other hosts do not run it, and the render does not claim descendants are gone.
 - The milestone text names LibreOffice 26.8.2.2; the tested host has 26.8.3.1, and no version is pinned.
 
-Trace: AgentTrace session `YADG-M0022`, actor `correction-01`; the sanitized report and JSON export are delivered with the Transfer revision.
+Trace: AgentTrace session `YADG-M0022`, actor `correction-02` (resumed under the active deployment); the sanitized report and JSON export are delivered with the Transfer revision `rev-23535b6-r3`.
