@@ -75,6 +75,12 @@ for every current top-level PreWord.
 
 No stale finalized DOCX/PDF from an earlier render remains after successful completion.
 
+#### LibreOffice executable selection and version probe
+
+On Windows, an explicit `--renderer-path` naming `soffice.exe` resolves to the `soffice.com` console launcher in the same installation directory when that sibling exists. The same preference applies to a `soffice.exe` discovered on `PATH`. The sibling is used for the version probe and the isolated Office start, and the bundled Python is resolved relative to it. The requested path must exist (`YADG-RENDER-004` otherwise); no other installation is searched to replace it. Direct `soffice.com`, custom launcher names, a `soffice.exe` without a sibling, and non-Windows hosts keep the requested path. `--verbose` names the executable actually selected, and the render result reports it.
+
+The version probe is bounded. Process exit and both redirected output streams together have a 10-second deadline, followed by at most about one second of cleanup. On deadline YADG reports `YADG-RENDER-017` and produces no output. It terminates only the probe's own process tree, never attaches to or terminates other Office instances, and cannot guarantee cleanup of a descendant it cannot safely identify. Other probe failures report `YADG-RENDER-018`. Documented invocations should prefer `soffice.com` on Windows.
+
 ### Actual Microsoft Word renderer
 
 A successful invocation produces the complete current set:
@@ -135,6 +141,8 @@ LibreOffice retains:
 - bounded startup/operation;
 - concrete runtime/OS provenance;
 - real-runtime validation.
+
+Lifecycle of one isolated LibreOffice invocation (M0022 correction): after the last document, and on failure or cancellation, YADG asks that invocation's own isolated UNO Desktop to terminate through a bounded sidecar request. It then waits for the owned launcher up to a bounded interval, and kills the launcher tree if it is still alive. It next sweeps for processes whose command line carries this session's unique identity (the per-render session id in the isolated profile path). It never terminates processes by executable name, and never touches other Office instances or user sessions. Both redirected output streams are drained within a bounded interval and closed if a surviving holder keeps them open. The output commit happens only after this stop is verified. If owned cleanup cannot be verified, the render reports `YADG-RENDER-019`, commits no outputs, and does not claim success. The sweep is Windows-only; on other hosts the same case reports `YADG-RENDER-019` as an unverified limitation. Profile and staging cleanup is attempted after the stop, even on failure.
 
 ## Microsoft Word specialization
 

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Development-time maintenance tool for the M0022 example assets (AC-08). It is not part of the YADG product:
+    it is not packable, it is not referenced by Yadg.Cli, and no build, test or pack target launches it.
+    Run explicitly with the repository-root and output arguments documented in Program.cs.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Yadg.ExampleGenerator</RootNamespace>
+    <AssemblyName>Yadg.ExampleGenerator</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <SelfContained>false</SelfContained>
+    <UseWindowsForms>false</UseWindowsForms>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Yadg.Core\Yadg.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,39 @@
+{
+  "fontFamily": "Calibri, Carlito, Arial, sans-serif",
+  "fontSize": 14,
+  "titleFontSize": 17,
+  "borderRadius": 5,
+  "strokeWidth": 1.5,
+  "nodePadding": 14,
+  "diagramPadding": 24,
+  "useGradients": false,
+  "useBorderGradients": false,
+  "useNodeShadows": false,
+  "transparentBackground": false,
+  "primaryColor": "#333333",
+  "secondaryColor": "#555555",
+  "accentColor": "#222222",
+  "backgroundColor": "#FFFFFF",
+  "surfaceColor": "#F5F5F5",
+  "borderColor": "#888888",
+  "nodeFillColor": "#EEEEEE",
+  "nodeStrokeColor": "#555555",
+  "groupFillColor": "#F5F5F5",
+  "groupStrokeColor": "#888888",
+  "edgeColor": "#555555",
+  "textColor": "#171717",
+  "titleTextColor": "#171717",
+  "subtleTextColor": "#555555",
+  "nodePalette": [
+    "#F2F2F2",
+    "#E6E6E6",
+    "#D9D9D9",
+    "#CCCCCC"
+  ],
+  "nodeStrokePalette": [
+    "#555555",
+    "#555555",
+    "#555555",
+    "#555555"
+  ]
+}

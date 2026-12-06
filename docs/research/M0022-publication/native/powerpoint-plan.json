@@ -1,0 +1,1581 @@
+{
+  "version": 1,
+  "canvas": [
+    960,
+    540
+  ],
+  "colors": {
+    "navy": "#142C46",
+    "teal": "#147D85",
+    "slate": "#526477",
+    "mist": "#E7EEF4",
+    "paleTeal": "#EFF7F6",
+    "divider": "#B8CAD5",
+    "white": "#FFFFFF"
+  },
+  "font": "Calibri",
+  "codeFont": "Courier New",
+  "slides": [
+    {
+      "layout": "title",
+      "title": [
+        {
+          "kind": "text",
+          "text": "From Markdown to Publication"
+        }
+      ],
+      "geometry": {
+        "title": [
+          47,
+          98,
+          530,
+          151
+        ],
+        "titleSize": 56,
+        "dark": true,
+        "regions": {
+          "content": {
+            "type": "text",
+            "rect": [
+              50,
+              274,
+              850,
+              100
+            ],
+            "pad": 0,
+            "body": 30,
+            "heading": 34
+          }
+        }
+      },
+      "regions": {
+        "content": [
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "YADG engineering and authoring"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "A practical technical briefing"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "two-columns",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Content is not layout"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "left": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              432,
+              330
+            ],
+            "pad": 22,
+            "body": 22,
+            "heading": 26
+          },
+          "right": {
+            "type": "text",
+            "rect": [
+              488,
+              144,
+              432,
+              330
+            ],
+            "pad": 22,
+            "body": 22,
+            "heading": 26
+          }
+        }
+      },
+      "regions": {
+        "left": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Source content"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Markdown describes "
+              },
+              {
+                "kind": "bold",
+                "text": "what"
+              },
+              {
+                "kind": "text",
+                "text": " the publication says."
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Stable IDs connect headings, tables and figures."
+              }
+            ]
+          }
+        ],
+        "right": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Native presentation"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Templates describe "
+              },
+              {
+                "kind": "bold",
+                "text": "how"
+              },
+              {
+                "kind": "text",
+                "text": " content appears."
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Real styles, fields and editable slide regions remain native."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "three-columns",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Three cooperating inputs"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "left": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              282,
+              330
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 24
+          },
+          "center": {
+            "type": "text",
+            "rect": [
+              339,
+              144,
+              282,
+              330
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 24
+          },
+          "right": {
+            "type": "text",
+            "rect": [
+              638,
+              144,
+              282,
+              330
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 24
+          }
+        }
+      },
+      "regions": {
+        "left": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Markdown"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Semantic paragraphs, lists, tables and figures."
+              }
+            ]
+          }
+        ],
+        "center": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Configuration"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Values, policies, themes and named decks."
+              }
+            ]
+          }
+        ],
+        "right": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Templates"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Typography, numbering, geometry and native resources."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "section",
+      "title": [
+        {
+          "kind": "text",
+          "text": "How YADG works"
+        }
+      ],
+      "geometry": {
+        "title": [
+          47,
+          185,
+          860,
+          144
+        ],
+        "titleSize": 48,
+        "dark": true,
+        "regions": {}
+      },
+      "regions": {}
+    },
+    {
+      "layout": "image-above-text",
+      "title": [
+        {
+          "kind": "text",
+          "text": "From inputs to native artifacts"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "image": {
+            "type": "image",
+            "rect": [
+              40,
+              144,
+              880,
+              226
+            ]
+          },
+          "text": {
+            "type": "text",
+            "rect": [
+              40,
+              386,
+              880,
+              88
+            ],
+            "pad": 0,
+            "body": 22,
+            "heading": 25
+          }
+        }
+      },
+      "regions": {
+        "image": [
+          {
+            "kind": "figure",
+            "id": "slide-workflow",
+            "caption": "Explicit DOCX workflow",
+            "producer": "diagramforge",
+            "source": "diagram: chevrons\nsteps:\n  - Check\n  - Build\n  - Render\n  - Publish"
+          }
+        ],
+        "text": [
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Validation and authoring precede optional DOCX finalization and publication. Each operation has its own boundary."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "two-rows",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Two different responsibilities"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "top": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              880,
+              157
+            ],
+            "pad": 16,
+            "body": 22,
+            "heading": 24
+          },
+          "bottom": {
+            "type": "text",
+            "rect": [
+              40,
+              317,
+              880,
+              157
+            ],
+            "pad": 16,
+            "body": 22,
+            "heading": 24
+          }
+        }
+      },
+      "regions": {
+        "top": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Authoring"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Create editable native Office artifacts from semantic inputs."
+              }
+            ]
+          }
+        ],
+        "bottom": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Finalization"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Use a real DOCX renderer to evaluate fields and indexes."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "three-rows",
+      "title": [
+        {
+          "kind": "text",
+          "text": "From documents to mixed workspaces"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "top": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              880,
+              100
+            ],
+            "pad": 12,
+            "body": 20,
+            "heading": 22
+          },
+          "middle": {
+            "type": "text",
+            "rect": [
+              40,
+              259,
+              880,
+              100
+            ],
+            "pad": 12,
+            "body": 20,
+            "heading": 22
+          },
+          "bottom": {
+            "type": "text",
+            "rect": [
+              40,
+              374,
+              880,
+              100
+            ],
+            "pad": 12,
+            "body": 20,
+            "heading": 22
+          }
+        }
+      },
+      "regions": {
+        "top": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Foundation"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Native Word authoring and references."
+              }
+            ]
+          }
+        ],
+        "middle": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Expansion"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Markdown, values and text-grid diagrams."
+              }
+            ]
+          }
+        ],
+        "bottom": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Integration"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Editable PowerPoint and embedded DiagramForge."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "grid-2x2",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Four commands, distinct responsibilities"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "top-left": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              432,
+              157
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 25
+          },
+          "top-right": {
+            "type": "text",
+            "rect": [
+              488,
+              144,
+              432,
+              157
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 25
+          },
+          "bottom-left": {
+            "type": "text",
+            "rect": [
+              40,
+              317,
+              432,
+              157
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 25
+          },
+          "bottom-right": {
+            "type": "text",
+            "rect": [
+              488,
+              317,
+              432,
+              157
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 25
+          }
+        }
+      },
+      "regions": {
+        "top-left": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Check"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Validate inputs before writing outputs."
+              }
+            ]
+          }
+        ],
+        "top-right": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Build"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Author DOCX and editable PPTX."
+              }
+            ]
+          }
+        ],
+        "bottom-left": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Render"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Finalize authored DOCX files."
+              }
+            ]
+          }
+        ],
+        "bottom-right": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Publish"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Deliver finalized DOCX files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "text-image",
+      "title": [
+        {
+          "kind": "text",
+          "text": "The workspace is the source of truth"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "text": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              344,
+              330
+            ],
+            "pad": 18,
+            "body": 22,
+            "heading": 25
+          },
+          "image": {
+            "type": "image",
+            "rect": [
+              400,
+              144,
+              520,
+              330
+            ]
+          }
+        }
+      },
+      "regions": {
+        "text": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Local resources"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Maintain semantic sources and templates together. Generated outputs are replaceable results."
+              }
+            ]
+          }
+        ],
+        "image": [
+          {
+            "kind": "figure",
+            "id": null,
+            "caption": "Illustrative workspace anatomy",
+            "producer": "raster",
+            "path": "images/workspace-anatomy.png"
+          }
+        ]
+      }
+    },
+    {
+      "layout": "image-text",
+      "title": [
+        {
+          "kind": "text",
+          "text": "A wireframe is a design sketch"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "image": {
+            "type": "image",
+            "rect": [
+              40,
+              144,
+              520,
+              330
+            ]
+          },
+          "text": {
+            "type": "text",
+            "rect": [
+              576,
+              144,
+              344,
+              330
+            ],
+            "pad": 18,
+            "body": 22,
+            "heading": 25
+          }
+        }
+      },
+      "regions": {
+        "image": [
+          {
+            "kind": "figure",
+            "id": "slide-wireframe",
+            "caption": "Hypothetical workspace preview",
+            "producer": "diagramforge",
+            "source": "wireframe: Workspace preview\n::: HEADER :::\n  # YADG workspace\n--- END ---\n[ text: Workspace path ]\n[v] Output {DOCX, PPTX}\n[ ] Finalize DOCX\n(( READY )) Preview only\n=== ROW ===\n  [ Check ](#check)\n  [ Build ](#build)\n--- END ---"
+          }
+        ],
+        "text": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Design illustration"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "DiagramForge can describe low-fidelity interfaces. This illustration does not represent a graphical YADG application."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "image",
+      "title": [
+        {
+          "kind": "text",
+          "text": "The source-controlled workspace"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "image": {
+            "type": "image",
+            "rect": [
+              40,
+              144,
+              880,
+              330
+            ]
+          }
+        }
+      },
+      "regions": {
+        "image": [
+          {
+            "kind": "figure",
+            "id": "slide-text-grid",
+            "caption": "Workspace containment",
+            "producer": "text-grid",
+            "source": "┌──────────────────┐\n│ Workspace        │\n│ ┌──────────────┐ │\n│ │   Sources    │ │\n│ └──────────────┘ │\n└──────────────────┘"
+          }
+        ]
+      }
+    },
+    {
+      "layout": "text-above-image",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Development has expanded in stages"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "text": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              880,
+              82
+            ],
+            "pad": 0,
+            "body": 22,
+            "heading": 25
+          },
+          "image": {
+            "type": "image",
+            "rect": [
+              40,
+              242,
+              880,
+              232
+            ]
+          }
+        }
+      },
+      "regions": {
+        "text": [
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "The milestone history records capabilities, not release dates."
+              }
+            ]
+          }
+        ],
+        "image": [
+          {
+            "kind": "figure",
+            "id": "slide-timeline",
+            "caption": "Capability evolution",
+            "producer": "diagramforge",
+            "source": "timeline\n  title Capability evolution\n  M0001-M0010 : DOCX and render\n  M0014-M0017 : Markdown\n  M0018-M0021 : PPTX and diagrams"
+          }
+        ]
+      }
+    },
+    {
+      "layout": "table",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Which format owns which capability?"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "table": {
+            "type": "table",
+            "rect": [
+              40,
+              144,
+              880,
+              330
+            ],
+            "columns": [
+              0.38,
+              0.62
+            ],
+            "body": 20
+          }
+        }
+      },
+      "regions": {
+        "table": [
+          {
+            "kind": "table",
+            "id": null,
+            "caption": "",
+            "header": [
+              [
+                {
+                  "kind": "text",
+                  "text": "Capability"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Ownership"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "Semantic text"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Both formats"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "Native fields"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "DOCX"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "Typed slide regions"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "PPTX"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "Diagram pictures"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Both formats"
+                  }
+                ]
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "text-table",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Choose the diagram path for the job"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "text": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              328,
+              330
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 24
+          },
+          "table": {
+            "type": "table",
+            "rect": [
+              384,
+              144,
+              536,
+              330
+            ],
+            "columns": [
+              0.43,
+              0.57
+            ],
+            "body": 19
+          }
+        }
+      },
+      "regions": {
+        "text": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Two layout models"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Choose explicit geometry or automatic native layout according to the purpose of the figure."
+              }
+            ]
+          }
+        ],
+        "table": [
+          {
+            "kind": "table",
+            "id": null,
+            "caption": "",
+            "header": [
+              [
+                {
+                  "kind": "text",
+                  "text": "Path"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Layout"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "Text grid"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Typed canvas"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "DiagramForge"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Native DSL"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "Local image"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Source pixels"
+                  }
+                ]
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "table-text",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Keep generated results separate"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "table": {
+            "type": "table",
+            "rect": [
+              40,
+              144,
+              536,
+              330
+            ],
+            "columns": [
+              0.56,
+              0.44
+            ],
+            "body": 17
+          },
+          "text": {
+            "type": "text",
+            "rect": [
+              592,
+              144,
+              328,
+              330
+            ],
+            "pad": 18,
+            "body": 21,
+            "heading": 24
+          }
+        }
+      },
+      "regions": {
+        "table": [
+          {
+            "kind": "table",
+            "id": null,
+            "caption": "",
+            "header": [
+              [
+                {
+                  "kind": "text",
+                  "text": "Result set"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "Contents"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "YadgPreWords"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Authored DOCX"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "YadgPresentations"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Editable PPTX"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "YadgWords"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "Finalized DOCX"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "kind": "text",
+                    "text": "YadgPdfs"
+                  }
+                ],
+                [
+                  {
+                    "kind": "text",
+                    "text": "LibreOffice PDF"
+                  }
+                ]
+              ]
+            ]
+          }
+        ],
+        "text": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Replaceable outputs"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Store persistent material elsewhere. Publish DOCX only to an intended destination."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "layout": "content",
+      "title": [
+        {
+          "kind": "text",
+          "text": "Start with a prepared workspace"
+        }
+      ],
+      "geometry": {
+        "title": [
+          40,
+          68,
+          880,
+          64
+        ],
+        "titleSize": 35,
+        "dark": false,
+        "regions": {
+          "content": {
+            "type": "text",
+            "rect": [
+              40,
+              144,
+              880,
+              330
+            ],
+            "pad": 22,
+            "body": 22,
+            "heading": 25
+          }
+        }
+      },
+      "regions": {
+        "content": [
+          {
+            "kind": "heading",
+            "level": 3,
+            "id": null,
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "Inspect and build"
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "items": [
+              {
+                "level": 0,
+                "ordered": false,
+                "task": null,
+                "inlines": [
+                  {
+                    "kind": "text",
+                    "text": "Run "
+                  },
+                  {
+                    "kind": "code",
+                    "text": "yadg check --list"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "level": 1,
+                "ordered": false,
+                "task": null,
+                "inlines": [
+                  {
+                    "kind": "text",
+                    "text": "Review the selected inputs."
+                  }
+                ]
+              },
+              {
+                "level": 0,
+                "ordered": false,
+                "task": null,
+                "inlines": [
+                  {
+                    "kind": "text",
+                    "text": "Run "
+                  },
+                  {
+                    "kind": "code",
+                    "text": "yadg build"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "level": 1,
+                "ordered": false,
+                "task": null,
+                "inlines": [
+                  {
+                    "kind": "text",
+                    "text": "Inspect the native outputs."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "inlines": [
+              {
+                "kind": "text",
+                "text": "See the "
+              },
+              {
+                "kind": "link",
+                "text": "authoring guide",
+                "target": "https://github.com/carlrabbit/yadg/blob/main/docs/user/AUTHORING.md"
+              },
+              {
+                "kind": "text",
+                "text": ". "
+              },
+              {
+                "kind": "bold",
+                "text": "Example workspace"
+              },
+              {
+                "kind": "text",
+                "text": "."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

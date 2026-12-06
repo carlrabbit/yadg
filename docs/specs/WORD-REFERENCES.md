@@ -214,6 +214,8 @@ A section reference is valid only when the referenced Markdown heading renders e
 
 YADG bookmarks the rendered heading and emits a Word `REF` field using paragraph-number plus hyperlink semantics.
 
+M0022 AC-09 corrects the switch for heading-number targets to `REF bookmark \w \h`. The cached result is the full-context paragraph number of the target (for example `4.2.1` for a nested heading), so forward and backward references to nested headings show the complete number. Earlier builds used `\p \h`, which yields only relative position words such as "above" or "below". Caption and table/figure references keep their existing switches. LibreOffice may re-emit `\w \h` as `\w \w \h`; the cached numbers agree with Word, which is the regression evidence.
+
 `{{content:id}}` does not render the referenced heading and therefore does not by itself create a section-number target.
 
 M0004 does not bind Markdown section IDs to separately template-owned heading paragraphs. That requires a later explicit contract.
