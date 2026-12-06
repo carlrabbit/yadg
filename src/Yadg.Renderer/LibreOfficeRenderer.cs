@@ -706,12 +706,20 @@ public sealed class LibreOfficeRenderer
 
     // A process this invocation owns: its executable lives in the known LibreOffice program directory, and its command line
     // carries this invocation's profile argument and its unique session folder. The start time pins the identity against PID reuse.
-    internal sealed record OwnedProcess(int ProcessId, DateTime CreatedUtc, string ExecutablePath);
+    internal sealed record OwnedProcess(
+        int ProcessId,
+        DateTime CreatedUtc,
+        string ExecutablePath
+    );
 
     // Kills the owned processes of this invocation, then re-checks. Only a verified empty re-check is success; a failed,
     // timed-out or malformed query is reported as YADG-RENDER-019 and never read as an empty set. Orphan detection needs the
     // Windows process query: on other platforms the caller verifies only the launcher exit and the redirected pipes.
-    internal static bool SweepOwnedProcesses(string programDirectory, string sessionId, List<RendererDiagnostic> diagnostics)
+    internal static bool SweepOwnedProcesses(
+        string programDirectory,
+        string sessionId,
+        List<RendererDiagnostic> diagnostics
+    )
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -732,7 +740,10 @@ public sealed class LibreOfficeRenderer
                 diagnostics.Add(
                     new(
                         "YADG-RENDER-019",
-                        $"Owned LibreOffice processes survived the sweep (pids={string.Join(",", remaining.Select(p => p.ProcessId))})."
+                        $"Owned LibreOffice processes survived the sweep (pids={string.Join(
+                            ",",
+                            remaining.Select(p => p.ProcessId)
+                        )})."
                     )
                 );
 
@@ -755,7 +766,10 @@ public sealed class LibreOfficeRenderer
     }
 
     // Path of the Windows PowerShell host, resolved from the system directory. Tests replace it to force a query failure.
-    internal static string OwnedQueryHost { get; set; } = Path.Combine(
+    internal static string OwnedQueryHost
+    {
+        get; set;
+    } = Path.Combine(
         Environment.SystemDirectory,
         "WindowsPowerShell",
         "v1.0",
@@ -770,7 +784,10 @@ public sealed class LibreOfficeRenderer
     {
         if (!Path.IsPathFullyQualified(programDirectory))
         {
-            throw new ArgumentException("The LibreOffice program directory must be an absolute path.", nameof(programDirectory));
+            throw new ArgumentException(
+                "The LibreOffice program directory must be an absolute path.",
+                nameof(programDirectory)
+            );
         }
 
         if (sessionId.Length != 32 || !sessionId.All(char.IsAsciiHexDigit))
@@ -860,7 +877,12 @@ public sealed class LibreOfficeRenderer
 
             if (parts.Length != 3
                 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var id)
-                || !DateTimeOffset.TryParse(parts[1], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var created))
+                || !DateTimeOffset.TryParse(
+                    parts[1],
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal,
+                    out var created
+                ))
             {
                 throw new FormatException($"Owned process query returned an unrecognized line: '{line}'.");
             }

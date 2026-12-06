@@ -22,7 +22,11 @@ internal static class OfficeOwnership
     // Quits the instance this generator started. The count is read after the generator's own documents are closed. When it
     // cannot be read, or any document remains open, the instance is left running and a warning is written: the generator
     // cannot prove whose document it would close.
-    public static void QuitOwned(object app, Func<int> openDocuments, string application)
+    public static void QuitOwned(
+        object app,
+        Func<int> openDocuments,
+        string application
+    )
     {
         int remaining;
 

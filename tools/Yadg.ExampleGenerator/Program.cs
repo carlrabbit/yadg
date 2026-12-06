@@ -72,7 +72,8 @@ public static class Program
             throw new ArgumentException(Usage);
         }
 
-        if (!Path.IsPathFullyQualified(repository) || !Path.IsPathFullyQualified(output)
+        if (!Path.IsPathFullyQualified(repository)
+            || !Path.IsPathFullyQualified(output)
             || (proof is not null && !Path.IsPathFullyQualified(proof)))
         {
             throw new ArgumentException("All paths must be absolute.");
@@ -84,7 +85,11 @@ public static class Program
     // Derives only the PowerPoint template from an existing native proof, without regenerating any proof. The proof must be
     // the committed one: its SHA-256 must equal the value recorded in the repository provenance, and it must be unchanged after.
     [SupportedOSPlatform("windows")]
-    private static void RederivePowerPointTemplate(string repository, string output, string proofPptx)
+    private static void RederivePowerPointTemplate(
+        string repository,
+        string output,
+        string proofPptx
+    )
     {
         ValidateRepository(repository);
         ValidateFreshOutput(repository, output);
@@ -95,14 +100,21 @@ public static class Program
 
         var provenancePath = Path.Combine(repository, "examples", "showcase", "proofs", "provenance", "provenance.json");
         using var committed = JsonDocument.Parse(File.ReadAllText(provenancePath));
+
         var recorded = committed.RootElement.GetProperty("derivations")
             .EnumerateArray()
-            .Single(d => d.GetProperty("proof").GetString() == "proofs/overview.pptx")
-            .GetProperty("proofSha256").GetString();
+            .Single(
+                d => d.GetProperty("proof").GetString() == "proofs/overview.pptx"
+            )
+            .GetProperty(
+                "proofSha256"
+            ).GetString();
 
         if (!string.Equals(recorded, proofHash, StringComparison.Ordinal))
         {
-            throw new InvalidDataException("The PowerPoint proof does not match its recorded SHA-256; refusing to derive from it.");
+            throw new InvalidDataException(
+                "The PowerPoint proof does not match its recorded SHA-256; refusing to derive from it."
+            );
         }
 
         var templates = Directory.CreateDirectory(Path.Combine(output, "YadgTemplates"));

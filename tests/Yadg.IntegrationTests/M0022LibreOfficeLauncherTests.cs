@@ -301,6 +301,7 @@ public sealed class M0022LibreOfficeLauncherTests
 
             // Only this invocation's session is terminated; the other session in the same installation is preserved.
             Assert.False(unrelatedProcess.HasExited);
+
             Assert.Contains(
                 unrelatedProcess.Id,
                 LibreOfficeRenderer.FindOwnedProcesses(program, unrelated).Select(p => p.ProcessId)
@@ -360,6 +361,7 @@ public sealed class M0022LibreOfficeLauncherTests
 
         info.ArgumentList.Add("/d");
         info.ArgumentList.Add("/c");
+
         info.ArgumentList.Add(
             $"{PingExecutable()} -n 120 127.0.0.1 > nul & rem -env:UserInstallation=file:///yadg-lo-{session}/profile/"
         );

@@ -236,21 +236,25 @@ public sealed class PowerPointTemplateDeriver
 
             dynamic box = FindShape(slide, "region:" + name);
             var expected = new[] { region.Rect[0], region.Rect[1], region.Rect[2], region.Rect[3] };
-            var actual = new double[] { (float)box.Left, (float)box.Top, (float)box.Width, (float)box.Height };
+            double[] actual = [(float)box.Left, (float)box.Top, (float)box.Width, (float)box.Height];
 
             for (var i = 0; i < 4; i++)
             {
                 if (Math.Abs(actual[i] - Convert.ToDouble(expected[i])) > 0.05)
                 {
                     throw new InvalidDataException(
-                        $"Image region '{name}' on layout '{plan.Layout}' is not at its recipe rectangle (component {i}: {actual[i]:F2} pt, expected {Convert.ToDouble(expected[i]):F2} pt)."
+                        $"Image region '{name}' on layout '{plan.Layout}' is not at its recipe rectangle (component {i}: {actual[i]:F2} pt, expected {Convert.ToDouble(
+                            expected[i]
+                        ):F2} pt)."
                     );
                 }
             }
 
             if ((int)box.TextFrame.AutoSize != PpAutoSizeNone || (int)box.TextFrame2.AutoSize != MsoAutoSizeNone)
             {
-                throw new InvalidDataException($"Image region '{name}' on layout '{plan.Layout}' still autosizes to its text.");
+                throw new InvalidDataException(
+                    $"Image region '{name}' on layout '{plan.Layout}' still autosizes to its text."
+                );
             }
         }
     }
