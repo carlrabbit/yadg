@@ -35,7 +35,7 @@ connect contracts.bottom -> combine.contracts
 connect rates.bottom -> combine.rates
 ```
 
-| Anchor attribute | Proposed semantics |
+| Anchor attribute | Semantics |
 |---|---|
 | side | required: top/right/bottom/left |
 | offset | 0–100%, default 50%; left-to-right for top/bottom, top-to-bottom for left/right |
@@ -107,7 +107,7 @@ Default target marker is an arrow for an element endpoint, none for a junction. 
 
 ## 4. Connection attributes
 
-| Attribute | Proposed values and defaults |
+| Attribute | Values and defaults |
 |---|---|
 | #id | optional stable local ID for diagnostic targeting; otherwise identify by endpoints and source line |
 | route | orthogonal (default), straight |
@@ -156,6 +156,6 @@ Routing cannot move, rescale or reorder composition elements. Any path or label 
 
 Connection labels are plain literal text, not Markdown, and remain horizontal for readability. Resolve style and measure with same text metrics as composition. Locate requested arc-length fraction on final path; at vertex choose outgoing nonzero segment except at end use incoming. For unit tangent (tx,ty) in screen coordinates, left normal = (ty,-tx), right = (-ty,tx). Center label on selected point shifted along normal by label-offset plus half projected extent along normal (abs(nx)*w/2 + abs(ny)*h/2). Thus downward edge's left label appears to its right on screen. Authors may change label-at, side, offset, route. No automatic rotation, truncation or arbitrary label search.
 
-Named port label also literal single-line text. Place its box outward from anchor along side normal by theme port-label gap (plus half projected extent), then shift along positive side tangent (right for top/bottom, down for left/right) by enough to clear dot/stroke and normal stem using its tangential half extent plus gap. It is not a semantic field in node's Markdown body. The theme draft proposes exact gaps; explicit card text can provide richer descriptions. Warn if label intersects content or another label.
+Named port label also literal single-line text. Place its box outward from anchor along side normal by theme port-label gap (plus half projected extent), then shift along positive side tangent (right for top/bottom, down for left/right) by enough to clear dot/stroke and normal stem using its tangential half extent plus gap. It is not a semantic field in node's Markdown body. The theme specification defines exact gaps; explicit card text can provide richer descriptions. Warn if label intersects content or another label.
 
-Keep output readable and truthful under warnings. Paint in stable layers: container and cell backgrounds first; connection strokes next; content rules, borders and content text above them; endpoint markers/junction dots above borders; labels in their own measured positions. Optional label backing must not obscure unrelated authored text: draw backing only if rectangle does not intersect protected content; on collision keep label text visible with warning and no opaque backing. Actual visual overlap can still remain; a warning is not visual approval. No dropping labels/edges or arbitrary font shrinking. Exact SVG primitives and theme palette will be decided alongside font policy and reference SVGs.
+Keep output readable and truthful under warnings. Paint in stable layers: container and cell backgrounds first; connection strokes next; content rules, borders and content text above them; endpoint markers/junction dots above borders; labels in their own measured positions. Optional label backing must not obscure unrelated authored text: draw backing only if rectangle does not intersect protected content; on collision keep label text visible with warning and no opaque backing. Actual visual overlap can still remain; a warning is not visual approval. No dropping labels/edges or arbitrary font shrinking.
