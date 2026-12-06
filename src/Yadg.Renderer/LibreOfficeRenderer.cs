@@ -167,7 +167,7 @@ public sealed class LibreOfficeRenderer
         var port = GetFreePort();
         Process? office = null;
         Task officeOutputTask = Task.CompletedTask;
-        var officeStopped = false;
+        bool officeStopped = false;
 
         try
         {
@@ -486,6 +486,7 @@ public sealed class LibreOfficeRenderer
         if (!WaitForReaders(new Task[] { stdoutTask, stderrTask }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
         {
             CloseRedirectedStreams(process);
+
             diagnostics.Add(
                 new(
                     "YADG-RENDER-009",
@@ -567,7 +568,7 @@ public sealed class LibreOfficeRenderer
         List<RendererDiagnostic> diagnostics
     )
     {
-        var verified = true;
+        bool verified = true;
 
         if (!office.HasExited)
         {
@@ -602,6 +603,7 @@ public sealed class LibreOfficeRenderer
         if (!WaitForReaders(new[] { officeOutputTask }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
         {
             CloseRedirectedStreams(office);
+
             diagnostics.Add(
                 new(
                     "YADG-RENDER-019",
@@ -616,7 +618,11 @@ public sealed class LibreOfficeRenderer
     }
 
     // Asks this invocation's UNO Desktop to terminate. The caller verifies the actual exit; a failed request is not trusted.
-    private static void RunShutdownSidecar(string python, string sidecar, int port)
+    private static void RunShutdownSidecar(
+        string python,
+        string sidecar,
+        int port
+    )
     {
         ProcessStartInfo info = new(python)
         {
@@ -700,7 +706,10 @@ public sealed class LibreOfficeRenderer
         if (!OperatingSystem.IsWindows())
         {
             diagnostics.Add(
-                new("YADG-RENDER-019", "Owned descendant sweep is unavailable on this platform; descendants are not verified gone.")
+                new(
+                    "YADG-RENDER-019",
+                    "Owned descendant sweep is unavailable on this platform; descendants are not verified gone."
+                )
             );
 
             return false;
@@ -715,7 +724,10 @@ public sealed class LibreOfficeRenderer
         catch (Exception ex)
         {
             diagnostics.Add(
-                new("YADG-RENDER-019", $"Owned descendant sweep could not run; descendants are not verified gone: {ex.Message}")
+                new(
+                    "YADG-RENDER-019",
+                    $"Owned descendant sweep could not run; descendants are not verified gone: {ex.Message}"
+                )
             );
 
             return false;
@@ -731,6 +743,7 @@ public sealed class LibreOfficeRenderer
             try
             {
                 using var process = Process.GetProcessById(id);
+
                 process.Kill(true);
             }
             catch
@@ -761,11 +774,15 @@ public sealed class LibreOfficeRenderer
     {
         if (identity.Length != 32 || !identity.All(char.IsAsciiHexDigit))
         {
-            throw new ArgumentException("Process identity must be a 32-character hexadecimal session id.", nameof(identity));
+            throw new ArgumentException(
+                "Process identity must be a 32-character hexadecimal session id.",
+                nameof(identity)
+            );
         }
 
         var head = identity[..16];
         var tail = identity[16..];
+
         var script =
             $"$p = '{head}' + '{tail}'; " +
             "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like ('*' + $p + '*') } | ForEach-Object { $_.ProcessId }";
@@ -783,8 +800,12 @@ public sealed class LibreOfficeRenderer
         info.ArgumentList.Add("-Command");
         info.ArgumentList.Add(script);
 
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("PowerShell could not be started.");
+        using var process = Process.Start(info) ?? throw new InvalidOperationException(
+            "PowerShell could not be started."
+        );
+
         var stdout = process.StandardOutput.ReadToEndAsync();
+
         _ = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(OwnedSweepTimeoutMs))
@@ -800,9 +821,12 @@ public sealed class LibreOfficeRenderer
             throw new TimeoutException("Owned process query timed out.");
         }
 
-        var ids = new List<int>();
+        List<int> ids = new();
 
-        foreach (var line in stdout.GetAwaiter().GetResult().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var line in stdout.GetAwaiter().GetResult().Split(
+            '\n',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+        ))
         {
             if (int.TryParse(line, out var id))
             {

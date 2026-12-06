@@ -20,7 +20,7 @@ public sealed class M0022NestedReferenceTests
 
         File.WriteAllText(
             Path.Combine(workspace, "content.md"),
-            "# Overview {#overview}\n\nForward to nested [@nested] before its heading.\n\n## Middle {#middle}\n\n### Nested Target {#nested}\n\nBackward to [@overview] and to [@middle] from inside the nested section.\n"
+            "# Overview {#overview}\n\nForward to nested [@nested] before its heading.\n\n## Middle {#middle}\n\n### Nested Target {#nested}\n\nBackward to [@overview] and to [@middle] from inside the nested section, and back to [@nested] itself.\n"
         );
 
         CreateTemplate(Path.Combine(workspace, "YadgTemplates", "report.docx"));
@@ -62,6 +62,13 @@ public sealed class M0022NestedReferenceTests
 
         Assert.Equal(" \\w \\h ", toMiddle.Switches);
         AssertBookmarkOnHeading(body, toMiddle.Bookmark, "Middle");
+
+        // The same nested target is referenced forward (before the heading) and backward (from inside its section).
+        var backToNested = ReferenceFieldIn(paragraphs[backwardParagraph], "nested");
+
+        Assert.Equal(" \\w \\h ", backToNested.Switches);
+        Assert.Equal(forward.Bookmark, backToNested.Bookmark);
+        AssertBookmarkOnHeading(body, backToNested.Bookmark, "Nested Target");
 
         Assert.DoesNotContain(
             body.Descendants<FieldCode>(),
