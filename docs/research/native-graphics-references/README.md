@@ -10,4 +10,9 @@
 | D-record-lineage | [Markdown](D-record-lineage.md) | [SVG](D-record-lineage.svg) | Key-selected record lineage |
 | E-collateral-capacity | [Markdown](E-collateral-capacity.md) | [SVG](E-collateral-capacity.svg) | Shape, single and segmented bars, equal comparison scale, capacity check |
 
+| F-technical-capabilities | [Markdown](F-technical-capabilities.md) | Technical oracle in source | Standalone/heading icons, cell anchors, ordered waypoints, shapes |
+| G-content-preserving-recovery | [Markdown](G-content-preserving-recovery.md) | Technical oracle in source | Recoverable warnings, overflow, ragged table, retracing loop |
+
+F and G are compact technical verification sources with explicit semantic/geometry expectations rather than polished mockups. They have not been rendered by YADG.
+
 E includes upstream Heroicons v2.2.0 check-circle geometry and full original license in SVG metadata; see [notice](HEROICONS-LICENSE.txt). No icon pack import or production notice packaging has occurred. All sources are proposed grammar v1; no parser/render validation. SVGs are hand-composed static XML with native text, using proposed light palette. At intended placement size review actual native output later, not every glyph coordinate. Further work: refine icon-aware line layout, consolidate exact grammar/attributes, preview command/integration and scoped milestone. No new runtime or dependency.
