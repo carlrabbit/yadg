@@ -43,7 +43,7 @@ YadgTemplates/
 
 `YADG.md` contains schema-v1 front matter with commented optional settings and guidance after the closing delimiter. Only `yadg.version: 1` is active. `content.md` contains a starter section `# Introduction {#introduction}`. `YadgTemplates/` is empty. No template or generated output is synthesized. If any of these paths exists, `init` fails before changing any of them. Use `yadg init --workspace <path>` to select a different root.
 
-To start from a complete worked example instead of the minimal starter, run `yadg init --example --workspace <path>` in a target that contains none of the owned paths. It creates the example chapters, slides, images, themes and the `YadgTemplates/report.docx` and `overview.pptx` templates, and it passes `yadg check`. Building and rendering it still need Word or LibreOffice, as in the steps below.
+To start from a complete worked example instead of the minimal starter, run `yadg init --example --workspace <path>` in a target that contains none of the owned paths. It creates the example chapters, slides, images, themes and the `YadgTemplates/report.docx` and `overview.pptx` templates, and it passes `yadg check`. Building it needs no Office installation; rendering it needs Word or LibreOffice, as in the steps below.
 
 Choose the DOCX walkthrough below, or [start a presentation-only or mixed workspace](#presentation-only-and-mixed-workspaces).
 

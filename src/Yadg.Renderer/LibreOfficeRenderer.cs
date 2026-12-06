@@ -30,6 +30,12 @@ public sealed class LibreOfficeRenderer
 {
     private const int TimeoutMs = 30000;
 
+    // Bounded lifecycle for one isolated LibreOffice invocation (M0022 correction, Planner review item 1).
+    internal const int ShutdownTimeoutMs = 15000;
+    internal const int OfficeExitTimeoutMs = 10000;
+    internal const int StreamDrainTimeoutMs = 5000;
+    internal const int OwnedSweepTimeoutMs = 15000;
+
     public RenderResult Render(
         string workspaceRoot,
         string? rendererPath = null,
@@ -161,6 +167,7 @@ public sealed class LibreOfficeRenderer
         var port = GetFreePort();
         Process? office = null;
         Task officeOutputTask = Task.CompletedTask;
+        var officeStopped = false;
 
         try
         {
@@ -246,6 +253,21 @@ public sealed class LibreOfficeRenderer
                 Timed("per-document total", inputClock, inputName);
             }
 
+            // The owned LibreOffice invocation is stopped and verified before any output is committed.
+            if (!StopOwnedOffice(python, sidecar, port, sessionId, office, officeOutputTask, diagnostics))
+            {
+                return Fail(
+                    diagnostics,
+                    "YADG-RENDER-019",
+                    "LibreOffice owned process cleanup could not be verified; no outputs were committed.",
+                    version,
+                    executable,
+                    sessionId
+                );
+            }
+
+            officeStopped = true;
+
             var stagedWords = Path.Combine(stage, "YadgWords");
             var stagedPdfs = Path.Combine(stage, "YadgPdfs");
 
@@ -286,28 +308,15 @@ public sealed class LibreOfficeRenderer
         {
             phaseClock.Restart();
 
-            try
+            // Failure and cancellation paths reach here without a committed stop; the same bounded lifecycle applies.
+            if (!officeStopped && office is not null)
             {
-                if (office is not null && !office.HasExited)
-                {
-                    office.Kill(true);
-                }
-            }
-            catch
-            {
+                StopOwnedOffice(python, sidecar, port, sessionId, office, officeOutputTask, diagnostics);
             }
 
             try
             {
                 office?.Dispose();
-            }
-            catch
-            {
-            }
-
-            try
-            {
-                officeOutputTask.GetAwaiter().GetResult();
             }
             catch
             {
@@ -456,20 +465,12 @@ public sealed class LibreOfficeRenderer
             {
             }
 
-            try
-            {
-                waitTask.GetAwaiter().GetResult();
-            }
-            catch
-            {
-            }
+            // Bounded: a descendant that inherited the pipes must not keep the timeout path waiting for EOF.
+            WaitForReaders(new Task[] { waitTask }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs));
 
-            try
+            if (!WaitForReaders(new Task[] { stdoutTask, stderrTask }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
             {
-                Task.WhenAll(stdoutTask, stderrTask).GetAwaiter().GetResult();
-            }
-            catch
-            {
+                CloseRedirectedStreams(process);
             }
 
             diagnostics.Add(
@@ -482,7 +483,18 @@ public sealed class LibreOfficeRenderer
             return false;
         }
 
-        Task.WhenAll(stdoutTask, stderrTask).GetAwaiter().GetResult();
+        if (!WaitForReaders(new Task[] { stdoutTask, stderrTask }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
+        {
+            CloseRedirectedStreams(process);
+            diagnostics.Add(
+                new(
+                    "YADG-RENDER-009",
+                    $"LibreOffice UNO bridge output did not reach end-of-stream within {StreamDrainTimeoutMs} ms after the operation exited (input='{inputIdentity}')."
+                )
+            );
+
+            return false;
+        }
 
         string resultOutput;
         string stderrOutput;
@@ -538,6 +550,267 @@ public sealed class LibreOfficeRenderer
         }
 
         return true;
+    }
+
+    // Stops everything this invocation started and returns true only when each owned element is verified gone:
+    // 1. graceful UNO Desktop terminate through a bounded sidecar invocation;
+    // 2. bounded wait for the launcher, then a tree kill if it is still alive;
+    // 3. a sweep for processes whose command line carries this session's unique identity (never by executable name);
+    // 4. bounded pipe drain, closing the redirected streams if a surviving holder keeps them open.
+    internal static bool StopOwnedOffice(
+        string python,
+        string sidecar,
+        int port,
+        string sessionId,
+        Process office,
+        Task officeOutputTask,
+        List<RendererDiagnostic> diagnostics
+    )
+    {
+        var verified = true;
+
+        if (!office.HasExited)
+        {
+            RunShutdownSidecar(python, sidecar, port);
+        }
+
+        if (!WaitForExitBounded(office, OfficeExitTimeoutMs))
+        {
+            try
+            {
+                office.Kill(true);
+            }
+            catch
+            {
+            }
+
+            verified = WaitForExitBounded(office, OfficeExitTimeoutMs);
+
+            if (!verified)
+            {
+                diagnostics.Add(
+                    new("YADG-RENDER-019", "LibreOffice launcher did not exit after graceful shutdown and a tree kill.")
+                );
+            }
+        }
+
+        if (!SweepOwnedProcesses(sessionId, diagnostics))
+        {
+            verified = false;
+        }
+
+        if (!WaitForReaders(new[] { officeOutputTask }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
+        {
+            CloseRedirectedStreams(office);
+            diagnostics.Add(
+                new(
+                    "YADG-RENDER-019",
+                    "LibreOffice output pipes did not reach end-of-stream within the cleanup bound; redirected streams were closed."
+                )
+            );
+
+            verified = false;
+        }
+
+        return verified;
+    }
+
+    // Asks this invocation's UNO Desktop to terminate. The caller verifies the actual exit; a failed request is not trusted.
+    private static void RunShutdownSidecar(string python, string sidecar, int port)
+    {
+        ProcessStartInfo info = new(python)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+
+        info.ArgumentList.Add(sidecar);
+        info.ArgumentList.Add("--port");
+        info.ArgumentList.Add(port.ToString());
+        info.ArgumentList.Add("--shutdown");
+
+        try
+        {
+            using var process = Process.Start(info);
+
+            if (process is null)
+            {
+                return;
+            }
+
+            Task[] readers = { process.StandardOutput.ReadToEndAsync(), process.StandardError.ReadToEndAsync() };
+
+            if (!process.WaitForExit(ShutdownTimeoutMs))
+            {
+                try
+                {
+                    process.Kill(true);
+                }
+                catch
+                {
+                }
+
+                WaitForExitBounded(process, StreamDrainTimeoutMs);
+            }
+
+            WaitForReaders(readers, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs));
+        }
+        catch
+        {
+        }
+    }
+
+    private static bool WaitForExitBounded(Process process, int timeoutMs)
+    {
+        try
+        {
+            return process.WaitForExit(timeoutMs);
+        }
+        catch
+        {
+            return process.HasExited;
+        }
+    }
+
+    private static void CloseRedirectedStreams(Process process)
+    {
+        try
+        {
+            process.StandardOutput.Close();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            process.StandardError.Close();
+        }
+        catch
+        {
+        }
+    }
+
+    // Kills processes carrying this session's identity (a 32-hex GUID unique to one render), then re-checks.
+    // Returns false when a matching process remains or the sweep cannot run on this platform.
+    internal static bool SweepOwnedProcesses(string identity, List<RendererDiagnostic> diagnostics)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            diagnostics.Add(
+                new("YADG-RENDER-019", "Owned descendant sweep is unavailable on this platform; descendants are not verified gone.")
+            );
+
+            return false;
+        }
+
+        IReadOnlyList<int> owned;
+
+        try
+        {
+            owned = FindProcessIdsByIdentity(identity);
+        }
+        catch (Exception ex)
+        {
+            diagnostics.Add(
+                new("YADG-RENDER-019", $"Owned descendant sweep could not run; descendants are not verified gone: {ex.Message}")
+            );
+
+            return false;
+        }
+
+        if (owned.Count == 0)
+        {
+            return true;
+        }
+
+        foreach (var id in owned)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(id);
+                process.Kill(true);
+            }
+            catch
+            {
+            }
+        }
+
+        // Re-check: a verified empty sweep is the only success. Survivors are named for the planner.
+        var remaining = FindProcessIdsByIdentity(identity);
+
+        if (remaining.Count > 0)
+        {
+            diagnostics.Add(
+                new(
+                    "YADG-RENDER-019",
+                    $"Owned LibreOffice processes survived the sweep (pids={string.Join(",", remaining)})."
+                )
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    // Windows only. The identity is split inside the script so that this query's own command line cannot contain it.
+    internal static IReadOnlyList<int> FindProcessIdsByIdentity(string identity)
+    {
+        if (identity.Length != 32 || !identity.All(char.IsAsciiHexDigit))
+        {
+            throw new ArgumentException("Process identity must be a 32-character hexadecimal session id.", nameof(identity));
+        }
+
+        var head = identity[..16];
+        var tail = identity[16..];
+        var script =
+            $"$p = '{head}' + '{tail}'; " +
+            "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like ('*' + $p + '*') } | ForEach-Object { $_.ProcessId }";
+
+        ProcessStartInfo info = new("powershell.exe")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+
+        info.ArgumentList.Add("-NoProfile");
+        info.ArgumentList.Add("-NonInteractive");
+        info.ArgumentList.Add("-Command");
+        info.ArgumentList.Add(script);
+
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("PowerShell could not be started.");
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        _ = process.StandardError.ReadToEndAsync();
+
+        if (!process.WaitForExit(OwnedSweepTimeoutMs))
+        {
+            try
+            {
+                process.Kill(true);
+            }
+            catch
+            {
+            }
+
+            throw new TimeoutException("Owned process query timed out.");
+        }
+
+        var ids = new List<int>();
+
+        foreach (var line in stdout.GetAwaiter().GetResult().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (int.TryParse(line, out var id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
     }
 
     private sealed record SidecarPhase(
@@ -833,12 +1106,16 @@ public sealed class LibreOfficeRenderer
                 {
                 }
 
-                WaitForReaders(readers, Remaining(cleanupBudget, cleanup));
+                if (!WaitForReaders(readers, Remaining(cleanupBudget, cleanup)))
+                {
+                    // Do not wait for EOF indefinitely: close the redirected pipes so the readers end.
+                    CloseRedirectedStreams(process);
+                }
 
                 diagnostics.Add(
                     new(
                         "YADG-RENDER-017",
-                        $"Timed out obtaining the LibreOffice runtime version (deadline={deadline.TotalMilliseconds:F0} ms)."
+                        $"Timed out obtaining the LibreOffice runtime version (deadline={deadline.TotalMilliseconds:F0} ms). Redirected pipes were closed; a descendant that still holds them is not verified gone."
                     )
                 );
 

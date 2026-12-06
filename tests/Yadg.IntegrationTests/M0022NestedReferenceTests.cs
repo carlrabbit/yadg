@@ -210,12 +210,8 @@ public sealed class M0022NestedReferenceTests
             startInfo.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(startInfo)!;
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-
-        process.WaitForExit();
-        return new CliResult(process.ExitCode, stdout + stderr);
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(startInfo);
+        return new CliResult(exitCode, stdout + stderr);
     }
 
     private sealed record ReferenceField(string Bookmark, string Switches);

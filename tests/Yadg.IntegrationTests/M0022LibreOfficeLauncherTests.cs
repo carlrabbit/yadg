@@ -4,6 +4,8 @@ using Yadg.Renderer;
 namespace Yadg.IntegrationTests;
 
 /// <summary>M0022 A5 (issue #33): Windows launcher resolution and the bounded LibreOffice version probe.</summary>
+// Serial with the other CLI/process classes: the PATH-mutating discovery test must not overlap any child that resolves PATH.
+[Collection(CliProcessCollection.Name)]
 public sealed class M0022LibreOfficeLauncherTests
 {
     [Fact]
@@ -171,7 +173,7 @@ public sealed class M0022LibreOfficeLauncherTests
         List<RendererDiagnostic> diagnostics = new();
 
         var text = LibreOfficeRenderer.ProbeVersion(
-            "cmd.exe",
+            CmdExecutable(),
             new[] { "/d", "/c", "echo LibreOffice test 7.0" },
             TimeSpan.FromSeconds(10),
             TimeSpan.FromSeconds(1),
@@ -194,7 +196,7 @@ public sealed class M0022LibreOfficeLauncherTests
         var clock = Stopwatch.StartNew();
 
         var text = LibreOfficeRenderer.ProbeVersion(
-            "cmd.exe",
+            CmdExecutable(),
             new[] { "/d", "/c", $"{PingExecutable()} -n 30 127.0.0.1 > nul" },
             TimeSpan.FromSeconds(1),
             TimeSpan.FromSeconds(1),
@@ -225,7 +227,7 @@ public sealed class M0022LibreOfficeLauncherTests
         var clock = Stopwatch.StartNew();
 
         var text = LibreOfficeRenderer.ProbeVersion(
-            "cmd.exe",
+            CmdExecutable(),
             new[] { "/d", "/c", $"start /b {PingExecutable()} -n 6 127.0.0.1" },
             TimeSpan.FromSeconds(1),
             TimeSpan.FromSeconds(1),
@@ -259,9 +261,77 @@ public sealed class M0022LibreOfficeLauncherTests
         Assert.Equal("YADG-RENDER-018", Assert.Single(diagnostics).Code);
     }
 
+    [Fact]
+    public void Owned_sweep_terminates_only_processes_carrying_this_session_identity_and_preserves_unrelated_ones()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var owned = Guid.NewGuid().ToString("N");
+        var unrelated = Guid.NewGuid().ToString("N");
+        var ownedProcess = StartMarkedPing(owned);
+        var unrelatedProcess = StartMarkedPing(unrelated);
+
+        try
+        {
+            Assert.Contains(ownedProcess.Id, LibreOfficeRenderer.FindProcessIdsByIdentity(owned));
+
+            List<RendererDiagnostic> diagnostics = new();
+
+            Assert.True(LibreOfficeRenderer.SweepOwnedProcesses(owned, diagnostics));
+            Assert.Empty(diagnostics);
+            Assert.True(ownedProcess.WaitForExit(10000));
+            Assert.Empty(LibreOfficeRenderer.FindProcessIdsByIdentity(owned));
+
+            // Only the owned identity is terminated; the unrelated marked process is preserved.
+            Assert.False(unrelatedProcess.HasExited);
+            Assert.Contains(unrelatedProcess.Id, LibreOfficeRenderer.FindProcessIdsByIdentity(unrelated));
+        }
+        finally
+        {
+            KillQuietly(ownedProcess);
+            KillQuietly(unrelatedProcess);
+        }
+    }
+
+    // The marker follows the ping: REM comments out everything after it, so a leading rem would end the cmd.exe at once.
+    // The marker stays on this cmd.exe's own command line for as long as the ping runs.
+    private static Process StartMarkedPing(string marker)
+    {
+        ProcessStartInfo info = new(CmdExecutable())
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+
+        info.ArgumentList.Add("/d");
+        info.ArgumentList.Add("/c");
+        info.ArgumentList.Add($"{PingExecutable()} -n 120 127.0.0.1 > nul & rem {marker}");
+
+        return Process.Start(info)!;
+    }
+
+    private static void KillQuietly(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(true);
+            }
+        }
+        catch
+        {
+        }
+    }
+
     // cmd.exe may run with a PATH that omits System32 on some hosts, so the child is addressed absolutely.
     // The system directory contains no spaces, so the command line needs no embedded quotes.
     private static string PingExecutable() => Path.Combine(Environment.SystemDirectory, "PING.EXE");
+
+    private static string CmdExecutable() => Path.Combine(Environment.SystemDirectory, "cmd.exe");
 
     private static TempRootDirectory TempRoot()
     {

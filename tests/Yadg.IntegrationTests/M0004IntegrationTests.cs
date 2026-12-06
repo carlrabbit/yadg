@@ -130,10 +130,8 @@ public sealed class M0004IntegrationTests
 
         info.ArgumentList.Add(command);
 
-        using var process = Process.Start(info)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(info);
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);

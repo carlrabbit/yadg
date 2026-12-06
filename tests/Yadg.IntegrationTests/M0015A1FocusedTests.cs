@@ -230,12 +230,8 @@ public sealed class M0015A1FocusedTests
             info.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(info)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-
-        process.WaitForExit();
-        return new(process.ExitCode, output + error.Result);
+        var (exitCode, output, error) = BoundedProcess.Run(info);
+        return new(exitCode, output + error);
     }
 
     private static string FindRepositoryRoot()

@@ -142,6 +142,8 @@ LibreOffice retains:
 - concrete runtime/OS provenance;
 - real-runtime validation.
 
+Lifecycle of one isolated LibreOffice invocation (M0022 correction): after the last document, and on failure or cancellation, YADG asks that invocation's own isolated UNO Desktop to terminate through a bounded sidecar request. It then waits for the owned launcher up to a bounded interval, and kills the launcher tree if it is still alive. It next sweeps for processes whose command line carries this session's unique identity (the per-render session id in the isolated profile path). It never terminates processes by executable name, and never touches other Office instances or user sessions. Both redirected output streams are drained within a bounded interval and closed if a surviving holder keeps them open. The output commit happens only after this stop is verified. If owned cleanup cannot be verified, the render reports `YADG-RENDER-019`, commits no outputs, and does not claim success. The sweep is Windows-only; on other hosts the same case reports `YADG-RENDER-019` as an unverified limitation. Profile and staging cleanup is attempted after the stop, even on failure.
+
 ## Microsoft Word specialization
 
 Governed by `docs/specs/WORD-RENDERER.md`.

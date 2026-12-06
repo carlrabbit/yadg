@@ -1854,12 +1854,7 @@ public sealed class M0018FocusedTests
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-
-        process.WaitForExit();
-        return (process.ExitCode, stdout, stderr);
+        return BoundedProcess.Run(start);
     }
 
     private sealed class PresentationFixture : IDisposable

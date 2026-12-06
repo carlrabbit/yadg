@@ -135,18 +135,18 @@ public sealed class M0005IntegrationTests
         string workingDirectory
     )
     {
-        using var process = Process.Start(
+        var (_, stdout, stderr) = BoundedProcess.Run(
             new ProcessStartInfo(executable, arguments)
             {
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
-            }
-        )!;
+            },
+            TimeSpan.FromSeconds(30)
+        );
 
-        process.WaitForExit(30000);
-        return process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        return stdout + stderr;
     }
 
     private static ProcessResult RunCli(
@@ -170,10 +170,8 @@ public sealed class M0005IntegrationTests
             info.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(info)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(info, TimeSpan.FromMinutes(5));
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);
