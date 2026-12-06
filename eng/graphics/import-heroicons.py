@@ -17,7 +17,8 @@ ROOT_ATTRS = {
     "fill": "none", "viewBox": "0 0 24 24", "stroke-width": "1.5",
     "stroke": "currentColor", "aria-hidden": "true", "data-slot": "icon",
 }
-PATH_ATTRS = {"stroke-linecap": "round", "stroke-linejoin": "round"}
+PATH_ATTRS = {"stroke-linejoin": "round"}
+LINE_CAPS = {"round", "butt"}
 PATH_DATA = re.compile(r"[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-eE]+")
 NAME = re.compile(r"[a-z][a-z0-9-]*")
 
@@ -43,11 +44,14 @@ def extract(data):
     for child in root:
         attrs = dict(child.attrib)
         d = attrs.pop("d", "")
+        # Missing stroke-linecap has the SVG default butt (upstream bold.svg).
+        line_cap = attrs.pop("stroke-linecap", "butt")
         if (child.tag != NS + "path" or attrs != PATH_ATTRS or len(child)
+                or line_cap not in LINE_CAPS
                 or (child.text or "").strip() or (child.tail or "").strip()
                 or not PATH_DATA.fullmatch(d)):
             raise ValueError("Unexpected path element or attributes")
-        paths.append(d)
+        paths.append({"d": d, "strokeLinecap": line_cap})
     if not paths:
         raise ValueError("Empty icon")
     return paths
