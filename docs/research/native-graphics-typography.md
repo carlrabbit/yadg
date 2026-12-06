@@ -2,6 +2,96 @@
 
 Status: candidate comparison, not dependency selection or implementation authority. Last verified 2026-12-06. Companion to [layout](native-graphics-layout.md) and [connections](native-graphics-connections.md).
 
+## Preferred direction — precomputed metrics (2026-12-06)
+
+Owner prefers an 80/20 implementation: restricted English/German typography, native SVG text, precomputed metrics rather than a runtime font or SVG engine. This supersedes the backend and outline preferences recorded in the historical comparison. Final metric-data provenance, line-box/spacing defaults and supported theme contract still require promotion into project authority; this is research, not a ready milestone.
+
+### resvg assessment
+
+[resvg](https://github.com/linebender/resvg) supports static SVG and exposes Rust, C and CLI interfaces. [CLI implementation](https://github.com/linebender/resvg/blob/main/crates/resvg/src/main.rs) documents `--query-all`, `--use-font-file`, `--use-fonts-dir` and `--skip-system-fonts`. Its [changelog](https://github.com/linebender/resvg/blob/main/CHANGELOG.md) documents `resvg_get_node_bbox` and `resvg_get_node_stroke_bbox`; [usvg Text API](https://docs.rs/usvg/latest/usvg/struct.Text.html) distinguishes object bounds from tight content bounds. Querying geometry does not require producing a raster image. resvg is MIT/Apache-2.0 licensed; exact dependency notices would need review if distributed. The CLI has relatively simple deployment according to its README, but using C API in YADG would require native assets, ABI bindings, per-platform packaging and verification. Geometry remains engine/font-dependent, not proof of Office rendering. No resvg executable, Rust SDK or .NET SDK was available in the planner container; no resvg invocation or installed-tool integration was tested. The earlier librsvg probe is independent evidence, not a resvg result.
+
+Disposition: retain resvg as an optional independent planner/development-time SVG inspection tool (e.g. `resvg --query-all graphic.svg`), not a runtime dependency, mandatory verification step, new canonical command or milestone prerequisite. No need to install or package it just for v1. Use known font files explicitly for a reproducible optional comparison where available.
+
+### Observed precomputed-metrics probe
+
+Linux planner container; installed Liberation fonts 2.1.5 (eight static faces); FontTools 4.63.0; Pillow 12.3.0 with RAQM enabled. Extract Unicode cmap, hmtx advance widths and head.unitsPerEm using FontTools, compare sum of advances at size 160 to Pillow RAQM getlength at same face and size, divide both lengths by 10 to report nominal size 16. NFC-normalize only measurement input to handle composed German characters. No kerning adjustment, no glyph shaping in estimate; no rendering, no ink-box measurement. All 17 sample strings supported in all 8 faces. Metric sum is not an ink box. Reference uses same exact font bytes; no Arial/Courier substitution or Office test.
+
+| Face | SHA-256 of local TTF | hhea ascent/descent/lineGap | Observed relative error range |
+|---|---|---|---|
+| Sans Regular | bade59d822652f76e6941aa87b40a87c13d1cc70db98ededb5011127efafd1d3 | 1854/-434/67 | 0 to +4.776% |
+| Sans Bold | 1b5f2da6f4cadce4c05b9ecebe3a6fcd374eb95ae443605e799f4c3287978939 | 1854/-434/67 | 0 to +3.644% |
+| Sans Italic | 93ff5260834141b6f9d8f2b846d427f3a5dc492dbdce8ebdad406e38a38f34bb | 1854/-434/67 | 0 to +3.485% |
+| Sans BoldItalic | 352e9dc2be89f210dbd3c0fd5dfaf97135de70e0beb5f22378601861462493a7 | 1854/-434/67 | 0 to +3.459% |
+| Mono Regular | 5883330d94debd992952cd8f0571b225f478c2d797d3f36c7521b0a5c9bde0f2 | 1705/-615/0 | 0% |
+| Mono Bold | ddce09ee3483b2d5faf61f0baba8592e76e0ac6dd4ab36683e5334c288bf5eef | 1705/-615/0 | 0% |
+| Mono Italic | 016743fc425a1b61eb349c72c02f3da6a1349d1da7a5d9aded27321397eed955 | 1705/-615/0 | 0% |
+| Mono BoldItalic | 2ec6f3e5bd9b24c7fb04c229a1ee64f600e4072c03a041c96c2d62974c2ede2c | 1705/-615/0 | 0% |
+
+All unitsPerEm = 2048. Across 136 comparisons, minimum signed error 0%, maximum +4.77615%, mean absolute relative error 0.23340%. Error = (estimated/reference - 1)*100. These are sample statistics, not error bounds, evidence of ink containment or proof of cross-consumer accuracy.
+
+| Sans Regular sample at nominal 16 | Sum of advances | Shaped advance |
+|---|---:|---:|
+| Quarterly interest payments | 196.523 | 196.523 |
+| Zinszahlungen und Fälligkeiten | 220.586 | 220.586 |
+| Señor Bibernetto | 120.078 | 120.078 |
+| 1.234,56 € · ±100 bp → Δ × | 196.930 | 196.047 |
+| CashflowIdentity_K002_Interest_Q1 | 256.156 | 256.156 |
+| AVATAR To Wa ffi office | 175.156 | 167.172 |
+| A followed by two spaces | 19.562 | 18.680 |
+
+Reproduction (investigative script; not a new product prerequisite or regression test):
+```python
+from pathlib import Path
+from fontTools.ttLib import TTFont
+from PIL import ImageFont
+import unicodedata
+
+texts = [
+    "Quarterly interest payments",
+    "Zinszahlungen und Fälligkeiten",
+    "Señor Bibernetto",
+    "1.234,56 € · ±100 bp → Δ ×",
+    "CashflowIdentity_K002_Interest_Q1",
+    "Vertragsänderung und Rückzahlungsverpflichtung",
+    "AVATAR To Wa ffi office",
+    "Überprüfung der Größenverhältnisse",
+    "A  ", "gypq", "1.000 BT",
+    "Wasserbau – jährliche Zinszahlung",
+    "Fälligkeit: 31.03.2027",
+    "ÄÖÜ äöü ß ẞ",
+    "−100 bp ≤ 5 % ≥ 3 %",
+    "K002/Q1 → K003/Y1",
+    "A\\u0308nderung",
+]
+base = Path("/usr/share/fonts/truetype/liberation")
+for family in ("Sans", "Mono"):
+    for style in ("Regular", "Bold", "Italic", "BoldItalic"):
+        path = base / f"Liberation{family}-{style}.ttf"
+        font = TTFont(path)
+        cmap = font.getBestCmap()
+        metrics = font["hmtx"].metrics
+        em = font["head"].unitsPerEm
+        reference = ImageFont.truetype(
+            str(path), size=160, layout_engine=ImageFont.Layout.RAQM)
+        for text in texts:
+            s = unicodedata.normalize("NFC", text)
+            estimate = sum(metrics[cmap[ord(c)]][0] for c in s)*160/em
+            actual = reference.getlength(s)
+            print(family, style, repr(s), estimate/10, actual/10,
+                  100*(estimate/actual-1))
+```
+
+### Proposed v1 measurement policy
+
+- Two font roles initially: sans (Arial, Liberation Sans, sans-serif), mono (Courier New, Liberation Mono, monospace). Four static weight/slant faces per family. Headings, paragraphs, labels and metrics share sans; inline code uses mono. Serif is not a requirement. Theme selects size, style and role, not arbitrary families. SVG consumer chooses available fonts from declared stack; fallback is an approximation, not identical glyph geometry.
+- Generate metric data offline from chosen open-license font release, preferably Liberation 2.1.5 consistent with probe or another explicitly pinned/rechecked release. Use all usable Unicode cmap entries rather than maintaining a hand-authored alphabet. Store face identity, source/license, hash, unitsPerEm, advance widths, ascent/descent and lineGap (optionally conservative per-face overhang). See [hmtx](https://learn.microsoft.com/en-us/typography/opentype/spec/hmtx) and [hhea](https://learn.microsoft.com/en-us/typography/opentype/spec/hhea). Review metric-data redistribution and carry appropriate attribution/notice. The final package should contain data only, no font binaries, font parser, Python runtime, font installation or downloads.
+- Runtime pure managed lookup over Unicode scalars, scale by fontSize/unitsPerEm; NFC for measurement only; preserve authored display text and whitespace semantics. Sum styled run widths, including spaces, at candidate line boundaries. No kerning tables, ligature calculation or full Unicode shaping. Greedy word wrapping at supported breaks, respect hard breaks and nonbreaking spaces. For a long indivisible token, grow layout and warn as previously agreed; don't split arbitrary identifiers, hyphenate automatically or shrink text. Exact break set and list indentation rules to be consolidated with grammar.
+- For unsupported scalar, conservative provisional estimate (e.g. 1em) and deduplicated nonblocking warning; emit original Unicode intact. Do not claim support beyond English/German Latin text and included technical characters. Font fallback or missing glyph rendering in consumer remains a limitation. Normal fonts on consumer required for visual fidelity; no detection claim from metric data.
+- Start with a modest configurable width allowance (proposal: 5% of line advance plus separate small edge allowance for ink overhang) and line height around 1.3em for ordinary single-size lines; choose exact values in theme design. For mixed runs, calculate common baseline from largest required ascent and descent at their sizes, then add leading. Margin is provisional, not validated guarantee. Consistent baseline/height is independent of which glyphs happen to occur. Reserve padding and explicit spacing; align using actual SVG text-anchor for centered/end-aligned lines where possible. Emit positioned native SVG text/tspan, no glyph outlines.
+- Keep layout and measuring functions separate in the code, but one built-in metric implementation; do not introduce plugin infrastructure or maintain a second runtime measurement backend. A small representative render review can calibrate actual default spacing and fallback behavior. No dedicated dependency-selection spike is required for this choice; no resvg gate. Future refinements only when concrete graphics reveal a need.
+
+This design is sufficient to move toward theme/style design. Remaining owner review concerns: default font roles, provisional safety spacing, exact line-break subset and metric provenance/notice. No font metrics were committed as production data, no font files redistributed, no product code/package/validation requirements changed.
+
 ## Revised direction — SVG-native text and bounded measurement
 
 Owner clarified that the initial language target is English and German and that the need is estimating text geometry, not rendering our own glyphs. This narrows the previous investigation. The original candidate comparison and outline experiment below are historical alternatives, not the current recommendation.
