@@ -253,3 +253,7 @@ YOLO may reduce fidelity. It may not misstate output freshness, selected rendere
 ## M0016 internal-link and generated-reference recovery
 
 An unresolved or non-rendered Markdown fragment target under YOLO keeps the exact authored link wording but emits it without a clickable target and reports that degradation. YOLO never redirects the link to a similarly named object. An unresolved or unusable generated `[@id]` reference keeps its source identity visibly; it does not invent a figure/table label, sequence number, or heading number. Duplicate or ambiguous semantic IDs remain fatal.
+
+## M0024 native graphics target
+
+M0024 native graphics presentation recovery is warning-only and available in normal mode. Structural/identity/data syntax errors, unsafe SVG and fatal graphics failures remain fatal even in YOLO; no silent omission or substitution of the entire figure. See [native graphics grammar and corrections](NATIVE-GRAPHICS.md). This does not change ordinary Markdown, DiagramForge or other YOLO behavior.
