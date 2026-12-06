@@ -182,4 +182,24 @@ All other A2/A3/A5 requirements remain: explicit actual worktree root via AgentT
 
 ## Completion note (filled after implementation)
 
-Pending.
+Status: implementation evidence recorded for the correction revision; not accepted; Planner visual review pending; no release or merge authorization.
+
+Revision: candidate `589a3c8` on `claude/xenodochial-torvalds-d12dab` (lifecycle/test checkpoint `48620cc`, Autoformat and AC-09 coverage in `589a3c8`), corrections on baseline `6a03ac102dc037e30e805d67b41ecef40986aea3`, PR #35 (draft).
+
+Applied amendments: A5 (LibreOffice launcher and bounded probe, issue #33) and A6 (active Workbench deployment `f2c7991f9b186f2ae644c706e9f6f613b7e77424-20261205T100816Z-c568bd93` recorded as preflight).
+
+Verified:
+- Canonical `eng/validate.ps1`: exit 0; 240 of 240 tests passed; no blame, crash or hang markers.
+- Pack: `Yadg.1.2.0.nupkg`, SHA-256 `4d589f2d72cf76f4d9887c5da5cd7662348b268680b636d9dd01999b3cd998d6`.
+- Installed package: `yadg init --example` extracts the authored files byte-identically to `examples/showcase/workspace`; `check` valid (11 DOCX sources, 1 DOCX template, 1 presentation, 65 references); `build` writes the presentation.
+- LibreOffice finalization of the installed example: exit 0, 12 s, no LibreOffice process left behind, outputs `report.docx` and `report.pdf` delivered.
+- Finalized nested heading references: cached results `4`, `5`, `5.1` (full-context number).
+
+Not verified in this revision: Word finalization, PowerPoint PNG export and the visual review of proofs, templates, inventory and diagrams. Earlier evidence for these remains in `rev-3738962-r1`, with the Word and PowerPoint paths unchanged here.
+
+Known limitations:
+- The test-host exit hang was mitigated, not root-caused: bounded test helpers and a bounded renderer lifecycle were added, and the canonical run exited normally. Which change removed the hang was not isolated.
+- The owned-process sweep is Windows-only; other hosts report `YADG-RENDER-019` as unverified.
+- The milestone text names LibreOffice 26.8.2.2; the tested host has 26.8.3.1, and no version is pinned.
+
+Trace: AgentTrace session `YADG-M0022`, actor `correction-01`; the sanitized report and JSON export are delivered with the Transfer revision.
