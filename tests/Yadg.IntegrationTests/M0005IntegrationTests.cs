@@ -136,7 +136,8 @@ public sealed class M0005IntegrationTests
     )
     {
         using var process = Process.Start(
-            new ProcessStartInfo(executable, arguments) {
+            new ProcessStartInfo(executable, arguments)
+            {
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -214,7 +215,8 @@ public sealed class M0005IntegrationTests
 
         stylesPart.Styles = new Styles(
             new Style { Type = StyleValues.Paragraph, StyleId = "Heading1" },
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "ListBullet",
                 StyleParagraphProperties = new StyleParagraphProperties(
@@ -358,12 +360,16 @@ public sealed class M0005IntegrationTests
                                             new A.Offset { X = 0L, Y = 0L },
                                             new A.Extents { Cx = 3657600, Cy = 1371600 }
                                         ),
-                                        new A.PresetGeometry(new A.AdjustValueList()) {
+                                        new A.PresetGeometry(new A.AdjustValueList())
+                                        {
                                             Preset = A.ShapeTypeValues.Rectangle
                                         }
                                     )
                                 )
-                            ) { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }
+                            )
+                            {
+                                Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture"
+                            }
                         )
                     )
                 )

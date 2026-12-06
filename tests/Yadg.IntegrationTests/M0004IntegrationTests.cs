@@ -192,7 +192,8 @@ public sealed class M0004IntegrationTests
         );
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "AltHeading",
                 StyleParagraphProperties = new StyleParagraphProperties(

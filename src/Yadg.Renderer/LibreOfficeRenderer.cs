@@ -100,7 +100,7 @@ public sealed class LibreOfficeRenderer
 
         StartPhase("runtime/executable resolution");
 
-        var executable = ResolveExecutable(rendererPath, diagnostics);
+        var executable = ResolveExecutable(rendererPath, diagnostics, Log);
 
         Timed("runtime/executable resolution", phaseClock);
 
@@ -659,7 +659,11 @@ public sealed class LibreOfficeRenderer
         }
     }
 
-    private static string? ResolveExecutable(string? requested, List<RendererDiagnostic> diagnostics)
+    internal static string? ResolveExecutable(
+        string? requested,
+        List<RendererDiagnostic> diagnostics,
+        Action<string>? log = null
+    )
     {
         if (!string.IsNullOrWhiteSpace(requested))
         {
@@ -667,7 +671,7 @@ public sealed class LibreOfficeRenderer
 
             if (File.Exists(path))
             {
-                return path;
+                return SelectExecutable(path, requested, log);
             }
 
             diagnostics.Add(new("YADG-RENDER-004", $"Specified LibreOffice executable does not exist: '{path}'."));
@@ -689,7 +693,7 @@ public sealed class LibreOfficeRenderer
 
                 if (File.Exists(path))
                 {
-                    return path;
+                    return SelectExecutable(path, null, log);
                 }
             }
         }
@@ -703,6 +707,42 @@ public sealed class LibreOfficeRenderer
         );
 
         return null;
+    }
+
+    // On Windows, soffice.exe is a GUI-subsystem launcher whose redirected pipes can stay open after it exits.
+    // soffice.com in the same directory is the console launcher and is used for probing and startup instead.
+    internal static string SelectExecutable(
+        string path,
+        string? requested,
+        Action<string>? log
+    )
+    {
+        var selected = PreferSiblingConsoleLauncher(path);
+        var origin = requested is null ? "discovered on PATH" : $"explicitly selected (requested '{requested}')";
+        var sibling = selected == path ? string.Empty : $"; sibling console launcher used instead of '{path}'";
+
+        log?.Invoke($"LibreOffice executable {origin}: '{selected}'{sibling}");
+        return selected;
+    }
+
+    internal static string PreferSiblingConsoleLauncher(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+
+        var directory = Path.GetDirectoryName(path);
+
+        if (directory is null
+            || !string.Equals(Path.GetFileName(path), "soffice.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+
+        var sibling = Path.Combine(directory, "soffice.com");
+
+        return File.Exists(sibling) ? sibling : path;
     }
 
     private static string? ResolvePython(string executable, List<RendererDiagnostic> diagnostics)
@@ -721,18 +761,41 @@ public sealed class LibreOfficeRenderer
         return null;
     }
 
-    private static string? ReadVersion(string executable, List<RendererDiagnostic> diagnostics)
+    internal static readonly TimeSpan VersionProbeDeadline = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan VersionProbeCleanupBudget = TimeSpan.FromSeconds(1);
+
+    private static string? ReadVersion(string executable, List<RendererDiagnostic> diagnostics) =>
+        ProbeVersion(executable, new[] { "--version" }, VersionProbeDeadline, VersionProbeCleanupBudget, diagnostics);
+
+    // Runs a probe whose output is only trusted when the process exits and both redirected pipes reach end-of-stream
+    // within the deadline. A launcher that exits while a child keeps the pipes open is a timeout, not a success.
+    // Cleanup is bounded by cleanupBudget; only the probe's own launcher and its descendants are terminated.
+    internal static string? ProbeVersion(
+        string executable,
+        IReadOnlyList<string> arguments,
+        TimeSpan deadline,
+        TimeSpan cleanupBudget,
+        List<RendererDiagnostic> diagnostics
+    )
     {
+        var clock = Stopwatch.StartNew();
+
         try
         {
-            using var process = Process.Start(
-                new ProcessStartInfo(executable, "--version") {
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true
-                }
-            );
+            ProcessStartInfo startInfo = new(executable)
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            foreach (var argument in arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(startInfo);
 
             if (process is null)
             {
@@ -742,12 +805,21 @@ public sealed class LibreOfficeRenderer
 
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
+            Task[] readers = [stdout, stderr];
 
-            if (!process.WaitForExit(10000))
+            var exited = process.WaitForExit(ToMilliseconds(Remaining(deadline, clock)));
+            var drained = exited && WaitForReaders(readers, Remaining(deadline, clock));
+
+            if (!drained)
             {
+                var cleanup = Stopwatch.StartNew();
+
                 try
                 {
-                    process.Kill(true);
+                    if (!process.HasExited)
+                    {
+                        process.Kill(true);
+                    }
                 }
                 catch
                 {
@@ -755,21 +827,21 @@ public sealed class LibreOfficeRenderer
 
                 try
                 {
-                    process.WaitForExit();
+                    process.WaitForExit(ToMilliseconds(Remaining(cleanupBudget, cleanup)));
                 }
                 catch
                 {
                 }
 
-                try
-                {
-                    Task.WhenAll(stdout, stderr).GetAwaiter().GetResult();
-                }
-                catch
-                {
-                }
+                WaitForReaders(readers, Remaining(cleanupBudget, cleanup));
 
-                diagnostics.Add(new("YADG-RENDER-017", "Timed out obtaining the LibreOffice runtime version."));
+                diagnostics.Add(
+                    new(
+                        "YADG-RENDER-017",
+                        $"Timed out obtaining the LibreOffice runtime version (deadline={deadline.TotalMilliseconds:F0} ms)."
+                    )
+                );
+
                 return null;
             }
 
@@ -789,6 +861,27 @@ public sealed class LibreOfficeRenderer
             return null;
         }
     }
+
+    private static bool WaitForReaders(Task[] readers, TimeSpan timeout)
+    {
+        try
+        {
+            return Task.WaitAll(readers, ToMilliseconds(timeout));
+        }
+        catch (AggregateException)
+        {
+            return true;
+        }
+    }
+
+    private static TimeSpan Remaining(TimeSpan budget, Stopwatch clock)
+    {
+        var left = budget - clock.Elapsed;
+
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    private static int ToMilliseconds(TimeSpan value) => (int)Math.Min(value.TotalMilliseconds, int.MaxValue);
 
     private static int GetFreePort()
     {

@@ -7,6 +7,14 @@ This guide describes what automation and scripts can rely on when running `yadg`
 - `yadg --help`, `yadg <command> --help` and `yadg --version` (or `-v`) succeed with exit code `0` on stdout. They do not load a workspace or require Word, PowerPoint or LibreOffice.
 - Version output is the single product version line, for example `1.2.0`.
 
+## Workspace initialization
+
+```text
+yadg init [--workspace <path>] [--example]
+```
+
+Without `--example`, `init` creates the minimal starter (`YADG.md`, `content.md`, `YadgTemplates/`). With `--example`, it extracts the complete embedded example workspace. Either form refuses any existing owned path before writing (exit code `2`) and needs neither Office nor LibreOffice.
+
 ## Standard streams
 
 | Content | Stream |

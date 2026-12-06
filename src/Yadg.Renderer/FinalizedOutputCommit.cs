@@ -81,7 +81,13 @@ public static class FinalizedOutputCommit
         }
         finally
         {
-            try { if (Directory.Exists(transaction)) { Directory.Delete(transaction, true); } }
+            try
+            {
+                if (Directory.Exists(transaction))
+                {
+                    Directory.Delete(transaction, true);
+                }
+            }
             catch
             {
             }

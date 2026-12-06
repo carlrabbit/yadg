@@ -576,9 +576,10 @@ public static class WorkspaceValuesParser
                 {
                     thematicBreak = mode;
                 }
-                else if (key == "codeInline" && mode is "error"
-                    or "ignore"
-                    or "style")
+                else if (key == "codeInline"
+                    && mode is "error"
+                        or "ignore"
+                        or "style")
                 {
                     codeInline = mode;
                 }
@@ -1219,11 +1220,12 @@ public static class WorkspaceValuesParser
     {
         value = string.Empty;
 
-        if (raw.Length == 0 || raw is "null"
-            or "Null"
-            or "NULL"
-            or "true"
-            or "false")
+        if (raw.Length == 0
+            || raw is "null"
+                or "Null"
+                or "NULL"
+                or "true"
+                or "false")
         {
             return false;
         }
