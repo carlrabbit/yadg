@@ -262,32 +262,49 @@ public sealed class M0022LibreOfficeLauncherTests
     }
 
     [Fact]
-    public void Owned_sweep_terminates_only_processes_carrying_this_session_identity_and_preserves_unrelated_ones()
+    public void Owned_sweep_terminates_only_this_invocations_processes_in_the_program_directory()
     {
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
 
+        using var root = TempRoot();
+        var program = Path.Combine(root.Path, "program");
+
+        Directory.CreateDirectory(program);
+
+        // A copy of cmd.exe stands in for a LibreOffice launcher: its executable lives in the program directory and its
+        // command line carries the profile argument and session folder that the real invocation uses.
+        var launcher = Path.Combine(program, "soffice.bin");
+
+        File.Copy(CmdExecutable(), launcher);
+
         var owned = Guid.NewGuid().ToString("N");
         var unrelated = Guid.NewGuid().ToString("N");
-        var ownedProcess = StartMarkedPing(owned);
-        var unrelatedProcess = StartMarkedPing(unrelated);
+        var ownedProcess = StartLauncherStandIn(launcher, owned);
+        var unrelatedProcess = StartLauncherStandIn(launcher, unrelated);
 
         try
         {
-            Assert.Contains(ownedProcess.Id, LibreOfficeRenderer.FindProcessIdsByIdentity(owned));
+            Assert.Contains(
+                ownedProcess.Id,
+                LibreOfficeRenderer.FindOwnedProcesses(program, owned).Select(p => p.ProcessId)
+            );
 
             List<RendererDiagnostic> diagnostics = new();
 
-            Assert.True(LibreOfficeRenderer.SweepOwnedProcesses(owned, diagnostics));
+            Assert.True(LibreOfficeRenderer.SweepOwnedProcesses(program, owned, diagnostics));
             Assert.Empty(diagnostics);
             Assert.True(ownedProcess.WaitForExit(10000));
-            Assert.Empty(LibreOfficeRenderer.FindProcessIdsByIdentity(owned));
+            Assert.Empty(LibreOfficeRenderer.FindOwnedProcesses(program, owned));
 
-            // Only the owned identity is terminated; the unrelated marked process is preserved.
+            // Only this invocation's session is terminated; the other session in the same installation is preserved.
             Assert.False(unrelatedProcess.HasExited);
-            Assert.Contains(unrelatedProcess.Id, LibreOfficeRenderer.FindProcessIdsByIdentity(unrelated));
+            Assert.Contains(
+                unrelatedProcess.Id,
+                LibreOfficeRenderer.FindOwnedProcesses(program, unrelated).Select(p => p.ProcessId)
+            );
         }
         finally
         {
@@ -296,11 +313,46 @@ public sealed class M0022LibreOfficeLauncherTests
         }
     }
 
-    // The marker follows the ping: REM comments out everything after it, so a leading rem would end the cmd.exe at once.
-    // The marker stays on this cmd.exe's own command line for as long as the ping runs.
-    private static Process StartMarkedPing(string marker)
+    [Fact]
+    public void Failed_owned_process_query_is_reported_as_unverified_and_never_read_as_an_empty_set()
     {
-        ProcessStartInfo info = new(CmdExecutable())
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var original = LibreOfficeRenderer.OwnedQueryHost;
+
+        try
+        {
+            LibreOfficeRenderer.OwnedQueryHost = Path.Combine(
+                Path.GetTempPath(),
+                "yadg-m0022-missing-" + Guid.NewGuid().ToString("N") + ".exe"
+            );
+
+            List<RendererDiagnostic> diagnostics = new();
+
+            Assert.False(
+                LibreOfficeRenderer.SweepOwnedProcesses(
+                    Path.Combine(Path.GetTempPath(), "yadg-m0022-program"),
+                    Guid.NewGuid().ToString("N"),
+                    diagnostics
+                )
+            );
+
+            Assert.Equal("YADG-RENDER-019", Assert.Single(diagnostics).Code);
+        }
+        finally
+        {
+            LibreOfficeRenderer.OwnedQueryHost = original;
+        }
+    }
+
+    // The marker is part of the copied launcher's command line for as long as its ping runs. REM follows the ping because
+    // REM comments out everything after it, so a leading rem would end the cmd.exe at once.
+    private static Process StartLauncherStandIn(string launcher, string session)
+    {
+        ProcessStartInfo info = new(launcher)
         {
             UseShellExecute = false,
             CreateNoWindow = true
@@ -308,7 +360,9 @@ public sealed class M0022LibreOfficeLauncherTests
 
         info.ArgumentList.Add("/d");
         info.ArgumentList.Add("/c");
-        info.ArgumentList.Add($"{PingExecutable()} -n 120 127.0.0.1 > nul & rem {marker}");
+        info.ArgumentList.Add(
+            $"{PingExecutable()} -n 120 127.0.0.1 > nul & rem -env:UserInstallation=file:///yadg-lo-{session}/profile/"
+        );
 
         return Process.Start(info)!;
     }

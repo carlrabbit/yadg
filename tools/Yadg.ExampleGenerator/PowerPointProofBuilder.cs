@@ -63,6 +63,8 @@ public sealed class PowerPointProofBuilder
             throw new InvalidOperationException("PowerPoint automation requires an STA thread.");
         }
 
+        OfficeOwnership.RequireNoPreexistingInstance("POWERPNT", "PowerPoint");
+
         var appType = Type.GetTypeFromProgID("PowerPoint.Application", throwOnError: true)!;
 
         _app = Activator.CreateInstance(appType)!;
@@ -109,8 +111,11 @@ public sealed class PowerPointProofBuilder
                 _pres = null;
             }
 
-            _app?.Quit();
-            _app = null;
+            if (_app is not null)
+            {
+                OfficeOwnership.QuitOwned((object)_app, () => (int)_app.Presentations.Count, "PowerPoint");
+                _app = null;
+            }
         }
     }
 

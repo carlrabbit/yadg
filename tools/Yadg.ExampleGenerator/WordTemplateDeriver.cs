@@ -68,6 +68,8 @@ public sealed class WordTemplateDeriver
 
     private void Run(string proofDocx, string templateDocx)
     {
+        OfficeOwnership.RequireNoPreexistingInstance("WINWORD", "Word");
+
         var wordType = Type.GetTypeFromProgID("Word.Application", throwOnError: true)!;
 
         _word = Activator.CreateInstance(wordType)!;
@@ -105,8 +107,11 @@ public sealed class WordTemplateDeriver
                 _proof.Close(0);
             }
 
-            _word?.Quit();
-            _word = null;
+            if (_word is not null)
+            {
+                OfficeOwnership.QuitOwned((object)_word, () => (int)_word.Documents.Count, "Word");
+                _word = null;
+            }
         }
     }
 

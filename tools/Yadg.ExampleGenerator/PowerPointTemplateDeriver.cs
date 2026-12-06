@@ -10,6 +10,8 @@ public sealed class PowerPointTemplateDeriver
 {
     private const int MsoTrue = -1;
     private const int MsoFalse = 0;
+    private const int PpAutoSizeNone = 0;
+    private const int MsoAutoSizeNone = 0;
     private const int MsoTextOrientationHorizontal = 1;
     private const int BulletCharacter = 8226;
     private const string BodyFont = "Calibri";
@@ -42,6 +44,8 @@ public sealed class PowerPointTemplateDeriver
 
     private string Run(string proofPptx, string templatePptx)
     {
+        OfficeOwnership.RequireNoPreexistingInstance("POWERPNT", "PowerPoint");
+
         var appType = Type.GetTypeFromProgID("PowerPoint.Application", throwOnError: true)!;
 
         _app = Activator.CreateInstance(appType)!;
@@ -62,6 +66,12 @@ public sealed class PowerPointTemplateDeriver
                 DeriveSlide(_pres.Slides.Item(i + 1), _plan.Slides[i]);
             }
 
+            // Verified before the save: every image region is at its recipe rectangle and does not autosize.
+            for (var i = 0; i < _plan.Slides.Count; i++)
+            {
+                VerifyImageRegions(_pres.Slides.Item(i + 1), _plan.Slides[i]);
+            }
+
             _pres.Save();
             return (string)_app.Version;
         }
@@ -72,7 +82,7 @@ public sealed class PowerPointTemplateDeriver
                 _pres.Close();
             }
 
-            _app?.Quit();
+            OfficeOwnership.QuitOwned((object)_app, () => (int)_app.Presentations.Count, "PowerPoint");
         }
     }
 
@@ -185,6 +195,8 @@ public sealed class PowerPointTemplateDeriver
     }
 
     // Image regions are bounded text shapes carrying {{image}}; the picture is replaced at the full region rectangle.
+    // A textbox defaults to shape-to-fit autosize, which shrinks the frame to its marker text. Autosize is therefore turned
+    // off first, and the recipe rectangle is restored after the text is set.
     private static void DeriveImage(
         dynamic slide,
         dynamic picture,
@@ -200,9 +212,47 @@ public sealed class PowerPointTemplateDeriver
         box.Name = "region:" + name;
         box.Fill.Visible = MsoFalse;
         box.Line.Visible = MsoFalse;
+        box.TextFrame.AutoSize = PpAutoSizeNone;
+        box.TextFrame2.AutoSize = MsoAutoSizeNone;
         box.TextFrame.TextRange.Text = "{{image}}";
         box.TextFrame.TextRange.Font.Name = BodyFont;
         box.TextFrame.TextRange.Font.Size = 14;
+
+        box.Left = (float)x;
+        box.Top = (float)y;
+        box.Width = (float)w;
+        box.Height = (float)h;
+    }
+
+    // Each image region must keep its recipe rectangle and must not autosize. Tolerance covers single-precision COM values.
+    private static void VerifyImageRegions(dynamic slide, SlidePlan plan)
+    {
+        foreach (var (name, region) in plan.Geometry.Regions)
+        {
+            if (region.Type != "image")
+            {
+                continue;
+            }
+
+            dynamic box = FindShape(slide, "region:" + name);
+            var expected = new[] { region.Rect[0], region.Rect[1], region.Rect[2], region.Rect[3] };
+            var actual = new double[] { (float)box.Left, (float)box.Top, (float)box.Width, (float)box.Height };
+
+            for (var i = 0; i < 4; i++)
+            {
+                if (Math.Abs(actual[i] - Convert.ToDouble(expected[i])) > 0.05)
+                {
+                    throw new InvalidDataException(
+                        $"Image region '{name}' on layout '{plan.Layout}' is not at its recipe rectangle (component {i}: {actual[i]:F2} pt, expected {Convert.ToDouble(expected[i]):F2} pt)."
+                    );
+                }
+            }
+
+            if ((int)box.TextFrame.AutoSize != PpAutoSizeNone || (int)box.TextFrame2.AutoSize != MsoAutoSizeNone)
+            {
+                throw new InvalidDataException($"Image region '{name}' on layout '{plan.Layout}' still autosizes to its text.");
+            }
+        }
     }
 
     // Two prototype rows: header with the sole {{table}} marker and one body example. Row heights are sized for the

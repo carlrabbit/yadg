@@ -33,6 +33,8 @@ public static class IllustrationBuilder
             throw new IOException("Refusing to overwrite the illustration.");
         }
 
+        OfficeOwnership.RequireNoPreexistingInstance("POWERPNT", "PowerPoint");
+
         var appType = Type.GetTypeFromProgID("PowerPoint.Application", throwOnError: true)!;
         dynamic app = Activator.CreateInstance(appType)!;
         dynamic? presentation = null;
@@ -71,7 +73,7 @@ public static class IllustrationBuilder
         finally
         {
             presentation?.Close();
-            app.Quit();
+            OfficeOwnership.QuitOwned((object)app, () => (int)app.Presentations.Count, "PowerPoint");
         }
     }
 

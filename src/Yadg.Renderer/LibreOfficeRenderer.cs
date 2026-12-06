@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
@@ -595,7 +596,7 @@ public sealed class LibreOfficeRenderer
             }
         }
 
-        if (!SweepOwnedProcesses(sessionId, diagnostics))
+        if (!SweepOwnedProcesses(ProgramDirectoryOf(office), sessionId, diagnostics))
         {
             verified = false;
         }
@@ -616,6 +617,10 @@ public sealed class LibreOfficeRenderer
 
         return verified;
     }
+
+    // The directory of the known LibreOffice installation that started this invocation (the owned launcher and its worker live there).
+    private static string ProgramDirectoryOf(Process office) =>
+        Path.GetDirectoryName(office.StartInfo.FileName) ?? string.Empty;
 
     // Asks this invocation's UNO Desktop to terminate. The caller verifies the actual exit; a failed request is not trusted.
     private static void RunShutdownSidecar(
@@ -699,95 +704,94 @@ public sealed class LibreOfficeRenderer
         }
     }
 
-    // Kills processes carrying this session's identity (a 32-hex GUID unique to one render), then re-checks.
-    // Returns false when a matching process remains or the sweep cannot run on this platform.
-    internal static bool SweepOwnedProcesses(string identity, List<RendererDiagnostic> diagnostics)
+    // A process this invocation owns: its executable lives in the known LibreOffice program directory, and its command line
+    // carries this invocation's profile argument and its unique session folder. The start time pins the identity against PID reuse.
+    internal sealed record OwnedProcess(int ProcessId, DateTime CreatedUtc, string ExecutablePath);
+
+    // Kills the owned processes of this invocation, then re-checks. Only a verified empty re-check is success; a failed,
+    // timed-out or malformed query is reported as YADG-RENDER-019 and never read as an empty set. Orphan detection needs the
+    // Windows process query: on other platforms the caller verifies only the launcher exit and the redirected pipes.
+    internal static bool SweepOwnedProcesses(string programDirectory, string sessionId, List<RendererDiagnostic> diagnostics)
     {
         if (!OperatingSystem.IsWindows())
-        {
-            diagnostics.Add(
-                new(
-                    "YADG-RENDER-019",
-                    "Owned descendant sweep is unavailable on this platform; descendants are not verified gone."
-                )
-            );
-
-            return false;
-        }
-
-        IReadOnlyList<int> owned;
-
-        try
-        {
-            owned = FindProcessIdsByIdentity(identity);
-        }
-        catch (Exception ex)
-        {
-            diagnostics.Add(
-                new(
-                    "YADG-RENDER-019",
-                    $"Owned descendant sweep could not run; descendants are not verified gone: {ex.Message}"
-                )
-            );
-
-            return false;
-        }
-
-        if (owned.Count == 0)
         {
             return true;
         }
 
-        foreach (var id in owned)
+        try
         {
-            try
+            foreach (var owned in FindOwnedProcesses(programDirectory, sessionId))
             {
-                using var process = Process.GetProcessById(id);
+                KillOwnedIfUnchanged(owned);
+            }
 
-                process.Kill(true);
-            }
-            catch
+            var remaining = FindOwnedProcesses(programDirectory, sessionId);
+
+            if (remaining.Count > 0)
             {
+                diagnostics.Add(
+                    new(
+                        "YADG-RENDER-019",
+                        $"Owned LibreOffice processes survived the sweep (pids={string.Join(",", remaining.Select(p => p.ProcessId))})."
+                    )
+                );
+
+                return false;
             }
+
+            return true;
         }
-
-        // Re-check: a verified empty sweep is the only success. Survivors are named for the planner.
-        var remaining = FindProcessIdsByIdentity(identity);
-
-        if (remaining.Count > 0)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             diagnostics.Add(
                 new(
                     "YADG-RENDER-019",
-                    $"Owned LibreOffice processes survived the sweep (pids={string.Join(",", remaining)})."
+                    $"Owned process query failed; descendants are not verified gone: {ex.Message}"
                 )
             );
 
             return false;
         }
-
-        return true;
     }
 
-    // Windows only. The identity is split inside the script so that this query's own command line cannot contain it.
-    internal static IReadOnlyList<int> FindProcessIdsByIdentity(string identity)
+    // Path of the Windows PowerShell host, resolved from the system directory. Tests replace it to force a query failure.
+    internal static string OwnedQueryHost { get; set; } = Path.Combine(
+        Environment.SystemDirectory,
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe"
+    );
+
+    private const string OwnedQuerySentinel = "YADG-OWNED-QUERY-END";
+
+    // Windows only. The needles reach the query through its environment, so its own command line never contains them.
+    // Output contract: zero or more "pid|creationUtc|executable" lines, then the sentinel. Anything else is a failure.
+    internal static IReadOnlyList<OwnedProcess> FindOwnedProcesses(string programDirectory, string sessionId)
     {
-        if (identity.Length != 32 || !identity.All(char.IsAsciiHexDigit))
+        if (!Path.IsPathFullyQualified(programDirectory))
+        {
+            throw new ArgumentException("The LibreOffice program directory must be an absolute path.", nameof(programDirectory));
+        }
+
+        if (sessionId.Length != 32 || !sessionId.All(char.IsAsciiHexDigit))
         {
             throw new ArgumentException(
                 "Process identity must be a 32-character hexadecimal session id.",
-                nameof(identity)
+                nameof(sessionId)
             );
         }
 
-        var head = identity[..16];
-        var tail = identity[16..];
+        const string script =
+            "$ErrorActionPreference = 'Stop'; " +
+            "$program = $env:YADG_LO_PROGRAM + '\\'; " +
+            "Get-CimInstance -ClassName Win32_Process -ErrorAction Stop | Where-Object { " +
+            "$_.ExecutablePath -ne $null -and $_.CommandLine -ne $null -and " +
+            "$_.ExecutablePath.StartsWith($program, [System.StringComparison]::OrdinalIgnoreCase) -and " +
+            "$_.CommandLine.Contains($env:YADG_LO_PROFILE_ARG) -and $_.CommandLine.Contains($env:YADG_LO_SESSION) " +
+            "} | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.CreationDate.ToUniversalTime().ToString('o') + '|' + $_.ExecutablePath }; " +
+            "Write-Output 'YADG-OWNED-QUERY-END'";
 
-        var script =
-            $"$p = '{head}' + '{tail}'; " +
-            "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like ('*' + $p + '*') } | ForEach-Object { $_.ProcessId }";
-
-        ProcessStartInfo info = new("powershell.exe")
+        ProcessStartInfo info = new(OwnedQueryHost)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -799,16 +803,18 @@ public sealed class LibreOfficeRenderer
         info.ArgumentList.Add("-NonInteractive");
         info.ArgumentList.Add("-Command");
         info.ArgumentList.Add(script);
+        info.Environment["YADG_LO_PROGRAM"] = programDirectory;
+        info.Environment["YADG_LO_PROFILE_ARG"] = "-env:UserInstallation=";
+        info.Environment["YADG_LO_SESSION"] = "yadg-lo-" + sessionId;
 
         using var process = Process.Start(info) ?? throw new InvalidOperationException(
-            "PowerShell could not be started."
+            "The owned process query could not be started."
         );
 
         var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
 
-        _ = process.StandardError.ReadToEndAsync();
-
-        if (!process.WaitForExit(OwnedSweepTimeoutMs))
+        if (!WaitForExitBounded(process, OwnedSweepTimeoutMs))
         {
             try
             {
@@ -818,23 +824,76 @@ public sealed class LibreOfficeRenderer
             {
             }
 
-            throw new TimeoutException("Owned process query timed out.");
-        }
-
-        List<int> ids = new();
-
-        foreach (var line in stdout.GetAwaiter().GetResult().Split(
-            '\n',
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-        ))
-        {
-            if (int.TryParse(line, out var id))
+            if (!WaitForReaders(new Task[] { stdout, stderr }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
             {
-                ids.Add(id);
+                CloseRedirectedStreams(process);
             }
+
+            throw new TimeoutException($"Owned process query did not finish within {OwnedSweepTimeoutMs} ms.");
         }
 
-        return ids;
+        if (!WaitForReaders(new Task[] { stdout, stderr }, TimeSpan.FromMilliseconds(StreamDrainTimeoutMs)))
+        {
+            CloseRedirectedStreams(process);
+            throw new InvalidOperationException("Owned process query output did not reach end-of-stream.");
+        }
+
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"Owned process query exited with code {process.ExitCode}: {stderr.Result.Trim()}"
+            );
+        }
+
+        var lines = stdout.Result.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (lines.Length == 0 || lines[^1] != OwnedQuerySentinel)
+        {
+            throw new InvalidOperationException("Owned process query returned no completion sentinel.");
+        }
+
+        List<OwnedProcess> owned = new();
+
+        foreach (var line in lines.Take(lines.Length - 1))
+        {
+            var parts = line.Split('|', 3);
+
+            if (parts.Length != 3
+                || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+                || !DateTimeOffset.TryParse(parts[1], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var created))
+            {
+                throw new FormatException($"Owned process query returned an unrecognized line: '{line}'.");
+            }
+
+            owned.Add(new(id, created.UtcDateTime, parts[2]));
+        }
+
+        return owned;
+    }
+
+    // Terminates only the process the query observed: a reused PID has a different start time and is left alone.
+    private static void KillOwnedIfUnchanged(OwnedProcess owned)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(owned.ProcessId);
+
+            if (Math.Abs((process.StartTime.ToUniversalTime() - owned.CreatedUtc).TotalSeconds) > 2)
+            {
+                return;
+            }
+
+            process.Kill(true);
+        }
+        catch (ArgumentException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+        }
     }
 
     private sealed record SidecarPhase(

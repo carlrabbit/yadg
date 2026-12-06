@@ -14,7 +14,7 @@ public static class Program
 {
     private const string PinFile = "eng/diagramforge-pin.json";
     private const string WorkspaceRelative = "examples/showcase/workspace";
-    private const string Usage = "Usage: dotnet run --project tools/Yadg.ExampleGenerator -- --repository-root <absolute-checkout> --output <fresh-absolute-staging-directory>";
+    private const string Usage = "Usage: dotnet run --project tools/Yadg.ExampleGenerator -- --repository-root <absolute-checkout> --output <fresh-absolute-staging-directory> [--rederive-powerpoint-template <absolute-committed-proof.pptx>]";
 
     [STAThread]
     [SupportedOSPlatform("windows")]
@@ -22,9 +22,19 @@ public static class Program
     {
         try
         {
-            var (repository, output) = ParseArguments(args);
-            Generate(repository, output);
-            Console.WriteLine($"Generated example assets in {output}.");
+            var (repository, output, proof) = ParseArguments(args);
+
+            if (proof is null)
+            {
+                Generate(repository, output);
+                Console.WriteLine($"Generated example assets in {output}.");
+            }
+            else
+            {
+                RederivePowerPointTemplate(repository, output, proof);
+                Console.WriteLine($"Derived the PowerPoint template in {output}.");
+            }
+
             return 0;
         }
         catch (Exception ex)
@@ -35,9 +45,9 @@ public static class Program
         }
     }
 
-    private static (string Repository, string Output) ParseArguments(string[] args)
+    private static (string Repository, string Output, string? Proof) ParseArguments(string[] args)
     {
-        string? repository = null, output = null;
+        string? repository = null, output = null, proof = null;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -49,6 +59,9 @@ public static class Program
                 case "--output" when i + 1 < args.Length:
                     output = args[++i];
                     break;
+                case "--rederive-powerpoint-template" when i + 1 < args.Length:
+                    proof = args[++i];
+                    break;
                 default:
                     throw new ArgumentException(Usage);
             }
@@ -59,12 +72,74 @@ public static class Program
             throw new ArgumentException(Usage);
         }
 
-        if (!Path.IsPathFullyQualified(repository) || !Path.IsPathFullyQualified(output))
+        if (!Path.IsPathFullyQualified(repository) || !Path.IsPathFullyQualified(output)
+            || (proof is not null && !Path.IsPathFullyQualified(proof)))
         {
-            throw new ArgumentException("Both paths must be absolute.");
+            throw new ArgumentException("All paths must be absolute.");
         }
 
-        return (Path.GetFullPath(repository), Path.GetFullPath(output));
+        return (Path.GetFullPath(repository), Path.GetFullPath(output), proof is null ? null : Path.GetFullPath(proof));
+    }
+
+    // Derives only the PowerPoint template from an existing native proof, without regenerating any proof. The proof must be
+    // the committed one: its SHA-256 must equal the value recorded in the repository provenance, and it must be unchanged after.
+    [SupportedOSPlatform("windows")]
+    private static void RederivePowerPointTemplate(string repository, string output, string proofPptx)
+    {
+        ValidateRepository(repository);
+        ValidateFreshOutput(repository, output);
+
+        var pptRecipePath = Path.Combine(repository, "tools", "Yadg.ExampleGenerator", "Inputs", "powerpoint-plan.json");
+        var ppt = RecipeLoader.ReadPowerPointPlan(pptRecipePath);
+        var proofHash = Sha256(proofPptx);
+
+        var provenancePath = Path.Combine(repository, "examples", "showcase", "proofs", "provenance", "provenance.json");
+        using var committed = JsonDocument.Parse(File.ReadAllText(provenancePath));
+        var recorded = committed.RootElement.GetProperty("derivations")
+            .EnumerateArray()
+            .Single(d => d.GetProperty("proof").GetString() == "proofs/overview.pptx")
+            .GetProperty("proofSha256").GetString();
+
+        if (!string.Equals(recorded, proofHash, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("The PowerPoint proof does not match its recorded SHA-256; refusing to derive from it.");
+        }
+
+        var templates = Directory.CreateDirectory(Path.Combine(output, "YadgTemplates"));
+        var template = Path.Combine(templates.FullName, "overview.pptx");
+        var version = PowerPointTemplateDeriver.Derive(ppt, proofPptx, template);
+
+        if (Sha256(proofPptx) != proofHash)
+        {
+            throw new InvalidDataException("The PowerPoint proof changed while its template was derived.");
+        }
+
+        var provenance = Directory.CreateDirectory(Path.Combine(output, "provenance"));
+
+        var record = new
+        {
+            schema = 1,
+            mode = "rederive-powerpoint-template",
+            generator = "tools/Yadg.ExampleGenerator",
+            repositoryRevision = RunGit(repository, "rev-parse HEAD"),
+            diagramForgePin = "cbb84ee62df8c9680a6d1b597d388b18c7b6e862",
+            dotnetSdk = RunProcess("dotnet", "--version"),
+            powerPointVersion = version,
+            powerPointSlides = ppt.Slides.Count,
+            proof = "proofs/overview.pptx",
+            proofSha256 = proofHash,
+            derived = "workspace/YadgTemplates/overview.pptx",
+            derivedSha256 = Sha256(template),
+            powerPointRecipeSha256 = Sha256(pptRecipePath),
+            method = "PowerPoint COM: read-only copy of the committed proof edited; image regions autosize disabled and verified at their recipe rectangles before save.",
+            generatedUtc = DateTimeOffset.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+        };
+
+        File.WriteAllText(
+            Path.Combine(provenance.FullName, "powerpoint-rederivation.json"),
+            JsonSerializer.Serialize(record, new JsonSerializerOptions { WriteIndented = true }),
+            new UTF8Encoding(false)
+        );
     }
 
     [SupportedOSPlatform("windows")]

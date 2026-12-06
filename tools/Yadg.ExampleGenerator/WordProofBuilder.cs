@@ -71,6 +71,8 @@ public sealed class WordProofBuilder
 
         IndexBlocks();
 
+        OfficeOwnership.RequireNoPreexistingInstance("WINWORD", "Word");
+
         var wordType = Type.GetTypeFromProgID("Word.Application", throwOnError: true)!;
 
         _word = Activator.CreateInstance(wordType)!;
@@ -100,8 +102,11 @@ public sealed class WordProofBuilder
                 _doc = null;
             }
 
-            _word?.Quit();
-            _word = null;
+            if (_word is not null)
+            {
+                OfficeOwnership.QuitOwned((object)_word, () => (int)_word.Documents.Count, "Word");
+                _word = null;
+            }
         }
     }
 
