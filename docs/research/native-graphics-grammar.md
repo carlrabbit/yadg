@@ -1,6 +1,6 @@
 # Design exploration — YADG Graphics grammar v1
 
-Status: proposal for discussion, not implemented, not an accepted specification or a ready milestone. 2026-12-06. [Motivation and evidence](native-graphics.md).
+Status: proposal for discussion, not implemented, not an accepted specification or a ready milestone. 2026-12-06. [Motivation and evidence](native-graphics.md). See [composition and layout design](native-graphics-layout.md) for the refined sizing and element rules; it elaborates this draft.
 
 ## Language direction
 
@@ -42,7 +42,7 @@ Use two spaces per nesting level for directives and content. Closing `:::` match
 | `row` | Ordered child directives, horizontal layout. No implicit wrapping/reflow. |
 | `grid` | Child directives in explicitly chosen cells or row-major order. Supports spans. |
 | `card` | Styled stack/container; any supported content, not a fixed title/body/footer schema. |
-| `text` | One or more supported Markdown text blocks; allows a local style, dimensions, ID or grid placement. |
+| `text` | One or more supported Markdown text blocks (not tables); allows a local style, dimensions, ID or grid placement. |
 | `table` | Exactly one Markdown pipe table; explicit wrapper for table ID, grid placement, style or highlights. Plain pipe tables in stacks/cards also work. |
 | `spacer` | Empty body; explicit reserved space, can have ID/anchors; no visible paint. |
 
@@ -54,7 +54,9 @@ All containers nest; row/grid children are explicit directives so a paragraph ne
 |---|---|
 | `width`, `height` | positive logical units or `auto`; omitted = parent sizing rules. Root has a finite width; fixed height is a constraint, never clip silently. |
 | `min-width`, `max-width`, `min-height`, `max-height` | optional finite positive bounds, min <= max |
-| `padding`, `gap` | nonnegative logical units; gap for layout containers |
+| `padding`, `gap` | nonnegative logical units; padding also accepts quoted 2/4-value shorthand; gap for layout containers |
+| `row-gap`, `column-gap` | grid-only overrides for individual axes |
+| `grow` | direct stack/card spacer only: positive share of spare height |
 | `align` | start/center/end/stretch on horizontal axis |
 | `valign` | start/center/end/stretch on vertical axis |
 | `style` | named theme role |
@@ -65,17 +67,17 @@ Per-kind allowed attributes must be specified in the promoted contract; illegal/
 
 ### Grid and row
 
-- `grid {columns=2}` means two equal proportional tracks. Explicit track list: `columns="2fr 1fr"`, or a mix of fixed logical widths, `auto` and positive fractions. Optional `rows` uses the same track notation (auto/content-height by default); only permit fractional height tracks when the grid has a finite height. The exact auto/fr distribution and spanning measure algorithm needs a worked numerical contract before implementation.
-- Direct children accept `row`, `column`, `span` (column span) and `row-span`. All positions are 1-based. Use either implicit row-major first-fit placement for all children (with spans), or explicit row/column for all children; no mixing within one grid. Reject overlaps, out-of-range spans and incomplete position pairs. Unoccupied cells are intentionally blank.
-- Row children are placed in source order. Proposed `weight` allows positive proportional allocation of remaining width; explicit fixed size and auto size must have deterministic precedence. Equal tracks can instead be expressed through grid.
+- `grid {columns=2}` means two equal proportional tracks. Explicit track list: `columns="2fr 1fr"`, or a mix of fixed logical widths, `auto` and positive fractions. Optional `rows` uses the same track notation (auto/content-height by default); only permit fractional height tracks when the grid has a finite height. Track allocation and worked arithmetic are defined in the companion layout draft: fixed and intrinsic auto tracks first, then strict proportional fr tracks; spanning widths consume allocated tracks; row spans can increase auto row heights. A grid with fractional row tracks requires explicit fixed height.
+- Direct children accept `row`, `column`, `span` (column span) and `row-span`. All positions are 1-based. Use either implicit non-backfilling row-major first-fit placement for all children (with spans), or explicit row/column for all children; no mixing within one grid. Reject overlaps, out-of-range spans and incomplete position pairs. Unoccupied cells are intentionally blank.
+- Row children are placed in source order. `weight` allows positive proportional allocation of remaining width (default 1). Fixed widths allocate first; omitted/auto widths share the remainder. For natural-width columns use grid auto tracks.
 - Layout measures content and solves sizes within constraints, then arranges. Connections do not participate in measurement and must not shift nodes. Reserve gaps/spacers for connector labels and routes. No graph auto-layout, automatic edge-driven node movement or general collision-avoidance rearrangement.
-- Overflow and collisions need actionable diagnostics. Intentional nesting is not an overlap. No arbitrary overlay in v1. Exact behavior for oversized/unbreakable content and connector clearance remains to be finalized.
+- Overflow is a layout error in strict and YOLO; no implicit shrink/clipping. Intentional nesting is not an overlap. No arbitrary overlay in v1. Text break policy and connector clearance remain to be finalized.
 
 ## Text and tables
 
 Initial Markdown subset: headings #–###, paragraphs, strong/emphasis, inline code, ordinary unordered/ordered lists, thematic separators, hard/soft line breaks, rectangular pipe tables with standard column alignment. Preserve Unicode, spaces required by Markdown and line breaks according to the AST. Plain text must be escaped in SVG output. Reject unsupported HTML, links/images, nested code, nested graphics, unsupported blocks and table shapes instead of silently approximating them. No workspace value substitution in the initial body; evaluate a safe literal-binding mechanism separately (caption follows ordinary YADG figure rules).
 
-Table header is distinct from data rows. Numeric column alignment is authored by standard pipe-table alignment markers, not inferred from contents. Table columns must measure contents, wrap within available width and preserve all text. Wrapper may use `row-styles="2:updated"` and `cell-styles="2.4:positive"`; comma-separated selector:style entries, 1-based data rows and columns, header excluded from selectors. Reject duplicate/out-of-range selectors and unknown styles. Cell style overrides row style for matching properties; typography inside a cell uses supported Markdown emphasis. A semantic highlight is presentation, not a computed comparison. Do not auto-calculate numbers, totals or deltas.
+Table header is distinct from data rows. Numeric column alignment is authored by standard pipe-table alignment markers, not inferred from contents. Table columns must measure contents, wrap within available width and preserve all text. Default widths are content-adaptive from measured minimum/preferred sizes; explicit `columns` permits authored track widths. See the layout draft for allocation arithmetic. Wrapper may use `row-styles="2:updated"` and `cell-styles="2.4:positive"`; comma-separated selector:style entries, 1-based data rows and columns, header excluded from selectors. Reject duplicate/out-of-range selectors and unknown styles. Cell style overrides row style for matching properties; typography inside a cell uses supported Markdown emphasis. A semantic highlight is presentation, not a computed comparison. Do not auto-calculate numbers, totals or deltas.
 
 ## Anchors and connectors
 
@@ -131,6 +133,9 @@ version: 1
     | 30.09. | 10 BT |
     | 31.12. | 10 BT |
 
+    ::: spacer {grow=1}
+    :::
+
     ---
 
     **Total: 40 BT**
@@ -142,6 +147,9 @@ version: 1
     | Date | Amount |
     |---|---:|
     | 31.12. | 1.000 BT |
+
+    ::: spacer {grow=1}
+    :::
 
     ---
 
@@ -311,6 +319,6 @@ Target: visually stable before/after cards, explicit row/cell emphasis, shared w
 
 ## Next design work
 
-Create exact designer-authored reference SVGs and compare the candidate grammar against them. Decide the track sizing/spanning algorithm, concrete connector routing/label/diagnostic rules, text measurement library and fonts, theme schema, Markdown boundary parsing and compatibility tests before issuing a ready milestone. Distinguish structural/layout correctness from visual quality at actual DOCX/PPTX scale. New native SVG features may warrant focused consumer verification; don't impose a blanket full Office test matrix on every change.
+Create exact designer-authored reference SVGs and compare the candidate grammar against them. Review the proposed [layout semantics](native-graphics-layout.md), decide concrete connector routing/label/diagnostic rules, text measurement library and fonts, theme schema, Markdown boundary parsing and compatibility tests before issuing a ready milestone. Distinguish structural/layout correctness from visual quality at actual DOCX/PPTX scale. New native SVG features may warrant focused consumer verification; don't impose a blanket full Office test matrix on every change.
 
 The proposed architecture and grammar must be promoted to an explicit project specification/accepted milestone when agreed. Existing figure, failure, output-commit and Office-independent core boundaries remain unchanged until then. No implementation handoff is authorized by this draft.
