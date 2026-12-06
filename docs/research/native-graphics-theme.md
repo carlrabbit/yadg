@@ -415,6 +415,10 @@ Draft scope, reconcile fully in grammar consolidation. Theme JSON and source map
 
 Theme typography fontRole=sans/mono, fontWeight=normal/bold, fontStyle=normal/italic. Default font stacks are Arial, Liberation Sans, sans-serif and Courier New, Liberation Mono, monospace; metrics from selected Liberation release. No arbitrary family overrides. Source font-size positive, nonnegative widths/radii/spacing, finite. Clamp radius at paint time to half smaller box dimension (warn only if an explicit authored value is reduced, not normal rounded capsule sizing); no geometry inflation. Strokes inset within composition boxes. Color none allowed for fill/stroke, not text color or palette entries; stroke none charges zero stroke inset. Padding scalar, 2/4 values as in layout; JSON arrays, quoted numbers in DSL. Unknown structural directives/attributes still error; invalid recognized presentation override falls back and warns where safely separable from structure. Theme defaults cannot set structural fields. No silent override of authored valid local styles except documented recovery.
 
+## Icons (approved direction; proposed field additions)
+
+Heroicons only; see [primitive design](native-graphics-primitives.md) for accepted pack scope, shared resource integration and proposed standalone/heading/inline semantics. Proposed icon target patches: inherited color, strokeWidth (default 1.5 in 24-unit coordinates), size (default 24 for standalone). Inline size 1em, heading shorthand measured as inline icon. Theme may not supply icon identity or visibility; standalone name and heading icon authored explicitly. Icon geometry/attribute matrix to consolidate. No custom SVG/icon providers in v1. These additions extend the target vocabulary above; complete JSON defaults will be reconciled in consolidation.
+
 ## Typography and measurement defaults
 
 Retain owner-preferred precomputed advance metrics, native SVG text/tspan, no runtime dependency. Proposed exact initial numeric policy:
