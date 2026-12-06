@@ -63,10 +63,10 @@ All containers nest; row/grid children are explicit directives so a paragraph ne
 | `align` | start/center/end/stretch on horizontal axis |
 | `valign` | start/center/end/stretch on vertical axis |
 | `style` | named theme role |
-| `fill`, `stroke`, `color` | supported local color overrides; hex colors (or none for fill/stroke) |
+| `fill`, `stroke`, `color` | supported local color overrides; hex colors, palette references (or none for fill/stroke) |
 | `font-size` | positive logical units where applicable |
 
-Per-kind allowed attributes must be specified in the promoted contract; illegal/inapplicable attributes fail rather than be ignored. Defaults come from the theme, not a CSS cascade. Theme styles do not assign grid positions or alter identities. An explicit size that cannot contain measured content is relaxed by deterministic growth with a warning; no implicit font shrinking or clipping. See the layout draft for content-preserving recovery.
+See the theme design for proposed per-kind presentation vocabulary. Unknown structural directives/attributes fail; invalid recognized presentation-only values warn and fall back when safely separable. Defaults come from the theme, not a CSS cascade. Theme styles do not assign grid positions or alter identities. An explicit size that cannot contain measured content is relaxed by deterministic growth with a warning; no implicit font shrinking or clipping. See the layout draft for content-preserving recovery.
 
 ### Grid and row
 
@@ -98,7 +98,7 @@ Connection attributes: route (orthogonal default, straight), via, line, start-ma
 
 ## Themes
 
-Proposed independent graphics theme (JSON) selected by optional workspace config, analogous in scope but not coupled to DiagramForge theme. Built-in defaults -> selected workspace theme -> named style -> explicit local override. Markdown heading/emphasis roles are part of typography. Resolve styles before measurement. Named roles such as default, muted, metric, updated, positive, error are visual roles, not domain actions. A default theme must make all supported content usable; later light/dark alternatives should not require changing source. Explicit local attributes are bounded rather than arbitrary CSS. Exact theme schema, default font/palette, font resolution, metrics and preview behavior remain open.
+See the [theme design](native-graphics-theme.md) for proposed versioned JSON, independent graphics.theme configuration, two built-in palettes with identical geometry, default values, per-target named style patches, inheritance/override precedence, typography estimates and bounded local styling. Resolve before measuring. Only base text properties inherit; no CSS cascade, arbitrary font families or structural changes from themes. Valid local overrides win. Unknown/inapplicable named styles and separable presentation failures warn with fallback. Structural syntax/semantic ambiguity remains an error. Reference sources use built-in metric, properties, updated, summary and positive roles. SVG native text/tspan and precomputed sans/mono metrics remain the selected direction.
 
 ## Reference source A — Contract
 
