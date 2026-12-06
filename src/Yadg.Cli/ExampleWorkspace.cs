@@ -45,7 +45,10 @@ internal static class ExampleWorkspace
     };
 
     // Deterministic test seam (M0022 AC-01): invoked with the served path before each owned file is created. Null in product use.
-    internal static Action<string>? BeforeFileCreated { get; set; }
+    internal static Action<string>? BeforeFileCreated
+    {
+        get; set;
+    }
 
     public static void Initialize(string root, Action fail)
     {

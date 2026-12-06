@@ -112,9 +112,9 @@ public sealed class M0022FocusedTests
 
         File.WriteAllText(unrelated, "keep");
 
-        var error = new StringWriter();
+        StringWriter error = new();
         var previousError = Console.Error;
-        var failures = 0;
+        int failures = 0;
 
         // Deterministic seam: the failure happens on a later owned file, after earlier files and directories were created.
         ExampleWorkspace.BeforeFileCreated = relative =>
@@ -138,7 +138,12 @@ public sealed class M0022FocusedTests
 
         Assert.Equal(1, failures);
         Assert.Contains("YADG-INIT-002", error.ToString(), StringComparison.Ordinal);
-        Assert.Equal(["notes.txt"], Directory.GetFileSystemEntries(target).Select(path => Path.GetFileName(path)!).ToArray());
+
+        Assert.Equal(
+            ["notes.txt"],
+            Directory.GetFileSystemEntries(target).Select(path => Path.GetFileName(path)!).ToArray()
+        );
+
         Assert.Equal("keep", File.ReadAllText(unrelated));
     }
 
