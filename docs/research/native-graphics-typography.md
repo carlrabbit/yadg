@@ -2,6 +2,65 @@
 
 Status: candidate comparison, not dependency selection or implementation authority. Last verified 2026-12-06. Companion to [layout](native-graphics-layout.md) and [connections](native-graphics-connections.md).
 
+## Revised direction — SVG-native text and bounded measurement
+
+Owner clarified that the initial language target is English and German and that the need is estimating text geometry, not rendering our own glyphs. This narrows the previous investigation. The original candidate comparison and outline experiment below are historical alternatives, not the current recommendation.
+
+- Emit native SVG text/tspan with explicit line positions. Consumer handles glyph rendering. Do not require glyph outlines, HarfBuzz integration, RichTextKit, a comprehensive paragraph engine, bundled fonts or an external renderer merely to measure Latin text.
+- Proposed supported font roles: sans (Arial / Liberation Sans), mono (Courier New / Liberation Mono), optional serif (Times New Roman / Liberation Serif). Regular, bold, italic and bold-italic variants, known supported sizes. The Liberation families are metrically compatible alternatives, not identical shapes or a guarantee of matching fonts on every host. Exact font selection/fallback and distribution policy remain a decision; no arbitrary font files bundled. Retain Unicode source, support Latin-script English/German (including umlauts, sharp s, accented names), financial and technical symbols. Other scripts outside initial measurement guarantee; do not delete them.
+- YADG retains wrapping, line-box sizing, layout, connections and warning/recovery policy. Use actual measurement when convenient, conservative line height and width tolerance. A visible ink bounding box is not necessarily a logical advance or line box. Preserve spaces and descenders; calculate baseline and line spacing consistently. Avoid guessing missing semantic text. Font substitutions and approximate geometry are documented limitations, not reasons for routine build failure.
+
+### SVG geometry-query alternatives (provider contracts)
+
+| Candidate | Verified API or capability | Assessment |
+|---|---|---|
+| librsvg | [get_geometry_for_element](https://gnome.pages.gitlab.gnome.org/librsvg/Rsvg-2.0/method.Handle.get_geometry_for_element.html), [get_geometry_for_layer](https://gnome.pages.gitlab.gnome.org/librsvg/Rsvg-2.0/method.Handle.get_geometry_for_layer.html) return ink/logical rectangles for a selected SVG element, without raster output. | Direct fit for measurement or final geometry validation. Observed local probe below. Native library and dependent font stack/Windows deployment need review. |
+| resvg/usvg | [C API changelog 0.50.0](https://github.com/linebender/resvg/blob/main/CHANGELOG.md) documents resvg_get_node_bbox and resvg_get_node_stroke_bbox; [CLI source](https://docs.rs/crate/resvg/0.49.0/source/src/main.rs) documents query-all and font selection; [usvg Text](https://docs.rs/usvg/latest/usvg/struct.Text.html) distinguishes text bounding box from tight content bounds. | Strong static-SVG option with C interop. Need actual native binaries/package, verified version, licensing and geometry semantics. No .NET wrapper capability assumed. No runtime test performed. |
+| Svg.Skia | [.NET package](https://www.nuget.org/packages/Svg.Skia) and [repository](https://github.com/wieslawsoltes/Svg.Skia) provide SVG parsing/rendering and scene geometry. | Interesting .NET-facing candidate, but public per-text geometry contract not established in this investigation. SKPicture.CullRect is a culling bound, not a tight per-element text box. Do not adopt based on canvas bounds alone. |
+| SVG.NET | [SvgTextBase.Bounds](https://svg-net.github.io/SVG/api/Svg.SvgTextBase.html). | Direct managed API surface; System.Drawing rendering dependency is a cross-platform limitation. |
+| Chromium/browser DOM | [getBBox](https://developer.mozilla.org/en-US/docs/Web/API/SVGGraphicsElement/getBBox), [getComputedTextLength](https://developer.mozilla.org/en-US/docs/Web/API/SVGTextContentElement/getComputedTextLength). | Excellent geometry reference, but requiring a browser runtime for every build is disproportionate. |
+| Inkscape CLI | [query-all](https://man.archlinux.org/man/inkscape.1.en) reports geometry per ID. | Optional independent development/reference probe, not a mandatory external build dependency. |
+
+### Observed local geometry experiment, 2026-12-06
+
+Linux planner container; librsvg 2.60.0 already installed, fontconfig resolves Liberation Sans to LiberationSans-Regular.ttf. No .NET SDK in this container. Loaded the following synthetic SVG from UTF-8 bytes using rsvg_handle_new_from_data through Python ctypes; queried each ID with rsvg_handle_get_geometry_for_layer and viewport (0,0,1000,300), then released the handle. No rasterization, no font downloads.
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300">
+  <g font-family="Liberation Sans" font-size="16">
+    <text id="en" x="20" y="30">Quarterly interest payments</text>
+    <text id="de" x="20" y="60">Zinszahlungen und Fälligkeiten</text>
+    <text id="mixed" x="20" y="90">Vertrag <tspan font-weight="bold">K001</tspan> · <tspan font-style="italic">fällig</tspan></text>
+    <text id="symbols" x="20" y="120">1.234,56 € · ±100 bp → Δ ×</text>
+    <text id="digits" x="20" y="150">1.234,56</text>
+    <text id="desc" x="20" y="180">gypq</text>
+    <text id="upper" x="20" y="210">AAAA</text>
+    <text id="space" x="20" y="240" xml:space="preserve">A  </text>
+  </g>
+</svg>
+```
+
+All eight queries returned success. Ink and logical rectangles coincided for these cases, rounded to three decimal places:
+
+| ID | x | y | width | height |
+|---|---:|---:|---:|---:|
+| en | 20.766 | 18.406 | 195.180 | 14.922 |
+| de | 20.516 | 48.406 | 219.031 | 14.922 |
+| mixed | 20.078 | 78.406 | 141.195 | 14.922 |
+| symbols | 21.219 | 108.406 | 193.734 | 14.922 |
+| digits | 21.219 | 138.828 | 60.367 | 13.219 |
+| desc | 20.672 | 171.391 | 33.000 | 11.938 |
+| upper | 20.031 | 198.984 | 42.625 | 11.016 |
+| space | 20.031 | 228.984 | 10.609 | 11.016 |
+
+This establishes that direct SVG geometry queries work for the probe, not that every glyph/font matched or that Word uses these same bounds. The measured height varies with actual glyphs; the trailing-space case illustrates why visible bounds alone are not sufficient for line advance. Font file version/hash and actual fallback per glyph were not captured; results are illustrative, not golden assertions. No Windows/native .NET package, throughput, Office/LibreOffice compatibility or final SVG layout tested.
+
+### Proposed next decision
+
+Compare a lightweight restricted font-metrics implementation (potentially offline-generated advance/line metrics for selected open-license faces) with an SVG geometry-query backend. Measure whole candidate lines with styled spans, not each isolated glyph; include advance and whitespace/overhang handling. If adopting a geometry engine, keep it behind a narrow text measurement interface; parse a small generated probe SVG, cache repeated text/style requests, and optionally query IDs in final SVG for nonblocking warnings. Do not repeatedly render a whole document to fit each cell. Retain SVG text output, no rasterization or outline conversion. Use a modest calibrated safety allowance; only a representative comparison can justify a particular margin. An optional full-SVG geometry verifier may be useful even if the default measurement service is simple. No production library selected, no mandatory experiment milestone, no new dependency or change to existing specs.
+
+## Historical candidate comparison (before scope refinement)
+
 ## Question and constraints
 
 Which .NET typography backend can provide reliable mixed-style text measurement, line breaking, positioned glyphs and optionally glyph contours, without delegating the new graphics composition model to another renderer?
