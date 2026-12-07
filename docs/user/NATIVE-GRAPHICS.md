@@ -51,7 +51,7 @@ These are alternatives, not successive mandatory operations. `--workspace` selec
 - Open a directive with `::: kind {#id key=value}` and close with `:::` at the same indentation. Attributes are optional unless required by the kind. Exactly two ASCII spaces per structural nesting level; Markdown content starts at least two spaces inside its parent. Do not use tabs for structural indentation. A directive boundary is also a Markdown block boundary.
 - One-line attributes only. Keys are lowercase kebab-case; no whitespace around `=`. Quote values containing spaces, for example `columns="2fr 1fr"`. In quoted values only escaped double quotes and backslashes are supported. Do not duplicate keys or IDs. Local element, point and optional edge IDs share a figure-local namespace; they do not name Office figures.
 - Numbers are finite decimal logical SVG units with a decimal point, not locale-specific formatting, unit suffixes or exponential notation. Positive sizes, nonnegative spacing and signed point offsets have different constraints. Percentages are for anchor offsets and label positions, not element dimensions.
-- Escape a literal structural `::: ` prefix with a backslash. No comments, arbitrary expressions or nested graphics. Close the root explicitly before adding any relationship declarations.
+- Escape a literal structural `:::` prefix with a backslash. No comments, arbitrary expressions or nested graphics. Close the root explicitly before adding any relationship declarations.
 
 ### Element reference
 
@@ -107,7 +107,7 @@ Use containers to establish reading order and relationships before drawing arrow
 | Attribute | Meaning |
 |---|---|
 | width, height | Fixed positive outer size or auto/omitted. Root width defaults to 720 and cannot be auto. |
-| min/max-width, min/max-height | Positive constraints; content-preserving recovery can relax insufficient sizes. |
+| min-width, max-width, min-height, max-height | Positive constraints; content-preserving recovery can relax insufficient sizes. |
 | padding | One nonnegative number, or quoted vertical horizontal / top right bottom left values. |
 | gap | Nonnegative distance between direct children or tracks. |
 | row-gap, column-gap | Grid-only independent gap overrides. |

@@ -19,11 +19,11 @@ The supported Word and PowerPoint contracts differ. Do not attempt to put a lite
 
 ## Validation and recovery
 
-Strict check is the default. YOLO is an explicit option for an operation when the documented recovery is appropriate. A missing value may remain visible, and a missing presentation resource may use a documented fallback. Duplicate stable IDs, invalid configuration and unsupported explicit DiagramForge syntax remain fatal.
+Strict check is the default. YOLO is an explicit option for an operation when the documented recovery is appropriate. A missing value may remain visible, and a missing presentation resource may use a documented fallback. Duplicate stable IDs, invalid configuration and unsupported explicit DiagramForge syntax or invalid native graphics structure remain fatal. Recoverable graphics presentation issues remain visible as warnings in strict mode.
 
 A diagram can parse successfully and still be difficult to read. A title can be valid Markdown and still be too long for a slide. Native rendering and review remain necessary.
 
-The change from ~~external diagram production~~ to embedded DiagramForge removed an external diagram process, not the need to inspect actual SVG output. Text-grid and DiagramForge figures are native vector pictures in the generated artifacts. Local file-backed images use PNG or JPEG; source SVG files are not ordinary supported Markdown image assets.
+The change from ~~external diagram production~~ to embedded DiagramForge removed an external diagram process, not the need to inspect actual SVG output. Text-grid, DiagramForge and native graphics figures are native vector pictures in the generated artifacts. Local file-backed images use PNG or JPEG; source SVG files are not ordinary supported Markdown image assets.
 
 The full Windows product build and real desktop Office automation have their documented environment requirements. No Office application is required merely to initialize the embedded example or author its OpenXML outputs. Finalization, however, requires an available supported renderer.
 

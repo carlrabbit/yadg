@@ -16,4 +16,4 @@ M0018 introduced template-based editable PowerPoint presentations. M0019 harmoni
 
 M0021 replaced the former external Mermaid producer with embedded DiagramForge. Native diagram descriptions now render to self-contained SVG in the authoring process, with no external diagram executable. The previously supported Mermaid fence and external producer configuration were retired.
 
-The current workspace illustrates this evolution. The [diagram atlas](#diagram-atlas) includes a compact milestone timeline and shows both the capabilities and the practical constraints of the pinned diagram renderer.
+M0024 added an independent native graphics producer for data-bearing technical illustrations, with authored layout, tables, icons, shapes, bars and explicit relationships. The current workspace illustrates this evolution. The [diagram atlas](#diagram-atlas) includes a compact milestone timeline and shows both the capabilities and the practical constraints of the pinned diagram renderer.

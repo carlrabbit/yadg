@@ -255,7 +255,7 @@ Optional -EvidenceRoot (default artifacts/release/evidence/M0025) and -LibreOffi
 
 ## Help and documentation release surface
 
-Installed help and version must agree with the maintained user guides, including graphics preview options, init --example, workspace/direct configuration, renderer defaults and explicit publish options. Complete the M0025 authoring documentation synchronization before packaging; execute complete advertised graphics examples, check links and reconcile actual extracted example with current source. Respect strict/YOLO and warning/failure semantics. If material product behavior contradicts the contract, return a focused correction decision to planning. No unrelated documentation cleanup.
+Installed help and version must agree with the maintained user guides, including graphics preview options, init --example, workspace/direct configuration, renderer defaults and explicit publish options. M0025 A1 supplies the planner-authored documentation synchronization before packaging; verify the supplied complete graphics examples, links and actual extracted example against the exact installed candidate. The implementer may correct narrowly established factual errors but does not compose or redesign public prose. Respect strict/YOLO and warning/failure semantics. If material product behavior contradicts the contract, return a focused correction decision to planning. No unrelated documentation cleanup.
 
 ## Changelog
 
