@@ -1,7 +1,7 @@
 # Milestone — Comprehensive example workspace and professional reference templates
 
 **ID:** M0022
-**State:** ready (A4–A6 — implementation checkpoint; focused correction and review pending)
+**State:** complete (A4–A6 — Planner accepted 2026-12-07; canonical validation 241/241; not released)
 **Type:** feature
 
 ## Goal and target capability
@@ -232,3 +232,15 @@ Trace: AgentTrace session `YADG-M0022`, actor `correction-03`. Earlier correctio
 Unchanged evidence: the package from `23535b6` (`Yadg.1.2.0.nupkg`, SHA-256 `2769be9e...`) remains valid, because no product source or example input changed since it was packed.
 
 Limitations: the M0021 cause and the M0006 holder are not identified; a recurrence is needed to capture the new diagnostics. The test-host hang is mitigated, not root-caused.
+
+## Planner acceptance and close-out (2026-12-07)
+
+**Disposition: COMPLETE — accepted.** Owner authorized milestone close-out and merge into main. Implementation review: [PR #35](https://github.com/carlrabbit/yadg/pull/35#issuecomment-7485176801), accepted head `f328fb309e5f4c4af5d6b7cdd063ef278e633ad3`, validated code `650de3c`. The eleven effective material obligations (AC-01 through AC-10 and DOC-01) are supported by delivered implementation and evidence; the operational ledger remains local and ignored, with its reconciliation reported by the Implementer, not directly inspected by the Planner.
+
+Delivered: optional offline example initialization with collision/failure cleanup, 11 chapters, 16-layout editable briefing, four native themes and 22-kind DiagramForge atlas, native proof-derived templates and explicit development-only C# generator, the Word full-context reference and PPTX nesting exemplar repairs, and direct documentation. A5's same-installation Windows console launcher selection and bounded version probe resolve [issue #33](https://github.com/carlrabbit/yadg/issues/33); the focused lifecycle and test diagnostic corrections preserve unrelated Office sessions and prior committed outputs.
+
+Validation and retained evidence: canonical `eng/validate.ps1` on `650de3c` passed 241/241, zero skipped or failed, with normal exit and fixture/hygiene checks. Package and isolated installed example evidence from `23535b6` remains applicable because product source and embedded asset bytes are unchanged; package SHA-256 `2769be9e2371feb777de1b7e01ae70578c3fbae56d999776ff79f800715cd3ce`. Planner reviewed independent Word proof (28 pages), Word and LibreOffice finalized publications (26 pages each), and all 16 PowerPoint slides including corrected image regions. Generated artifacts are accepted; pagination, spacing and atlas whitespace differ, and the independent Word proof retains an oversized lifecycle diagram rather than being rewritten to match the generated result. The disposable Word derivation preserved the proof hash and did not promote scratch assets.
+
+Transfer evidence is retained under [YADG-M0022](https://drive.google.com/drive/folders/1IFRSujD_JRST1mNY5BuAMmWHkyScaq2G) (original r1 evidence), [r2](https://drive.google.com/drive/folders/1t6hLEuon6wDVCBi9mo94zjmDWXc-W7RK), [r3](https://drive.google.com/drive/folders/1S1OnvTC8IARLtwa6lnszrVLWm31ei9sE) (corrected PPTX/package) and [r4](https://drive.google.com/drive/folders/1wRtQG--mdPbQbYCkEBS67J-jaJQp4E2m) (final validation, ownership check and sanitized trace). The managed Autoformat policy migration is accepted for the active deployment. AgentTrace correction-03 includes the successful validation pair; earlier gaps, one unmatched probe and ambiguous pairing are retained, not reconstructed.
+
+Residual limitations: earlier intermittent M0021 exit-2 and M0006 pipe-EOF failures were not reproduced; root causes remain unidentified, and diagnostic improvements are retained. Windows-only orphan sweep does not establish descendant cleanup on non-Windows hosts. Word Quit is asynchronous. No further milestone validation or asset regeneration required by this disposition. Release qualification, version selection and publishing remain separate; this completion is not a release authorization.
