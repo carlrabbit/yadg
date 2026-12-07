@@ -241,7 +241,7 @@ try {
     $atlasSource = Get-Content -LiteralPath (Join-Path $exampleWorkspace 'chapters/10-diagram-atlas.md') -Raw
     $diagramForgeCount = [regex]::Matches($atlasSource, '(?m)^```diagramforge\s+').Count
     Add-Check 'example-content-inventory' (($chapterCount -eq 11) -and ($slideCount -eq 17) -and ($diagramForgeCount -eq 22)) "Chapters=$chapterCount, slide headings=$slideCount, atlas DiagramForge fences=$diagramForgeCount."
-    $layoutIds = @([regex]::Matches($slideSource, '(?m)^#.*?\{#(?<id>[A-Za-z0-9_-]+)\}') | ForEach-Object { $_.Groups['id'].Value } | Sort-Object -Unique)
+    $layoutIds = @([regex]::Matches($slideSource, '(?m)^#\s+.*?\{#(?<id>[A-Za-z0-9_-]+)\}') | ForEach-Object { $_.Groups['id'].Value } | Sort-Object -Unique)
     Add-Check 'example-layout-selector-inventory' ($layoutIds.Count -eq 16) "Distinct slide layout selectors: $($layoutIds.Count); repeated image layout is expected."
     $hostInfo['example'] = [ordered]@{
         extractedFiles = $extractedTree
