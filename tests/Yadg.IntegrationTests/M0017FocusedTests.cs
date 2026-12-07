@@ -370,7 +370,8 @@ public sealed class M0017FocusedTests
         var styles = main.StyleDefinitionsPart!.Styles!;
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "QuotePresentation",
                 StyleName = new StyleName { Val = "Quote Presentation" },
@@ -379,7 +380,8 @@ public sealed class M0017FocusedTests
         );
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "CodePresentation",
                 StyleName = new StyleName { Val = "Code Presentation" },
@@ -389,7 +391,8 @@ public sealed class M0017FocusedTests
         );
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "PlacementNoise",
                 StyleName = new StyleName { Val = "Placement Noise" }

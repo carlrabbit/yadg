@@ -207,7 +207,11 @@ public static class GraphicsRenderer
                 && Bottom > other.Y + tolerance;
     }
 
-    private readonly record struct ResolvedMarker(string Kind, double Length, double Width)
+    private readonly record struct ResolvedMarker(
+        string Kind,
+        double Length,
+        double Width
+    )
     {
         public double Footprint => Kind switch
         {
@@ -218,7 +222,9 @@ public static class GraphicsRenderer
 
         public double TrimDistance => Kind switch
         {
-            "arrow" or "diamond" or "open-diamond" => Length,
+            "arrow"
+                or "diamond"
+                or "open-diamond" => Length,
             "circle" => Width,
             _ => 0
         };
@@ -3937,7 +3943,8 @@ public static class GraphicsRenderer
                 or "stack"
                 or "row"
                 or "grid"
-                or "table") && fill != "none")
+                or "table")
+                && fill != "none")
             {
                 XElement rect = new(
                     Svg + "rect",
@@ -3995,7 +4002,9 @@ public static class GraphicsRenderer
                 node.Attributes.GetValueOrDefault("stroke"),
                 node.Kind is "card"
                     or "shape"
-                    or "table" ? theme.Palette["border"] : "none"
+                    or "table"
+                    ? theme.Palette["border"]
+                    : "none"
             );
 
             var strokeWidth = Number(
@@ -4003,7 +4012,9 @@ public static class GraphicsRenderer
                 "stroke-width",
                 node.Kind is "card"
                     or "table"
-                    or "shape" ? 1 : 0
+                    or "shape"
+                    ? 1
+                    : 0
             );
 
             if (node.Attributes.GetValueOrDefault("stroke") == "none")
@@ -4039,12 +4050,13 @@ public static class GraphicsRenderer
                 parent.Add(rect);
             }
 
-            if (strokeWidth > 0 && (node.Kind is "card"
-                or "stack"
-                or "row"
-                or "grid"
-                or "table"
-                or "shape"))
+            if (strokeWidth > 0
+                && (node.Kind is "card"
+                    or "stack"
+                    or "row"
+                    or "grid"
+                    or "table"
+                    or "shape"))
             {
                 minX = Math.Min(minX, box.X - strokeWidth / 2);
                 minY = Math.Min(minY, box.Y - strokeWidth / 2);
@@ -4506,9 +4518,13 @@ public static class GraphicsRenderer
 
                     var strokeWidth = node.Attributes.GetValueOrDefault("stroke") == "none"
                         ? 0
-                        : Number(node.Attributes, "stroke-width", node.Kind is "card" or "shape"
-                            ? 1
-                            : 0);
+                        : Number(
+                            node.Attributes,
+                            "stroke-width",
+                            node.Kind is "card" or "shape"
+                                ? 1
+                                : 0
+                        );
 
                     var right = box.X + box.Width - dividerPadRight - strokeWidth;
 
@@ -5027,12 +5043,14 @@ public static class GraphicsRenderer
 
                 var startMarker = edge.Attributes.GetValueOrDefault("start-marker", "none");
                 var endMarker = edge.Attributes.GetValueOrDefault("end-marker", targetDefaultMarker);
+
                 var (startMarkerGeometry, endMarkerGeometry) = ResolveMarkerGeometry(
                     points,
                     startMarker,
                     endMarker,
                     edge.Line
                 );
+
                 var strokePoints = TrimRouteForMarkers(points, startMarkerGeometry, endMarkerGeometry);
 
                 var d = "M " + F(strokePoints[0].X) + " " + F(strokePoints[0].Y) + string.Concat(
@@ -5516,7 +5534,7 @@ public static class GraphicsRenderer
             ResolvedMarker end = new(endKind, markerLength, markerWidth);
             var startSegmentLength = Distance(points[0], points[1]);
             var endSegmentLength = Distance(points[^1], points[^2]);
-            var reduced = false;
+            bool reduced = false;
 
             start = FitMarkerToTerminal(start, startSegmentLength, ref reduced);
             end = FitMarkerToTerminal(end, endSegmentLength, ref reduced);
@@ -5530,6 +5548,7 @@ public static class GraphicsRenderer
                 if (requested > available && requested > 0)
                 {
                     var scale = available / requested;
+
                     start = start.Scale(scale);
                     end = end.Scale(scale);
                     reduced = true;
@@ -5554,7 +5573,9 @@ public static class GraphicsRenderer
             ref bool reduced
         )
         {
-            if (marker.Kind == "none" || marker.Footprint <= terminalLength || marker.Footprint <= 0)
+            if (marker.Kind == "none"
+                || marker.Footprint <= terminalLength
+                || marker.Footprint <= 0)
             {
                 return marker;
             }
@@ -6326,9 +6347,13 @@ public static class GraphicsRenderer
 
             var strokeWidth = box.Node.Attributes.GetValueOrDefault("stroke") == "none"
                 ? 0
-                : Number(box.Node.Attributes, "stroke-width", box.Node.Kind is "card" or "shape"
-                    ? 1
-                    : 0);
+                : Number(
+                    box.Node.Attributes,
+                    "stroke-width",
+                    box.Node.Kind is "card" or "shape"
+                        ? 1
+                        : 0
+                );
 
             foreach (var (lineX, baseline, line) in box.Lines)
             {

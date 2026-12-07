@@ -440,13 +440,13 @@ public static class TextDiagramParser
     )
     {
         for (var c = left + 1; c < right; c++)
-        if (grid[row, c] is not '─'
-            and not '-'
-            and not '┬'
-            and not '┴'
-            and not '┼'
-            and not '+')
-            return false;
+            if (grid[row, c] is not '─'
+                and not '-'
+                and not '┬'
+                and not '┴'
+                and not '┼'
+                and not '+')
+                return false;
 
         return true;
     }
@@ -459,13 +459,13 @@ public static class TextDiagramParser
     )
     {
         for (var r = top + 1; r < bottom; r++)
-        if (grid[r, col] is not '│'
-            and not '|'
-            and not '├'
-            and not '┤'
-            and not '┼'
-            and not '+')
-            return false;
+            if (grid[r, col] is not '│'
+                and not '|'
+                and not '├'
+                and not '┤'
+                and not '┼'
+                and not '+')
+                return false;
 
         return true;
     }

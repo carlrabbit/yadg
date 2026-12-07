@@ -45,9 +45,11 @@ public static class Publisher
 
         var destination = configured is null
             ? null
-            : Path.GetFullPath(Path.IsPathRooted(configured)
-                ? configured
-                : Path.Combine(root, configured));
+            : Path.GetFullPath(
+                Path.IsPathRooted(configured)
+                    ? configured
+                    : Path.Combine(root, configured)
+            );
 
         if (destination is not null && IsReserved(destination, root))
             diagnostics.Add(
@@ -79,8 +81,10 @@ public static class Publisher
             );
 
         foreach (var input in inputs)
-        if ((File.GetAttributes(input) & FileAttributes.Directory) != 0)
-            diagnostics.Add(new("YADG-PUBLISH-005", $"Publish input is not a regular file: '{input}'.", true, input));
+            if ((File.GetAttributes(input) & FileAttributes.Directory) != 0)
+                diagnostics.Add(
+                    new("YADG-PUBLISH-005", $"Publish input is not a regular file: '{input}'.", true, input)
+                );
 
         if (destination is not null && File.Exists(destination))
             diagnostics.Add(

@@ -114,7 +114,8 @@ public sealed class M0004IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe")) {
+        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -185,7 +186,8 @@ public sealed class M0004IntegrationTests
         );
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "AltHeading",
                 StyleParagraphProperties = new StyleParagraphProperties(

@@ -135,7 +135,8 @@ public sealed class M0019FocusedTests
 
         List<Diagnostic> diagnostics = new List<Diagnostic>();
 
-        Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal) {
+        Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
             ["caption"] = "Q4 {{value:later}}"
         };
 

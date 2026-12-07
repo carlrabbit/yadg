@@ -328,7 +328,8 @@ public sealed class LibreOfficeRenderer
         ProcessStartInfo info = new ProcessStartInfo(
             executable,
             $"--headless --norestore --nofirststartwizard --nodefault --nolockcheck --accept=socket,host=127.0.0.1,port={port};urp;StarOffice.ComponentContext -env:UserInstallation={profileUrl}"
-        ) {
+        )
+        {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardError = true,
@@ -359,7 +360,8 @@ public sealed class LibreOfficeRenderer
         int timeoutMs = TimeoutMs
     )
     {
-        ProcessStartInfo info = new ProcessStartInfo(python) {
+        ProcessStartInfo info = new ProcessStartInfo(python)
+        {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
@@ -649,13 +651,13 @@ public sealed class LibreOfficeRenderer
             Path.PathSeparator,
             StringSplitOptions.RemoveEmptyEntries
         ))
-        foreach (var name in names)
-        {
-            var path = Path.Combine(directory, name);
+            foreach (var name in names)
+            {
+                var path = Path.Combine(directory, name);
 
-            if (File.Exists(path))
-                return path;
-        }
+                if (File.Exists(path))
+                    return path;
+            }
 
         diagnostics.Add(
             new(
@@ -687,7 +689,8 @@ public sealed class LibreOfficeRenderer
         try
         {
             using var process = Process.Start(
-                new ProcessStartInfo(executable, "--version") {
+                new ProcessStartInfo(executable, "--version")
+                {
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,

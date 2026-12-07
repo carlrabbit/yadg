@@ -1176,9 +1176,14 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
 
         Assert.DoesNotContain(segments, segment => segment.First.X > segment.Second.X);
         Assert.Contains(segments, segment => segment.Second.X > segment.First.X);
-        Assert.True(segments.Sum(segment => Math.Sqrt(
-            Math.Pow(segment.Second.X - segment.First.X, 2) + Math.Pow(segment.Second.Y - segment.First.Y, 2)
-        )) > 0);
+
+        Assert.True(
+            segments.Sum(
+                segment => Math.Sqrt(
+                    Math.Pow(segment.Second.X - segment.First.X, 2) + Math.Pow(segment.Second.Y - segment.First.Y, 2)
+                )
+            ) > 0
+        );
 
         var markerPaths = svg.Descendants().Where(
             element => element.Name.LocalName == "path"
@@ -1199,15 +1204,23 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
         }
 
         var circleResult = GraphicsRenderer.Render(
-            body.Replace("start-marker=diamond end-marker=arrow", "start-marker=circle end-marker=circle", StringComparison.Ordinal),
+            body.Replace(
+                "start-marker=diamond end-marker=arrow",
+                "start-marker=circle end-marker=circle",
+                StringComparison.Ordinal
+            ),
             "short-circles"
         );
 
         Assert.True(circleResult.IsValid, string.Join(Environment.NewLine, circleResult.Diagnostics));
 
         var circles = XDocument.Parse(circleResult.Svg!).Descendants()
-            .Where(element => element.Name.LocalName == "circle")
-            .Select(element => (double)element.Attribute("r")!)
+            .Where(
+                element => element.Name.LocalName == "circle"
+            )
+            .Select(
+                element => (double)element.Attribute("r")!
+            )
             .ToArray();
 
         Assert.Equal(2, circles.Length);

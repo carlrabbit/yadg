@@ -26,12 +26,12 @@ public static class AssetValidation
                 diagnostics.Add(
                     yolo && result.Diagnostic!.Code is "YADG-FIGURE-005" or "YADG-FIGURE-007"
                         ? result.Diagnostic with
-                    {
-                        IsError = false,
-                        IsDegradation = true,
-                        Code = "YADG-YOLO-FIGURE-001",
-                        Message = $"Figure '{figure.Id}' asset is unavailable; fallback: visible figure placeholder."
-                    }
+                        {
+                            IsError = false,
+                            IsDegradation = true,
+                            Code = "YADG-YOLO-FIGURE-001",
+                            Message = $"Figure '{figure.Id}' asset is unavailable; fallback: visible figure placeholder."
+                        }
                         : result.Diagnostic!
                 );
 

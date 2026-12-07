@@ -483,7 +483,8 @@ public sealed class M0021CliContractTests
 
     private static CliResult RunCli(string workingDirectory, params string[] args)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe")) {
+        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,

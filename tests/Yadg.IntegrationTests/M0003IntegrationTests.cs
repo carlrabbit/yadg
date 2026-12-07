@@ -144,7 +144,8 @@ public sealed class M0003IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe")) {
+        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -225,7 +226,8 @@ public sealed class M0003IntegrationTests
         );
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "ListBullet",
                 StyleParagraphProperties = new StyleParagraphProperties(
@@ -235,7 +237,8 @@ public sealed class M0003IntegrationTests
         );
 
         styles.Append(
-            new Style {
+            new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "ListNumber",
                 StyleParagraphProperties = new StyleParagraphProperties(
@@ -256,14 +259,20 @@ public sealed class M0003IntegrationTests
                     new NumberingFormat { Val = NumberFormatValues.Bullet },
                     new LevelText { Val = "•" }
                 )
-            ) { AbstractNumberId = 1 },
+            )
+            {
+                AbstractNumberId = 1
+            },
             new AbstractNum(
                 new Level(
                     new StartNumberingValue { Val = 1 },
                     new NumberingFormat { Val = NumberFormatValues.Decimal },
                     new LevelText { Val = "%1." }
                 )
-            ) { AbstractNumberId = 2 },
+            )
+            {
+                AbstractNumberId = 2
+            },
             new NumberingInstance { NumberID = 1, AbstractNumId = new AbstractNumId { Val = 1 } },
             new NumberingInstance { NumberID = 2, AbstractNumId = new AbstractNumId { Val = 2 } }
         );

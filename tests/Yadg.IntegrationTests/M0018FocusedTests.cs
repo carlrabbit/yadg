@@ -1714,7 +1714,8 @@ public sealed class M0018FocusedTests
 
     private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string workingDirectory, params string[] arguments)
     {
-        ProcessStartInfo start = new ProcessStartInfo("dotnet") {
+        ProcessStartInfo start = new ProcessStartInfo("dotnet")
+        {
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -1914,7 +1915,8 @@ public sealed class M0018FocusedTests
                     new A.ListStyle(),
                     new A.Paragraph(
                         new A.Run(
-                            new A.RunProperties {
+                            new A.RunProperties
+                            {
                                 Bold = text == "{{table}}" || text == "header example",
                                 Italic = text == "body example"
                             },

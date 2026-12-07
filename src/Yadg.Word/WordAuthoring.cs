@@ -47,11 +47,17 @@ public sealed record TemplateMetadata(
     IReadOnlyList<Paragraph> ControlParagraphs
 )
 {
-    public IReadOnlyDictionary<string, CaptionPrototype> ListItemPrototypes { get; init; } = new Dictionary<string, CaptionPrototype>(
+    public IReadOnlyDictionary<string, CaptionPrototype> ListItemPrototypes
+    {
+        get; init;
+    } = new Dictionary<string, CaptionPrototype>(
         StringComparer.Ordinal
     );
 
-    public IReadOnlyDictionary<string, string> HyperlinkRelationships { get; init; } = new Dictionary<string, string>(
+    public IReadOnlyDictionary<string, string> HyperlinkRelationships
+    {
+        get; init;
+    } = new Dictionary<string, string>(
         StringComparer.Ordinal
     );
 
@@ -86,7 +92,10 @@ public sealed record TemplateAnalysis(
     IReadOnlyList<PreparedTableBinding>? PreparedBindings = null
 )
 {
-    public IReadOnlyDictionary<string, PresentationResolution> Presentation { get; init; } = new Dictionary<string, PresentationResolution>(
+    public IReadOnlyDictionary<string, PresentationResolution> Presentation
+    {
+        get; init;
+    } = new Dictionary<string, PresentationResolution>(
         StringComparer.Ordinal
     );
 
@@ -1898,8 +1907,8 @@ public static class WordAuthoring
                     var resolved = MarkdownDocumentParser.Resolve(model, placement.SectionReference!, location);
 
                     if (resolved.Blocks is not null)
-                    foreach (var block in resolved.Blocks)
-                        yield return block;
+                        foreach (var block in resolved.Blocks)
+                            yield return block;
                 }
                 else if (placement.Kind == PlacementKind.Table && model.FindTable(placement.Id) is { } table)
                     yield return table;
@@ -1908,8 +1917,8 @@ public static class WordAuthoring
             }
 
             foreach (var binding in prepared)
-            if (model.FindTable(binding.Id) is { } table)
-                yield return table;
+                if (model.FindTable(binding.Id) is { } table)
+                    yield return table;
         }
 
         IEnumerable<YadgInline> allInlines(YadgBlock block) => block switch
@@ -1931,13 +1940,20 @@ public static class WordAuthoring
 
         IEnumerable<YadgInline> descendants(IEnumerable<YadgInline> inlines) =>
             inlines.SelectMany(
-                inline => inline switch { YadgEmphasis e => new[] { inline }.Concat(descendants(e.Inlines)), YadgStrong s => new[] {
-                    inline
-                }.Concat(
-                    descendants(s.Inlines)
-                ), YadgStrike st => new[] { inline }.Concat(descendants(st.Inlines)), YadgLink link => new[] { inline }.Concat(
-                    descendants(link.Inlines)
-                ), _ => new[] { inline } }
+                inline => inline switch
+                {
+                    YadgEmphasis e => new[] { inline }.Concat(descendants(e.Inlines)),
+                    YadgStrong s => new[] {
+                        inline
+                    }.Concat(
+                        descendants(s.Inlines)
+                    ),
+                    YadgStrike st => new[] { inline }.Concat(descendants(st.Inlines)),
+                    YadgLink link => new[] { inline }.Concat(
+                        descendants(link.Inlines)
+                    ),
+                    _ => new[] { inline }
+                }
             );
 
         if (!selectedBlocks().SelectMany(allInlines).SelectMany(inline => descendants(new[] { inline })).Any(
@@ -1947,7 +1963,8 @@ public static class WordAuthoring
 
         var selector = metadata.Styles.GetValueOrDefault("codeInline", "__missing_codeInline__");
 
-        Dictionary<string, string> stylesMap = new Dictionary<string, string>(metadata.Styles, StringComparer.Ordinal) {
+        Dictionary<string, string> stylesMap = new Dictionary<string, string>(metadata.Styles, StringComparer.Ordinal)
+        {
             ["codeInline"] = selector
         };
 
@@ -3147,17 +3164,17 @@ public static class WordAuthoring
                 break;
             case YadgBlockQuote quote:
                 foreach (var child in quote.Blocks)
-                foreach (var element in CreateElements(
-                    child,
-                    anchor,
-                    document,
-                    metadata,
-                    targets,
-                    yolo,
-                    quoteDepth + 1,
-                    styles
-                ))
-                    yield return element;
+                    foreach (var element in CreateElements(
+                        child,
+                        anchor,
+                        document,
+                        metadata,
+                        targets,
+                        yolo,
+                        quoteDepth + 1,
+                        styles
+                    ))
+                        yield return element;
 
                 break;
             case YadgTable table:
@@ -3406,7 +3423,8 @@ public static class WordAuthoring
 
         var numId = Math.Max(0, numbering.Elements<NumberingInstance>().Select(x => (int?)x.NumberID?.Value).Max() ?? 0) + 1;
 
-        AbstractNum abstractNumber = new AbstractNum {
+        AbstractNum abstractNumber = new AbstractNum
+        {
             AbstractNumberId = abstractId,
             MultiLevelType = new MultiLevelType { Val = MultiLevelValues.Multilevel }
         };
@@ -3565,8 +3583,8 @@ public static class WordAuthoring
             result.Append(CreateGridRow(gridHeader, true, width, active, targets, metadata, table.Id));
 
             if (gridRows is not null)
-            foreach (var row in gridRows)
-                result.Append(CreateGridRow(row, false, width, active, targets, metadata, table.Id));
+                foreach (var row in gridRows)
+                    result.Append(CreateGridRow(row, false, width, active, targets, metadata, table.Id));
         }
         else
         {
@@ -3672,9 +3690,9 @@ public static class WordAuthoring
 
                 var remainingMerge = merged.RowSpan > 2
                     ? merged with
-                {
-                    RowSpan = merged.RowSpan - 1
-                }
+                    {
+                        RowSpan = merged.RowSpan - 1
+                    }
                     : null;
 
                 for (var i = col; i < col + span; i++)
@@ -3768,7 +3786,10 @@ public static class WordAuthoring
                                 new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }
                             )
                         )
-                    ) { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }
+                    )
+                    {
+                        Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture"
+                    }
                 )
             )
         );
@@ -3990,7 +4011,8 @@ public static class WordAuthoring
                 case YadgCode code:
                     Run codeRun = new Run();
 
-                    RunProperties codeProps = new RunProperties {
+                    RunProperties codeProps = new RunProperties
+                    {
                         RunStyle = metadata?.Styles.TryGetValue("codeInline", out var codeStyle) == true
                             && !codeStyle.StartsWith("builtin:", StringComparison.Ordinal)
                             ? new RunStyle { Val = codeStyle }
@@ -4293,16 +4315,18 @@ public static class WordAuthoring
             diagnostics.Add(new("YADG-FM-007", "Duplicate front matter is not supported.", true, location));
 
         foreach (var binding in bindings.Values)
-        if (!prototypeMap.ContainsKey(binding))
-            diagnostics.Add(new("YADG-PROT-006", $"Configured prototype '{binding}' does not exist.", true, location));
+            if (!prototypeMap.ContainsKey(binding))
+                diagnostics.Add(
+                    new("YADG-PROT-006", $"Configured prototype '{binding}' does not exist.", true, location)
+                );
 
         Dictionary<string, CaptionPrototype> listPrototypes = new Dictionary<string, CaptionPrototype>(
             StringComparer.Ordinal
         );
 
         foreach (var kind in new[] { "unorderedListItem", "orderedListItem" })
-        if (bindings.TryGetValue(kind, out var id) && prototypeMap.TryGetValue(id, out var prototype))
-            listPrototypes[id] = prototype;
+            if (bindings.TryGetValue(kind, out var id) && prototypeMap.TryGetValue(id, out var prototype))
+                listPrototypes[id] = prototype;
 
         return new TemplateMetadata(1, styles, bindings, prototypeMap, controls) { ListItemPrototypes = listPrototypes };
     }
@@ -5024,9 +5048,17 @@ public static class WordAuthoring
     {
         IEnumerable<YadgReference> Inline(IEnumerable<YadgInline> values) =>
             values.SelectMany(
-                i => i switch { YadgReference r => new[] { r }, YadgEmphasis e => Inline(e.Inlines), YadgStrong s => Inline(
-                    s.Inlines
-                ), YadgStrike st => Inline(st.Inlines), YadgLink l => Inline(l.Inlines), _ => Array.Empty<YadgReference>() }
+                i => i switch
+                {
+                    YadgReference r => new[] { r },
+                    YadgEmphasis e => Inline(e.Inlines),
+                    YadgStrong s => Inline(
+                        s.Inlines
+                    ),
+                    YadgStrike st => Inline(st.Inlines),
+                    YadgLink l => Inline(l.Inlines),
+                    _ => Array.Empty<YadgReference>()
+                }
             );
 
         return block switch

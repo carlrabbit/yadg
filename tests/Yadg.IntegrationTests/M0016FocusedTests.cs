@@ -549,7 +549,8 @@ public sealed class M0016FocusedTests
             var main = document.AddMainDocumentPart();
             var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
-            Style heading = new Style {
+            Style heading = new Style
+            {
                 Type = StyleValues.Paragraph,
                 StyleId = "Heading1",
                 StyleParagraphProperties = new StyleParagraphProperties(

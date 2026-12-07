@@ -591,7 +591,8 @@ public sealed class M0021FocusedTests
     private static CliResult Run(string workingDirectory, params string[] args)
     {
         // A child process keeps console redirection out of the shared test host, which runs other CLI tests in parallel.
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe")) {
+        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,

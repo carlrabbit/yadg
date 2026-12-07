@@ -254,12 +254,12 @@ public sealed class WordRenderer
         foreach (dynamic section in doc.Sections)
         {
             foreach (dynamic header in section.Headers)
-            foreach (dynamic field in header.Range.Fields)
-                field.Update();
+                foreach (dynamic field in header.Range.Fields)
+                    field.Update();
 
             foreach (dynamic footer in section.Footers)
-            foreach (dynamic field in footer.Range.Fields)
-                field.Update();
+                foreach (dynamic field in footer.Range.Fields)
+                    field.Update();
         }
 
         doc.Repaginate();
