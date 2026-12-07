@@ -148,6 +148,86 @@ public static class GraphicsRenderer
         double[] ColumnWidths
     );
 
+    private sealed record MarkdownLayout(
+        double Height,
+        List<(double X, double Y, TextLine? Line)> Lines,
+        List<TableRowLayout> TableRows
+    );
+
+    private sealed record ContentPaintItem(
+        int ChildIndex,
+        int LineStart,
+        int LineCount,
+        int TableStart,
+        int TableCount
+    );
+
+    private sealed record ProtectedObstacle(
+        string Identity,
+        Box Owner,
+        double X,
+        double Y,
+        double Width,
+        double Height,
+        bool IsSelectedEndpoint
+    );
+
+    private sealed record EndpointSelection(
+        Box Owner,
+        (double X, double Y, double Width, double Height) Bounds,
+        bool IsTableSubregion,
+        bool IsTableCell
+    );
+
+    private readonly record struct VisualBounds(double X, double Y, double Width, double Height)
+    {
+        public double Right => X + Width;
+
+        public double Bottom => Y + Height;
+
+        public VisualBounds Include(VisualBounds other)
+        {
+            var left = Math.Min(X, other.X);
+            var top = Math.Min(Y, other.Y);
+            var right = Math.Max(Right, other.Right);
+            var bottom = Math.Max(Bottom, other.Bottom);
+            return new(left, top, right - left, bottom - top);
+        }
+
+        public bool Intersects(VisualBounds other, double tolerance = 1e-8) =>
+            X < other.Right - tolerance
+                && Right > other.X + tolerance
+                && Y < other.Bottom - tolerance
+                && Bottom > other.Y + tolerance;
+    }
+
+    private sealed record PaintedGeometry(
+        string Identity,
+        string Kind,
+        VisualBounds Bounds,
+        string? ConnectionId = null,
+        string? Endpoint = null,
+        GraphicConnection? Edge = null,
+        int Line = 0
+    );
+
+    private sealed class FlowLayoutItem
+    {
+        public int ChildIndex { get; init; } = -1;
+
+        public int LineStart { get; init; }
+
+        public int LineCount { get; init; }
+
+        public int TableStart { get; init; }
+
+        public int TableCount { get; init; }
+
+        public double Height { get; set; }
+
+        public double Y { get; set; }
+    }
+
     private sealed record Box(
         GraphicNode Node,
         double X,
@@ -157,7 +237,8 @@ public static class GraphicsRenderer
         List<Box> Children,
         List<TextBlock> Text,
         List<(double X, double Y, TextLine? Line)> Lines,
-        List<TableRowLayout> TableRows
+        List<TableRowLayout> TableRows,
+        List<ContentPaintItem> ContentOrder
     );
 
     private sealed class Renderer(
@@ -176,6 +257,7 @@ public static class GraphicsRenderer
         private double minY;
         private double maxX;
         private double maxY;
+        private Box? arrangedRoot;
 
         public string Render()
         {
@@ -210,6 +292,7 @@ public static class GraphicsRenderer
             }
 
             var root = Arrange(document.Root, 0, 0, width);
+            arrangedRoot = root;
             var requestedHeight = Number(document.Root.Attributes, "height", 0);
             var height = Math.Max(1, Math.Max(root.Height, requestedHeight));
 
@@ -262,8 +345,16 @@ public static class GraphicsRenderer
             minX = minY = 0;
             maxX = width;
             maxY = height;
-            Draw(root, svg);
-            DrawConnections(svg);
+
+            XElement backgroundLayer = new(Svg + "g", new XAttribute("id", "graphic-backgrounds"));
+            XElement connectionLayer = new(Svg + "g", new XAttribute("id", "graphic-connections"));
+            XElement contentLayer = new(Svg + "g", new XAttribute("id", "graphic-content"));
+            XElement overlayLayer = new(Svg + "g", new XAttribute("id", "graphic-overlays"));
+
+            svg.Add(backgroundLayer, connectionLayer, contentLayer, overlayLayer);
+            DrawBackgrounds(root, backgroundLayer);
+            DrawConnections(connectionLayer, overlayLayer);
+            DrawContents(root, contentLayer);
 
             svg.Element(Svg + "desc")!.Value = accessibleText.Length == 0
                 ? $"Graphic {source.FigureId}"
@@ -2267,7 +2358,8 @@ public static class GraphicsRenderer
             GraphicNode node,
             double x,
             double y,
-            double slotWidth
+            double slotWidth,
+            double? allocatedHeight = null
         )
         {
             OperationCancellation.Checkpoint("graphics-layout");
@@ -2383,23 +2475,37 @@ public static class GraphicsRenderer
             var innerX = x + paddingLeft + strokeWidth;
             var innerY = y + paddingTop + strokeWidth;
             var innerWidth = Math.Max(0, width - paddingLeft - paddingRight - 2 * strokeWidth);
-            var childNodes = node.Content.OfType<GraphicChild>().Select(child => child.Node).ToArray();
-            var markdown = node.Content.OfType<GraphicMarkdown>().SelectMany(ParseBlocks).ToList();
+            List<(GraphicNode? Child, List<TextBlock> Blocks)> orderedContent = new();
+
+            foreach (var item in node.Content)
+            {
+                if (item is GraphicChild child)
+                {
+                    orderedContent.Add((child.Node, []));
+                }
+                else if (item is GraphicMarkdown sourceBlock)
+                {
+                    orderedContent.Add((null, ParseBlocks(sourceBlock)));
+                }
+            }
+
+            var markdown = orderedContent.SelectMany(item => item.Blocks).ToList();
 
             if (node.Kind == "card" && node.Attributes.TryGetValue("icon", out var headingIcon))
             {
-                var headingIndex = markdown.FindIndex(block => block.Level > 0);
+                var headingItem = orderedContent.FindIndex(item => item.Child is null && item.Blocks.Any(block => block.Level > 0));
 
-                if (headingIndex >= 0)
+                if (headingItem >= 0)
                 {
-                    var heading = markdown[headingIndex];
-
-                    markdown[headingIndex] = heading with
+                    var blocks = orderedContent[headingItem].Blocks;
+                    var headingIndex = blocks.FindIndex(block => block.Level > 0);
+                    var heading = blocks[headingIndex];
+                    blocks[headingIndex] = heading with
                     {
-                        Runs = new[] { new TextRun(string.Empty, IconName: headingIcon), new TextRun(" ") }.Concat(
-                            heading.Runs
-                        ).ToArray()
+                        Runs = new[] { new TextRun(string.Empty, IconName: headingIcon), new TextRun(" ") }.Concat(heading.Runs).ToArray()
                     };
+
+                    markdown = orderedContent.SelectMany(item => item.Blocks).ToList();
                 }
                 else
                 {
@@ -2409,9 +2515,12 @@ public static class GraphicsRenderer
                         "Card icon has no direct heading; fallback: render it as a standalone icon."
                     );
 
-                    markdown.Insert(0, new(0, [new TextRun(string.Empty, IconName: headingIcon, IconSize: 24)]));
+                    orderedContent.Insert(0, (null, [new(0, [new TextRun(string.Empty, IconName: headingIcon, IconSize: 24)])]));
+                    markdown = orderedContent.SelectMany(item => item.Blocks).ToList();
                 }
             }
+
+            var childNodes = orderedContent.Where(item => item.Child is not null).Select(item => item.Child!).ToArray();
 
             if (node.Kind == "bar")
             {
@@ -2429,21 +2538,171 @@ public static class GraphicsRenderer
             List<Box> childBoxes = new();
             List<(double X, double Y, TextLine? Line)> linePositions = new();
             List<TableRowLayout> tableRows = new();
+            List<ContentPaintItem> contentOrder = new();
 
-            if (node.Kind == "row")
+            if (node.Kind is "stack" or "card")
+            {
+                List<FlowLayoutItem> flow = new();
+                var cursorY = innerY;
+
+                foreach (var (item, itemIndex) in orderedContent.Select((item, index) => (item, index)))
+                {
+                    var flowItem = new FlowLayoutItem { Y = cursorY };
+
+                    if (item.Child is not null)
+                    {
+                        var box = Arrange(item.Child, innerX, cursorY, innerWidth);
+                        flowItem = new() { ChildIndex = childBoxes.Count, Height = box.Height, Y = cursorY };
+                        contentOrder.Add(new(flowItem.ChildIndex, 0, 0, 0, 0));
+                        childBoxes.Add(box);
+                    }
+                    else
+                    {
+                        var lineStart = linePositions.Count;
+                        var tableStart = tableRows.Count;
+                        var layout = ArrangeMarkdown(node, item.Blocks, innerX, cursorY, innerWidth);
+                        linePositions.AddRange(layout.Lines);
+                        tableRows.AddRange(layout.TableRows);
+                        flowItem = new()
+                        {
+                            Height = layout.Height,
+                            Y = cursorY,
+                            LineStart = lineStart,
+                            LineCount = linePositions.Count - lineStart,
+                            TableStart = tableStart,
+                            TableCount = tableRows.Count - tableStart
+                        };
+                        contentOrder.Add(new(-1, flowItem.LineStart, flowItem.LineCount, flowItem.TableStart, flowItem.TableCount));
+                    }
+
+                    flow.Add(flowItem);
+                    cursorY += flowItem.Height;
+
+                    if (itemIndex + 1 < orderedContent.Count)
+                    {
+                        cursorY += gap;
+                    }
+                }
+
+                contentHeight = Math.Max(0, cursorY - innerY);
+
+                var requestedOuterHeight = Number(node.Attributes, "height", 0);
+                var targetOuterHeight = requestedOuterHeight > 0 ? requestedOuterHeight : allocatedHeight.GetValueOrDefault();
+                var contentInsetY = paddingTop + paddingBottom + 2 * strokeWidth;
+                var remaining = Math.Max(0, targetOuterHeight - contentHeight - contentInsetY);
+                var growItems = flow.Where(item => item.ChildIndex >= 0
+                    && childNodes[item.ChildIndex].Kind == "spacer"
+                    && childNodes[item.ChildIndex].Attributes.ContainsKey("grow")).ToArray();
+
+                while (remaining > 1e-8)
+                {
+                    var active = growItems.Where(item =>
+                    {
+                        var child = childNodes[item.ChildIndex];
+                        return Number(child.Attributes, "max-height", double.PositiveInfinity) > item.Height + 1e-8;
+                    }).ToArray();
+
+                    if (active.Length == 0)
+                    {
+                        break;
+                    }
+
+                    var totalGrow = active.Sum(item => Number(childNodes[item.ChildIndex].Attributes, "grow", 1));
+
+                    if (totalGrow <= 0)
+                    {
+                        break;
+                    }
+
+                    double used = 0;
+
+                    foreach (var item in active)
+                    {
+                        var child = childNodes[item.ChildIndex];
+                        var share = remaining * Number(child.Attributes, "grow", 1) / totalGrow;
+                        var nextHeight = Math.Min(
+                            Number(child.Attributes, "max-height", double.PositiveInfinity),
+                            item.Height + share
+                        );
+
+                        used += nextHeight - item.Height;
+                        if (nextHeight > item.Height)
+                        {
+                            var current = childBoxes[item.ChildIndex];
+                            childBoxes[item.ChildIndex] = Arrange(child, current.X, current.Y, current.Width, nextHeight);
+                            item.Height = nextHeight;
+                        }
+                    }
+
+                    if (used <= 1e-8)
+                    {
+                        break;
+                    }
+
+                    remaining -= used;
+                    contentHeight += used;
+                }
+
+                cursorY = innerY;
+
+                foreach (var item in flow)
+                {
+                    var deltaY = cursorY - item.Y;
+                    item.Y = cursorY;
+
+                    if (item.ChildIndex >= 0)
+                    {
+                        childBoxes[item.ChildIndex] = Shift(childBoxes[item.ChildIndex], 0, deltaY);
+                    }
+                    else
+                    {
+                        for (var index = item.LineStart; index < item.LineStart + item.LineCount; index++)
+                        {
+                            var line = linePositions[index];
+                            linePositions[index] = (line.X, line.Y + deltaY, line.Line);
+                        }
+
+                        for (var index = item.TableStart; index < item.TableStart + item.TableCount; index++)
+                        {
+                            tableRows[index] = tableRows[index] with { Y = tableRows[index].Y + deltaY };
+                        }
+                    }
+
+                    cursorY += item.Height;
+
+                    if (!ReferenceEquals(item, flow[^1]))
+                    {
+                        cursorY += gap;
+                    }
+                }
+            }
+            else if (node.Kind == "row")
             {
                 var rowWidths = RowTrackWidths(childNodes, innerWidth, gap);
                 var cursor = innerX;
+                List<double> rowSlotXs = new();
 
                 for (var childIndex = 0; childIndex < childNodes.Length; childIndex++)
                 {
                     var child = childNodes[childIndex];
                     var childWidth = rowWidths[childIndex];
+                    rowSlotXs.Add(cursor);
                     var box = Arrange(child, cursor, innerY, childWidth);
 
                     childBoxes.Add(box);
+                    contentOrder.Add(new(childIndex, 0, 0, 0, 0));
                     cursor += childWidth + gap;
                     contentHeight = Math.Max(contentHeight, box.Height);
+                }
+
+                var rowInsetHeight = paddingTop + paddingBottom + 2 * strokeWidth;
+                var rowTargetHeight = Number(node.Attributes, "height", 0) > 0
+                    ? Number(node.Attributes, "height", 0)
+                    : allocatedHeight.GetValueOrDefault();
+
+                if (rowTargetHeight > 0)
+                {
+                    contentHeight = Math.Max(contentHeight, Math.Max(0, rowTargetHeight - rowInsetHeight));
                 }
 
                 for (var childIndex = 0; childIndex < childBoxes.Count; childIndex++)
@@ -2469,13 +2728,18 @@ public static class GraphicsRenderer
                         && autoHeight
                         && !childIsSquare)
                     {
-                        childBox = ResizeBoxHeight(
-                            childBox,
-                            Math.Max(
-                                childBox.Height,
-                                Math.Min(contentHeight, Number(child.Attributes, "max-height", double.PositiveInfinity))
-                            )
+                        var allocated = Math.Max(
+                            childBox.Height,
+                            Math.Min(contentHeight, Number(child.Attributes, "max-height", double.PositiveInfinity))
                         );
+
+                        if (allocated > childBox.Height + 1e-8)
+                        {
+                            var accessibleBefore = accessibleText;
+                            accessibleText = string.Empty;
+                            childBox = Arrange(child, rowSlotXs[childIndex], innerY, rowWidths[childIndex], allocated);
+                            accessibleText = accessibleBefore;
+                        }
                     }
 
                     var offsetY = valign == "center"
@@ -2494,7 +2758,7 @@ public static class GraphicsRenderer
                 var columnGap = Number(node.Attributes, "column-gap", gap);
                 var trackWidths = GridTrackWidths(node, childNodes, innerWidth, columnGap);
                 var placements = PlaceGridChildren(node, childNodes, cols);
-                List<(Box Box, int Row, int RowSpan, GraphicNode Child)> arranged = new();
+                List<(Box Box, int Row, int RowSpan, GraphicNode Child, double SlotX, double SlotWidth)> arranged = new();
 
                 foreach (var placement in placements)
                 {
@@ -2508,8 +2772,9 @@ public static class GraphicsRenderer
                     var cellX = innerX + trackWidths.Take(placement.Column).Sum() + columnGap * placement.Column;
                     var box = Arrange(placement.Child, cellX, innerY, cellWidth);
 
+                    contentOrder.Add(new(childBoxes.Count, 0, 0, 0, 0));
                     childBoxes.Add(box);
-                    arranged.Add((box, placement.Row, placement.RowSpan, placement.Child));
+                    arranged.Add((box, placement.Row, placement.RowSpan, placement.Child, cellX, cellWidth));
                 }
 
                 var rowGap = Number(node.Attributes, "row-gap", gap);
@@ -2536,7 +2801,10 @@ public static class GraphicsRenderer
                     rowGap,
                     innerHeight: Math.Max(
                         0,
-                        Number(node.Attributes, "height", 0) - 2 * (paddingTop + paddingBottom + strokeWidth)
+                        (Number(node.Attributes, "height", 0) > 0
+                            ? Number(node.Attributes, "height", 0)
+                            : allocatedHeight.GetValueOrDefault())
+                            - 2 * (paddingTop + paddingBottom + strokeWidth)
                     )
                 );
 
@@ -2567,7 +2835,7 @@ public static class GraphicsRenderer
                             : "stretch"
                     );
 
-                    var childBox = item.Box;
+                        var childBox = item.Box;
 
                     var autoHeight = !item.Child.Attributes.TryGetValue("height", out var authoredHeight)
                         || authoredHeight == "auto";
@@ -2580,8 +2848,15 @@ public static class GraphicsRenderer
                         && !childIsSquare)
                     {
                         var maximum = Number(item.Child.Attributes, "max-height", double.PositiveInfinity);
+                            var allocated = Math.Max(childBox.Height, Math.Min(slotHeight, maximum));
 
-                        childBox = ResizeBoxHeight(childBox, Math.Max(childBox.Height, Math.Min(slotHeight, maximum)));
+                            if (allocated > childBox.Height + 1e-8)
+                            {
+                                var accessibleBefore = accessibleText;
+                                accessibleText = string.Empty;
+                                childBox = Arrange(item.Child, item.SlotX, slotY, item.SlotWidth, allocated);
+                                accessibleText = accessibleBefore;
+                            }
                     }
 
                     var offsetY = valign == "center"
@@ -2757,82 +3032,7 @@ public static class GraphicsRenderer
                     contentHeight = textHeight;
                 }
 
-                if (node.Kind is "stack" or "card")
-                {
-                    if (markdown.Count > 0 && childNodes.Length > 0)
-                    {
-                        cursorY += gap;
-                    }
-
-                    var childStartY = cursorY;
-
-                    foreach (var child in childNodes)
-                    {
-                        var box = Arrange(child, innerX, cursorY, innerWidth);
-
-                        childBoxes.Add(box);
-                        cursorY += box.Height + gap;
-                    }
-
-                    contentHeight = Math.Max(0, cursorY - innerY - (childNodes.Length > 0 ? gap : 0));
-
-                    var requestedOuterHeight = Number(node.Attributes, "height", 0);
-                    var contentInsetY = paddingTop + paddingBottom + 2 * strokeWidth;
-                    var spare = Math.Max(0, requestedOuterHeight - contentHeight - contentInsetY);
-
-                    var growIndexes = childNodes.Select((child, childIndex) => (child, childIndex)).Where(
-                        item => item.child.Kind == "spacer" && item.child.Attributes.ContainsKey("grow")
-                    ).Select(
-                        item => item.childIndex
-                    ).ToArray();
-
-                    var remaining = spare;
-
-                    while (remaining > 1e-8
-                        && growIndexes.Any(
-                            index => Number(childNodes[index].Attributes, "max-height", double.PositiveInfinity) > childBoxes[index].Height
-                        ))
-                    {
-                        var active = growIndexes.Where(
-                            index => Number(childNodes[index].Attributes, "max-height", double.PositiveInfinity) > childBoxes[index].Height
-                        ).ToArray();
-
-                        var totalGrow = active.Sum(index => Number(childNodes[index].Attributes, "grow", 1));
-
-                        if (totalGrow <= 0)
-                        {
-                            break;
-                        }
-
-                        double used = 0d;
-
-                        foreach (var index in active)
-                        {
-                            var share = remaining * Number(childNodes[index].Attributes, "grow", 1) / totalGrow;
-                            var cap = Number(childNodes[index].Attributes, "max-height", double.PositiveInfinity);
-                            var nextHeight = Math.Min(cap, childBoxes[index].Height + share);
-
-                            used += nextHeight - childBoxes[index].Height;
-                            childBoxes[index] = ResizeBoxHeight(childBoxes[index], nextHeight);
-                        }
-
-                        if (used <= 1e-8)
-                        {
-                            break;
-                        }
-
-                        remaining -= used;
-                        contentHeight += used;
-                    }
-
-                    var childY = childStartY;
-
-                    for (var index = 0; index < childBoxes.Count; index++)
-                    {
-                        childBoxes[index] = Shift(childBoxes[index], 0, childY - childBoxes[index].Y);
-                        childY += childBoxes[index].Height + gap;
-                    }
-                }
+                contentOrder.Add(new(-1, 0, linePositions.Count, 0, tableRows.Count));
             }
 
             if (node.Kind is "icon"
@@ -2866,7 +3066,7 @@ public static class GraphicsRenderer
 
             var height = Math.Max(
                 Math.Max(explicitHeight > 0 ? explicitHeight : naturalHeight, minimumHeight),
-                node.Kind == "shape" ? shapeFloor : 0
+                Math.Max(node.Kind == "shape" ? shapeFloor : 0, allocatedHeight.GetValueOrDefault())
             );
 
             if (node.Kind == "shape"
@@ -2911,10 +3111,134 @@ public static class GraphicsRenderer
 
             if (node.Id is not null)
             {
-                boxes[node.Id] = new(node, x, y, width, height, childBoxes, markdown, linePositions, tableRows);
+                boxes[node.Id] = new(node, x, y, width, height, childBoxes, markdown, linePositions, tableRows, contentOrder);
             }
 
-            return new(node, x, y, width, height, childBoxes, markdown, linePositions, tableRows);
+            return new(node, x, y, width, height, childBoxes, markdown, linePositions, tableRows, contentOrder);
+        }
+
+        private MarkdownLayout ArrangeMarkdown(
+            GraphicNode node,
+            IReadOnlyList<TextBlock> markdown,
+            double x,
+            double y,
+            double width
+        )
+        {
+            double cursorY = y;
+            int tableDataRow = 0;
+            List<(double X, double Y, TextLine? Line)> lines = new();
+            List<TableRowLayout> rows = new();
+
+            for (var blockIndex = 0; blockIndex < markdown.Count; blockIndex++)
+            {
+                var block = markdown[blockIndex];
+
+                if (block.Divider)
+                {
+                    lines.Add((x, cursorY + 1, null));
+                    cursorY += 2;
+                    continue;
+                }
+
+                if (block.Cells is not null)
+                {
+                    var (cellTop, cellRight, cellBottom, cellLeft) = CellPadding(
+                        node.Attributes,
+                        node.Kind == "table" ? 6 : 8,
+                        8
+                    );
+                    var rule = Number(node.Attributes, "rule-width", node.Kind == "table" ? 1 : 0);
+                    var tableBlocks = markdown.Where(item => item.Cells is not null).ToArray();
+                    var columnWidths = TableColumnWidths(node, tableBlocks, width, rule, preferred: false);
+
+                    if (!block.Header)
+                    {
+                        tableDataRow++;
+                    }
+
+                    var rowHeight = block.Cells.Select((cell, index) =>
+                    {
+                        var patch = node.Kind == "table"
+                            ? TableStylePatch(
+                                node,
+                                block.Header ? "tableHeader" : "tableCell",
+                                block.Header ? null : tableDataRow,
+                                block.Header ? null : index + 1
+                            )
+                            : new Dictionary<string, string>();
+                        var fontSize = Number(
+                            patch,
+                            "font-size",
+                            Number(node.Attributes, "font-size", node.Kind == "table" ? 14 : theme.FontSize)
+                        );
+                        var fontWeight = patch.GetValueOrDefault(
+                            "font-weight",
+                            block.Header ? "bold" : node.Attributes.GetValueOrDefault("font-weight", "normal")
+                        );
+
+                        return Wrap(
+                            cell,
+                            Math.Max(1, columnWidths[Math.Min(index, columnWidths.Length - 1)] - cellLeft - cellRight),
+                            fontSize,
+                            patch.GetValueOrDefault("font-role", node.Attributes.GetValueOrDefault("font-role", "sans")),
+                            fontWeight,
+                            patch.GetValueOrDefault("font-style", node.Attributes.GetValueOrDefault("font-style", "normal"))
+                        ).Sum(line => line.Height) + cellTop + cellBottom;
+                    }).DefaultIfEmpty(0).Max();
+
+                    rowHeight = Math.Max(rowHeight, 14 * theme.LineHeight + cellTop + cellBottom);
+                    rows.Add(new(cursorY, rowHeight, block, columnWidths));
+
+                    foreach (var cell in block.Cells)
+                    {
+                        accessibleText += (accessibleText.Length == 0 ? "" : " ") + string.Concat(
+                            cell.Select(run => run.Text)
+                        );
+                    }
+
+                    var hasNextTableRow = blockIndex + 1 < markdown.Count && markdown[blockIndex + 1].Cells is not null;
+                    cursorY += rowHeight + (hasNextTableRow ? rule : 0);
+                    continue;
+                }
+
+                var fontSize = block.Level > 0
+                    ? Number(node.Attributes, "font-size", theme.FontSize) * theme.HeadingScale[Math.Clamp(block.Level - 1, 0, 2)]
+                    : Number(node.Attributes, "font-size", theme.FontSize);
+                var listIndent = block.ListLevel < 0 ? 0 : block.ListLevel * theme.ListIndent;
+                var markerWidth = block.ListLevel < 0 ? 0 : block.ListMarkerWidth;
+                var wrapped = Wrap(
+                    block.Runs,
+                    Math.Max(1, width - listIndent - markerWidth),
+                    fontSize,
+                    node.Attributes.GetValueOrDefault("font-role", "sans"),
+                    node.Attributes.GetValueOrDefault("font-weight", "normal"),
+                    node.Attributes.GetValueOrDefault("font-style", "normal")
+                ).Select((line, index) => line with
+                {
+                    Bold = block.Level > 0,
+                    ListMarker = index == 0 ? block.ListMarker : null,
+                    MarkerX = x + listIndent
+                }).ToArray();
+
+                foreach (var line in wrapped)
+                {
+                    lines.Add((x + listIndent + markerWidth, cursorY + line.BaselineOffset, line));
+                    cursorY += line.Height;
+                    accessibleText += (accessibleText.Length == 0 ? "" : " ") + (line.ListMarker ?? "") + line.Text;
+                }
+
+                cursorY += block.Level > 0 ? 4 : block.ListLevel >= 0 ? theme.ListGap : theme.ParagraphGap;
+            }
+
+            var trailingGap = markdown.Count == 0 || markdown[^1].Divider || markdown[^1].Cells is not null
+                ? 0
+                : markdown[^1].Level > 0 ? 4 : markdown[^1].ListLevel >= 0 ? theme.ListGap : theme.ParagraphGap;
+            var height = node.Kind == "table"
+                ? Math.Max(0, cursorY - y)
+                : Math.Max(0, cursorY - y - trailingGap);
+
+            return new(height, lines, rows);
         }
 
         private double LeafHeight(GraphicNode node, double available)
@@ -3324,21 +3648,6 @@ public static class GraphicsRenderer
             return heights;
         }
 
-        private Box ResizeBoxHeight(Box box, double height)
-        {
-            var resized = box with
-            {
-                Height = height
-            };
-
-            if (box.Node.Id is not null)
-            {
-                boxes[box.Node.Id] = resized;
-            }
-
-            return resized;
-        }
-
         private List<(GraphicNode Child, int Row, int Column, int Span, int RowSpan)> PlaceGridChildren(
             GraphicNode grid,
             GraphicNode[] children,
@@ -3454,6 +3763,165 @@ public static class GraphicsRenderer
             return shifted;
         }
 
+        private void DrawBackgrounds(Box box, XElement parent)
+        {
+            var node = box.Node;
+            var fill = theme.Color(
+                node.Attributes.GetValueOrDefault("fill"),
+                node.Kind switch
+                {
+                    "card" or "shape" or "table" => theme.Palette["surface"],
+                    _ => "none"
+                }
+            );
+
+            if ((node.Kind is "card" or "stack" or "row" or "grid" or "table") && fill != "none")
+            {
+                XElement rect = new(
+                    Svg + "rect",
+                    new XAttribute("x", F(box.X)),
+                    new XAttribute("y", F(box.Y)),
+                    new XAttribute("width", F(Math.Max(1, box.Width))),
+                    new XAttribute("height", F(Math.Max(1, box.Height))),
+                    new XAttribute("fill", fill),
+                    new XAttribute("stroke", "none")
+                );
+
+                if (node.Kind is "card" or "stack" or "row" or "grid")
+                {
+                    rect.Add(new XAttribute("rx", F(Number(node.Attributes, "radius", node.Kind == "card" ? 5 : 0))));
+                }
+
+                parent.Add(rect);
+            }
+
+            if (node.Kind == "shape" && fill != "none")
+            {
+                DrawShape(node, box, parent, drawFill: true, drawStroke: false);
+            }
+
+            IEnumerable<ContentPaintItem> items = box.ContentOrder.Count == 0
+                ? box.Children.Select((_, index) => new ContentPaintItem(index, 0, 0, 0, 0)).ToArray()
+                : box.ContentOrder;
+
+            foreach (var item in items)
+            {
+                if (item.ChildIndex >= 0)
+                {
+                    DrawBackgrounds(box.Children[item.ChildIndex], parent);
+                }
+                else if (item.TableCount > 0)
+                {
+                    DrawTable(
+                        box,
+                        parent,
+                        box.TableRows.Skip(item.TableStart).Take(item.TableCount).ToArray(),
+                        backgroundsOnly: true
+                    );
+                }
+            }
+        }
+
+        private void DrawContents(Box box, XElement parent)
+        {
+            var node = box.Node;
+            var stroke = theme.Color(
+                node.Attributes.GetValueOrDefault("stroke"),
+                node.Kind is "card" or "shape" or "table" ? theme.Palette["border"] : "none"
+            );
+            var strokeWidth = Number(
+                node.Attributes,
+                "stroke-width",
+                node.Kind is "card" or "table" or "shape" ? 1 : 0
+            );
+
+            if (node.Attributes.GetValueOrDefault("stroke") == "none")
+            {
+                strokeWidth = 0;
+            }
+
+            if (node.Kind is "card" or "stack" or "row" or "grid" or "table")
+            {
+                XElement rect = new(
+                    Svg + "rect",
+                    new XAttribute("x", F(box.X)),
+                    new XAttribute("y", F(box.Y)),
+                    new XAttribute("width", F(Math.Max(1, box.Width))),
+                    new XAttribute("height", F(Math.Max(1, box.Height))),
+                    new XAttribute("fill", "none"),
+                    new XAttribute("stroke", stroke),
+                    new XAttribute("stroke-width", F(strokeWidth))
+                );
+
+                if (node.Kind is "card" or "stack" or "row" or "grid")
+                {
+                    rect.Add(new XAttribute("rx", F(Number(node.Attributes, "radius", node.Kind == "card" ? 5 : 0))));
+                }
+
+                parent.Add(rect);
+            }
+
+            if (strokeWidth > 0 && (node.Kind is "card" or "stack" or "row" or "grid" or "table" or "shape"))
+            {
+                minX = Math.Min(minX, box.X - strokeWidth / 2);
+                minY = Math.Min(minY, box.Y - strokeWidth / 2);
+                maxX = Math.Max(maxX, box.X + box.Width + strokeWidth / 2);
+                maxY = Math.Max(maxY, box.Y + box.Height + strokeWidth / 2);
+            }
+
+            if (node.Kind == "icon")
+            {
+                DrawIcon(
+                    node.Attributes.GetValueOrDefault("name") ?? "",
+                    box.X,
+                    box.Y,
+                    Number(node.Attributes, "size", 24),
+                    parent,
+                    node.Line,
+                    theme.Color(node.Attributes.GetValueOrDefault("color"), theme.Palette["accent"]),
+                    Number(node.Attributes, "stroke-width", 1.5)
+                );
+            }
+
+            if (node.Kind == "bar")
+            {
+                DrawBar(node, box, parent);
+            }
+
+            if (node.Kind == "shape")
+            {
+                DrawShape(node, box, parent, drawFill: false, drawStroke: true);
+            }
+
+            IEnumerable<ContentPaintItem> items = box.ContentOrder.Count == 0
+                ? box.Children.Select((_, index) => new ContentPaintItem(index, 0, 0, 0, 0)).ToArray()
+                : box.ContentOrder;
+
+            foreach (var item in items)
+            {
+                if (item.ChildIndex >= 0)
+                {
+                    DrawContents(box.Children[item.ChildIndex], parent);
+                    continue;
+                }
+
+                if (item.LineCount > 0)
+                {
+                    DrawText(box, parent, box.Lines.Skip(item.LineStart).Take(item.LineCount).ToArray());
+                }
+
+                if (item.TableCount > 0)
+                {
+                    DrawTable(
+                        box,
+                        parent,
+                        box.TableRows.Skip(item.TableStart).Take(item.TableCount).ToArray(),
+                        backgroundsOnly: false
+                    );
+                }
+            }
+        }
+
         private void Draw(Box box, XElement parent)
         {
             var node = box.Node;
@@ -3547,7 +4015,7 @@ public static class GraphicsRenderer
 
             if (node.Kind == "shape")
             {
-                DrawShape(node, box, parent);
+                DrawShape(node, box, parent, drawFill: true, drawStroke: true);
             }
 
             DrawText(box, parent);
@@ -3559,14 +4027,21 @@ public static class GraphicsRenderer
             }
         }
 
-        private void DrawTable(Box box, XElement parent)
+        private void DrawTable(
+            Box box,
+            XElement parent,
+            IReadOnlyList<TableRowLayout>? selectedRows = null,
+            bool backgroundsOnly = false
+        )
         {
-            if (box.TableRows.Count == 0)
+            var tableRows = selectedRows ?? box.TableRows;
+
+            if (tableRows.Count == 0)
             {
                 return;
             }
 
-            var columns = box.TableRows.Select(row => row.Block.Cells?.Count ?? 0).DefaultIfEmpty(0).Max();
+            var columns = tableRows.Select(row => row.Block.Cells?.Count ?? 0).DefaultIfEmpty(0).Max();
 
             if (columns == 0)
             {
@@ -3588,7 +4063,7 @@ public static class GraphicsRenderer
             var ruleColor = theme.Color(box.Node.Attributes.GetValueOrDefault("rule-color"), theme.Palette["rule"]);
             int dataRow = 0;
 
-            foreach (var row in box.TableRows)
+            foreach (var row in tableRows)
             {
                 var cells = row.Block.Cells!;
                 var widths = row.ColumnWidths;
@@ -3609,7 +4084,7 @@ public static class GraphicsRenderer
                     row.Block.Header ? theme.Palette["header"] : "none"
                 );
 
-                if (rowFill != "none")
+                if (backgroundsOnly && rowFill != "none")
                 {
                     parent.Add(
                         new XElement(
@@ -3636,7 +4111,7 @@ public static class GraphicsRenderer
 
                     var cellFill = theme.Color(cellPatch.GetValueOrDefault("fill"), "none");
 
-                    if (cellFill != "none")
+                    if (backgroundsOnly && cellFill != "none")
                     {
                         parent.Add(
                             new XElement(
@@ -3648,6 +4123,12 @@ public static class GraphicsRenderer
                                 new XAttribute("fill", cellFill)
                             )
                         );
+                    }
+
+                    if (backgroundsOnly)
+                    {
+                        cursorX += cellWidth + (c + 1 < columns ? rule : 0);
+                        continue;
                     }
 
                     var cell = c < cells.Count ? cells[c] : Array.Empty<TextRun>();
@@ -3713,7 +4194,12 @@ public static class GraphicsRenderer
                     cursorX += cellWidth + (c + 1 < columns ? rule : 0);
                 }
 
-                if (rule > 0 && !ReferenceEquals(row, box.TableRows.LastOrDefault()))
+                if (backgroundsOnly)
+                {
+                    continue;
+                }
+
+                if (rule > 0 && !ReferenceEquals(row, tableRows.LastOrDefault()))
                 {
                     parent.Add(
                         new XElement(
@@ -3813,14 +4299,42 @@ public static class GraphicsRenderer
             }
         }
 
-        private void DrawText(Box box, XElement parent)
+        private void DrawText(
+            Box box,
+            XElement parent,
+            IReadOnlyList<(double X, double Y, TextLine? Line)>? selectedLines = null
+        )
         {
             var node = box.Node;
 
-            foreach (var (originX, baseline, line) in box.Lines)
+            foreach (var (originX, baseline, line) in selectedLines ?? box.Lines)
             {
                 if (line is null)
                 {
+                    var (_, dividerPadRight, _, _) = Padding(
+                        node.Attributes,
+                        "padding",
+                        node.Kind == "card" ? 16 : node.Kind == "shape" ? 8 : 0
+                    );
+                    var strokeWidth = node.Attributes.GetValueOrDefault("stroke") == "none"
+                        ? 0
+                        : Number(node.Attributes, "stroke-width", node.Kind is "card" or "shape" ? 1 : 0);
+                    var right = box.X + box.Width - dividerPadRight - strokeWidth;
+
+                    if (right > originX)
+                    {
+                        parent.Add(
+                            new XElement(
+                                Svg + "rect",
+                                new XAttribute("x", F(originX)),
+                                new XAttribute("y", F(baseline - .5)),
+                                new XAttribute("width", F(right - originX)),
+                                new XAttribute("height", "1"),
+                                new XAttribute("fill", theme.Palette["rule"])
+                            )
+                        );
+                    }
+
                     continue;
                 }
 
@@ -4057,7 +4571,9 @@ public static class GraphicsRenderer
         private void DrawShape(
             GraphicNode node,
             Box box,
-            XElement parent
+            XElement parent,
+            bool drawFill = true,
+            bool drawStroke = true
         )
         {
             var kind = node.Attributes.GetValueOrDefault("kind");
@@ -4109,9 +4625,9 @@ public static class GraphicsRenderer
                 ),
             };
 
-            shape.SetAttributeValue("fill", fill);
-            shape.SetAttributeValue("stroke", s);
-            shape.SetAttributeValue("stroke-width", F(sw));
+            shape.SetAttributeValue("fill", drawFill ? fill : "none");
+            shape.SetAttributeValue("stroke", drawStroke ? s : "none");
+            shape.SetAttributeValue("stroke-width", F(drawStroke ? sw : 0));
             parent.Add(shape);
         }
 
@@ -4262,9 +4778,10 @@ public static class GraphicsRenderer
             }
         }
 
-        private void DrawConnections(XElement svg)
+        private void DrawConnections(XElement strokeLayer, XElement overlayLayer)
         {
             List<(GraphicConnection Edge, IReadOnlyList<(double X, double Y)> Points)> routedEdges = new();
+            List<PaintedGeometry> painted = new();
 
             foreach (var edge in document.Declarations.OfType<GraphicConnection>())
             {
@@ -4319,19 +4836,11 @@ public static class GraphicsRenderer
 
                 var startMarker = edge.Attributes.GetValueOrDefault("start-marker", "none");
                 var endMarker = edge.Attributes.GetValueOrDefault("end-marker", targetDefaultMarker);
-                var strokePoints = TrimRouteForMarkers(points, startMarker, endMarker);
+                var strokePoints = TrimRouteForMarkers(points, startMarker, endMarker, edge.Line);
 
                 var d = "M " + F(strokePoints[0].X) + " " + F(strokePoints[0].Y) + string.Concat(
                     strokePoints.Skip(1).Select(point => " L " + F(point.X) + " " + F(point.Y))
                 );
-
-                foreach (var point in points)
-                {
-                    minX = Math.Min(minX, point.X);
-                    minY = Math.Min(minY, point.Y);
-                    maxX = Math.Max(maxX, point.X);
-                    maxY = Math.Max(maxY, point.Y);
-                }
 
                 var line = edge.Attributes.GetValueOrDefault("line", "solid");
                 var presentation = TargetPatch("connection", edge.Attributes.GetValueOrDefault("style"));
@@ -4343,14 +4852,6 @@ public static class GraphicsRenderer
 
                 var stroke = theme.Color(presentation.GetValueOrDefault("stroke"), theme.Palette["connector"]);
                 var strokeWidth = ParseDisplayNumber(presentation.GetValueOrDefault("stroke-width"), 1.5);
-
-                foreach (var point in points)
-                {
-                    minX = Math.Min(minX, point.X - strokeWidth / 2);
-                    minY = Math.Min(minY, point.Y - strokeWidth / 2);
-                    maxX = Math.Max(maxX, point.X + strokeWidth / 2);
-                    maxY = Math.Max(maxY, point.Y + strokeWidth / 2);
-                }
 
                 XElement path = new(
                     Svg + "path",
@@ -4379,13 +4880,33 @@ public static class GraphicsRenderer
                     );
                 }
 
-                svg.Add(path);
-                DrawMarker(points[0], points[1], startMarker, stroke, edge.Line, svg, atStart: true);
-                DrawMarker(points[^1], points[^2], endMarker, stroke, edge.Line, svg, atStart: false);
+                strokeLayer.Add(path);
+                var edgeBounds = PathStrokeBounds(strokePoints, strokeWidth);
+                IncludeBounds(edgeBounds);
+
+                var startBounds = DrawMarker(points[0], points[1], startMarker, stroke, edge.Line, overlayLayer, atStart: true);
+                if (startBounds is { } startGeometry)
+                {
+                    edgeBounds = edgeBounds.Include(startGeometry);
+                    painted.Add(new(edge.Id + " start marker", "marker", startGeometry, edge.Id, edge.Source, edge));
+                }
+
+                var endBounds = DrawMarker(points[^1], points[^2], endMarker, stroke, edge.Line, overlayLayer, atStart: false);
+                if (endBounds is { } endGeometry)
+                {
+                    edgeBounds = edgeBounds.Include(endGeometry);
+                    painted.Add(new(edge.Id + " end marker", "marker", endGeometry, edge.Id, edge.Target, edge));
+                }
 
                 if (edge.Attributes.TryGetValue("label", out var label))
                 {
-                    DrawConnectionLabel(points, label, presentation, svg);
+                    var labelBounds = DrawConnectionLabel(points, label, presentation, overlayLayer);
+
+                    if (labelBounds is { } labelGeometry)
+                    {
+                        edgeBounds = edgeBounds.Include(labelGeometry);
+                        painted.Add(new(edge.Id + " label", "label", labelGeometry, edge.Id, null, edge));
+                    }
                 }
 
                 if (edge.Attributes.TryGetValue("label", out var accessibleLabel))
@@ -4393,12 +4914,25 @@ public static class GraphicsRenderer
                     accessibleText += (accessibleText.Length == 0 ? "" : " ") + accessibleLabel;
                 }
 
-                if (RouteCollisions(points, edge.Source, edge.Target).Count > 0)
+                var collisions = RouteCollisions(points, edge, strokeWidth / 2);
+
+                if (collisions.Count > 0)
                 {
                     Warn(
                         edge.Line,
                         "YADG-GRAPHIC-WARN-004",
-                        $"Connection '{edge.Id}' crosses protected graphic content; the authored relationship was preserved."
+                        $"Connection '{edge.Id}' crosses protected graphic content ({string.Join(", ", collisions.Order(StringComparer.Ordinal))}); the authored relationship was preserved."
+                    );
+                }
+
+                IncludeBounds(edgeBounds);
+
+                if (ExceedsArrangedRoot(edgeBounds))
+                {
+                    Warn(
+                        edge.Line,
+                        "YADG-GRAPHIC-WARN-004",
+                        $"Connection '{edge.Id}' paint extends beyond the arranged root; the SVG viewBox was expanded to preserve it."
                     );
                 }
             }
@@ -4412,7 +4946,7 @@ public static class GraphicsRenderer
                 {
                     var style = TargetPatch("junction", junction.Attributes.GetValueOrDefault("style"));
 
-                    svg.Add(
+                    overlayLayer.Add(
                         new XElement(
                             Svg + "circle",
                             new XAttribute("cx", F(point.X)),
@@ -4424,16 +4958,151 @@ public static class GraphicsRenderer
                             )
                         )
                     );
+
+                    var radius = RouteSetting("point-radius", 3);
+                    var bounds = new VisualBounds(point.X - radius, point.Y - radius, 2 * radius, 2 * radius);
+                    IncludeBounds(bounds);
+                painted.Add(new($"junction {junction.Id}", "junction", bounds, null, junction.Id, Line: junction.Line));
                 }
             }
 
-            DrawNamedAnchors(svg);
+            painted.AddRange(DrawNamedAnchors(overlayLayer));
+
+            foreach (var geometry in painted.Where(item => item.ConnectionId is null
+                && item.Kind is "port mark" or "port label" or "junction"))
+            {
+                if (ExceedsArrangedRoot(geometry.Bounds))
+                {
+                    Warn(
+                        geometry.Line,
+                        "YADG-GRAPHIC-WARN-004",
+                        $"{geometry.Identity} extends beyond the arranged root; the SVG viewBox was expanded to preserve it."
+                    );
+                }
+            }
 
             foreach (var anchor in document.Declarations.OfType<GraphicAnchor>())
             {
                 if (anchor.Attributes.TryGetValue("label", out var label))
                 {
                     accessibleText += (accessibleText.Length == 0 ? "" : " ") + label;
+                }
+            }
+
+            DiagnosePaintedGeometry(routedEdges, painted);
+        }
+
+        private void DiagnosePaintedGeometry(
+            IReadOnlyList<(GraphicConnection Edge, IReadOnlyList<(double X, double Y)> Points)> edges,
+            IReadOnlyList<PaintedGeometry> painted
+        )
+        {
+            for (var index = 0; index < painted.Count; index++)
+            {
+                var left = painted[index];
+
+                foreach (var right in painted.Skip(index + 1))
+                {
+                    if (left.ConnectionId is not null && left.ConnectionId == right.ConnectionId)
+                    {
+                        continue;
+                    }
+
+                    if (left.Endpoint is not null && left.Endpoint == right.Endpoint)
+                    {
+                        continue;
+                    }
+
+                    if (left.Bounds.Intersects(right.Bounds))
+                    {
+                        Warn(
+                            left.Edge?.Line ?? right.Edge?.Line ?? (left.Line > 0 ? left.Line : right.Line),
+                            "YADG-GRAPHIC-WARN-004",
+                            $"{left.Identity} intersects {right.Identity}; both visible geometries were preserved."
+                        );
+                    }
+                }
+
+                var endpoint = left.Endpoint;
+                var endpointBase = endpoint?.Split('.', 2)[0];
+
+                if (arrangedRoot is not null)
+                {
+                    EndpointSelection[] selections = [
+                        .. new[] { endpoint, endpoint is null ? null : endpointBase + ".right" }
+                            .Where(value => value is not null)
+                            .Select(value => ResolveEndpointSelection(value!))
+                            .Where(value => value is not null)
+                            .Cast<EndpointSelection>()
+                    ];
+                    HashSet<GraphicNode> strictAncestors = new();
+
+                    foreach (var selection in selections)
+                    {
+                        if (selection.Owner.Node.Id is { } id && TryFindPath(arrangedRoot, id, out var path))
+                        {
+                            foreach (var ancestor in path.Take(path.Count - 1))
+                            {
+                                strictAncestors.Add(ancestor.Node);
+                            }
+                        }
+                    }
+
+                    List<ProtectedObstacle> protectedItems = new();
+                    CollectProtectedObstacles(arrangedRoot, strictAncestors, selections, protectedItems);
+
+                    var endpointMarker = left.Kind is "marker" or "junction" or "port mark";
+
+                    foreach (var obstacle in protectedItems)
+                    {
+                        if (endpointMarker
+                            && obstacle.IsSelectedEndpoint
+                            && endpointBase == obstacle.Owner.Node.Id)
+                        {
+                            continue;
+                        }
+
+                        if (left.Bounds.Intersects(new(obstacle.X, obstacle.Y, obstacle.Width, obstacle.Height)))
+                        {
+                            Warn(
+                                left.Edge?.Line ?? left.Line,
+                                "YADG-GRAPHIC-WARN-004",
+                                $"{left.Identity} intersects protected content '{obstacle.Identity}'; the geometry remains visible."
+                            );
+                        }
+                    }
+                }
+            }
+
+            foreach (var (edge, points) in edges)
+            {
+                var strokeHalfWidth = ConnectionStrokeWidth(edge) / 2;
+
+                foreach (var geometry in painted)
+                {
+                    if (geometry.ConnectionId == edge.Id
+                        || geometry.Endpoint == edge.Source
+                        || geometry.Endpoint == edge.Target)
+                    {
+                        continue;
+                    }
+
+                    if (points.Zip(points.Skip(1)).Any(segment => SegmentEnters(
+                        segment.First,
+                        segment.Second,
+                        geometry.Bounds.X,
+                        geometry.Bounds.Y,
+                        geometry.Bounds.Width,
+                        geometry.Bounds.Height,
+                        strokeHalfWidth
+                    )))
+                    {
+                        Warn(
+                            edge.Line,
+                            "YADG-GRAPHIC-WARN-004",
+                            $"Connection '{edge.Id}' crosses unrelated {geometry.Kind} '{geometry.Identity}'; both remain visible."
+                        );
+                    }
                 }
             }
         }
@@ -4501,21 +5170,21 @@ public static class GraphicsRenderer
             (double X, double Y) end
         )
         {
-            if (start.X == end.X)
+            var dx = end.X - start.X;
+            var dy = end.Y - start.Y;
+            var lengthSquared = dx * dx + dy * dy;
+
+            if (lengthSquared <= 1e-16)
             {
-                return Math.Abs(point.X - start.X) < .01
-                    && point.Y >= Math.Min(start.Y, end.Y) + .01
-                    && point.Y <= Math.Max(start.Y, end.Y) - .01;
+                return false;
             }
 
-            if (start.Y == end.Y)
-            {
-                return Math.Abs(point.Y - start.Y) < .01
-                    && point.X >= Math.Min(start.X, end.X) + .01
-                    && point.X <= Math.Max(start.X, end.X) - .01;
-            }
-
-            return false;
+            var projection = (point.X - start.X) * dx + (point.Y - start.Y) * dy;
+            var cross = (point.X - start.X) * dy - (point.Y - start.Y) * dx;
+            var tolerance = 1e-8 * Math.Sqrt(lengthSquared);
+            return Math.Abs(cross) <= tolerance
+                && projection > tolerance
+                && projection < lengthSquared - tolerance;
         }
 
         private static bool CollinearOverlap(
@@ -4525,59 +5194,79 @@ public static class GraphicsRenderer
             (double X, double Y) b2
         )
         {
-            const double tolerance = .01;
+            const double tolerance = 1e-8;
+            var ax = a2.X - a1.X;
+            var ay = a2.Y - a1.Y;
+            var bx = b2.X - b1.X;
+            var by = b2.Y - b1.Y;
+            var aLength = Math.Sqrt(ax * ax + ay * ay);
+            var bLength = Math.Sqrt(bx * bx + by * by);
 
-            if (Math.Abs(a1.Y - a2.Y) < tolerance
-                && Math.Abs(b1.Y - b2.Y) < tolerance
-                && Math.Abs(a1.Y - b1.Y) < tolerance)
+            if (aLength <= tolerance || bLength <= tolerance)
             {
-                return Math.Min(Math.Max(a1.X, a2.X), Math.Max(b1.X, b2.X)) - Math.Max(
-                    Math.Min(a1.X, a2.X),
-                    Math.Min(b1.X, b2.X)
-                ) > tolerance;
+                return false;
             }
 
-            if (Math.Abs(a1.X - a2.X) < tolerance
-                && Math.Abs(b1.X - b2.X) < tolerance
-                && Math.Abs(a1.X - b1.X) < tolerance)
+            var parallelCross = ax * by - ay * bx;
+            var offsetCross = ax * (b1.Y - a1.Y) - ay * (b1.X - a1.X);
+
+            if (Math.Abs(parallelCross) > tolerance * aLength * bLength
+                || Math.Abs(offsetCross) > tolerance * aLength)
             {
-                return Math.Min(Math.Max(a1.Y, a2.Y), Math.Max(b1.Y, b2.Y)) - Math.Max(
-                    Math.Min(a1.Y, a2.Y),
-                    Math.Min(b1.Y, b2.Y)
-                ) > tolerance;
+                return false;
             }
 
-            return false;
+            var axisX = Math.Abs(ax) >= Math.Abs(ay);
+            var aStart = axisX ? a1.X : a1.Y;
+            var aEnd = axisX ? a2.X : a2.Y;
+            var bStart = axisX ? b1.X : b1.Y;
+            var bEnd = axisX ? b2.X : b2.Y;
+            return Math.Min(Math.Max(aStart, aEnd), Math.Max(bStart, bEnd))
+                - Math.Max(Math.Min(aStart, aEnd), Math.Min(bStart, bEnd)) > tolerance;
         }
 
         private double RouteSetting(string name, double fallback) => theme.Routing.GetValueOrDefault(name, fallback);
 
+        private double ConnectionStrokeWidth(GraphicConnection edge)
+        {
+            var presentation = TargetPatch("connection", edge.Attributes.GetValueOrDefault("style"));
+
+            foreach (var item in edge.Attributes)
+            {
+                presentation[item.Key] = item.Value;
+            }
+
+            return ParseDisplayNumber(presentation.GetValueOrDefault("stroke-width"), 1.5);
+        }
+
         private List<(double X, double Y)> TrimRouteForMarkers(
             IReadOnlyList<(double X, double Y)> points,
             string startMarker,
-            string endMarker
+            string endMarker,
+            int line
         )
         {
             var result = points.ToList();
 
-            double TrimLength(string marker) => marker switch
+            var startLength = Distance(result[0], result[1]);
+            var endLength = Distance(result[^1], result[^2]);
+            var startTrim = Math.Min(MarkerTrimDistance(startMarker), startLength);
+            var endTrim = Math.Min(MarkerTrimDistance(endMarker), endLength);
+
+            if (result.Count == 2 && startTrim + endTrim > startLength)
             {
-                "arrow"
-                    or "diamond"
-                    or "open-diamond" => RouteSetting("marker-length", 9),
-                "circle" => RouteSetting("marker-width", 7) / 2,
-                _ => 0,
-            };
+                var visibleLine = Math.Min(startLength * .01, .01);
+                var available = Math.Max(0, startLength - visibleLine);
+                var total = startTrim + endTrim;
 
-            var startTrim = Math.Min(
-                TrimLength(startMarker),
-                Math.Sqrt(Math.Pow(result[1].X - result[0].X, 2) + Math.Pow(result[1].Y - result[0].Y, 2))
-            );
-
-            var endTrim = Math.Min(
-                TrimLength(endMarker),
-                Math.Sqrt(Math.Pow(result[^1].X - result[^2].X, 2) + Math.Pow(result[^1].Y - result[^2].Y, 2))
-            );
+                if (total > 0)
+                {
+                    var scale = available / total;
+                    startTrim *= scale;
+                    endTrim *= scale;
+                    Warn(line, "YADG-GRAPHIC-WARN-004", "Insufficient terminal space reduced both connection markers proportionally.");
+                }
+            }
 
             if (startTrim > 0)
             {
@@ -4591,6 +5280,17 @@ public static class GraphicsRenderer
 
             return result;
         }
+
+        private double MarkerTrimDistance(string marker) => marker switch
+        {
+            "arrow" or "diamond" or "open-diamond" => RouteSetting("marker-length", 9),
+            "circle" => RouteSetting("marker-width", 7),
+            _ => 0
+        };
+
+        private static double Distance((double X, double Y) first, (double X, double Y) second) => Math.Sqrt(
+            Math.Pow(second.X - first.X, 2) + Math.Pow(second.Y - first.Y, 2)
+        );
 
         private static (double X, double Y) PointAlong(
             (double X, double Y) origin,
@@ -4648,13 +5348,57 @@ public static class GraphicsRenderer
             var targetNormal = EndpointOutwardNormal(edge.Target);
             var stub = RouteSetting("stub-length", 8);
             var straight = edge.Attributes.GetValueOrDefault("route") == "straight";
+            var strokeWidth = ConnectionStrokeWidth(edge);
 
-            var sourceStub = !straight && sourceNormal is { } sn
-                ? (source.X + sn.X * stub, source.Y + sn.Y * stub)
+            var sourceStubLength = straight || sourceNormal is null ? 0 : stub;
+            var targetStubLength = straight || targetNormal is null ? 0 : stub;
+
+            if (sourceNormal is { } sourceDirection
+                && targetNormal is { } targetDirection
+                && sourceDirection.X * targetDirection.X + sourceDirection.Y * targetDirection.Y <= -1
+                && !straight)
+            {
+                var separation = (target.X - source.X) * sourceDirection.X
+                    + (target.Y - source.Y) * sourceDirection.Y;
+
+                if (separation > 0)
+                {
+                    sourceStubLength = Math.Min(sourceStubLength, separation / 2);
+                    targetStubLength = Math.Min(targetStubLength, separation / 2);
+                }
+            }
+
+            if (!straight && via.Count > 0)
+            {
+                if (sourceNormal is { } sourceOutward)
+                {
+                    var firstWaypointDistance = (via[0].X - source.X) * sourceOutward.X
+                        + (via[0].Y - source.Y) * sourceOutward.Y;
+
+                    if (firstWaypointDistance > 0)
+                    {
+                        sourceStubLength = Math.Min(sourceStubLength, firstWaypointDistance);
+                    }
+                }
+
+                if (targetNormal is { } targetOutward)
+                {
+                    var lastWaypointDistance = (via[^1].X - target.X) * targetOutward.X
+                        + (via[^1].Y - target.Y) * targetOutward.Y;
+
+                    if (lastWaypointDistance > 0)
+                    {
+                        targetStubLength = Math.Min(targetStubLength, lastWaypointDistance);
+                    }
+                }
+            }
+
+            var sourceStub = sourceNormal is { } sn
+                ? (source.X + sn.X * sourceStubLength, source.Y + sn.Y * sourceStubLength)
                 : source;
 
-            var targetStub = !straight && targetNormal is { } tn
-                ? (target.X + tn.X * stub, target.Y + tn.Y * stub)
+            var targetStub = targetNormal is { } tn
+                ? (target.X + tn.X * targetStubLength, target.Y + tn.Y * targetStubLength)
                 : target;
 
             var stops = new[] { sourceStub }.Concat(via).Append(targetStub).ToArray();
@@ -4665,58 +5409,98 @@ public static class GraphicsRenderer
                 chosen.Add(sourceStub);
             }
 
-            for (var leg = 0; leg < stops.Length - 1; leg++)
+            if (via.Count == 0)
             {
-                var from = stops[leg];
-                var to = stops[leg + 1];
-
                 var candidates = straight
-                    ? new List<List<(double X, double Y)>> { new() { from, to } }
-                    : RouteCandidates(from, to);
+                    ? new List<List<(double X, double Y)>> { new() { sourceStub, targetStub } }
+                    : RouteCandidates(sourceStub, targetStub);
+                List<(double X, double Y)>? bestPoints = null;
+                (int Violations, int Reversals, int Obstacles, double Length, int Bends, int Candidate) bestScore = default;
+                var directEligible = !straight && DirectCompatible(sourceNormal, targetNormal, source, target);
 
-                var preserved = via.ToHashSet();
+                void Consider(IReadOnlyList<(double X, double Y)> route, int candidateIndex)
+                {
+                    var points = NormalizeRoute(route.ToList());
+                    var score = RouteScore(
+                        points,
+                        sourceNormal,
+                        targetNormal,
+                        candidateIndex,
+                        edge,
+                        strokeWidth,
+                        final: true
+                    );
 
-                var best = candidates.Select(
-                    (candidate, index) =>
+                    if (bestPoints is null || CompareRouteScore(score, bestScore) < 0)
                     {
-                        var points = NormalizeRoute(chosen.Concat(candidate.Skip(1)).ToList(), preserved);
-
-                        return (Points: points, Score: RouteScore(
-                            points,
-                            sourceNormal,
-                            targetNormal,
-                            index,
-                            edge.Source,
-                            edge.Target,
-                            final: leg == stops.Length - 2 && via.Count == 0
-                        ));
+                        bestPoints = points;
+                        bestScore = score;
                     }
-                ).OrderBy(
-                    item => item.Score
-                ).First();
+                }
 
-                chosen = best.Points;
+                if (directEligible)
+                {
+                    Consider([source, target], 0);
+                }
+
+                var prefix = chosen;
+
+                foreach (var (candidate, index) in candidates.Select((candidate, index) => (candidate, index)))
+                {
+                    var route = prefix.Concat(candidate.Skip(1)).ToList();
+
+                    if (route[^1] != target)
+                    {
+                        route.Add(target);
+                    }
+
+                    Consider(route, index + (directEligible ? 1 : 0));
+                }
+
+                chosen = bestPoints ?? [source, target];
             }
-
-            if (chosen[^1] != target)
+            else
             {
-                chosen.Add(target);
+                for (var leg = 0; leg < stops.Length - 1; leg++)
+                {
+                    var from = stops[leg];
+                    var to = stops[leg + 1];
+                    var candidates = straight
+                        ? new List<List<(double X, double Y)>> { new() { from, to } }
+                        : RouteCandidates(from, to);
+                    var finalLeg = leg == stops.Length - 2;
+
+                    var best = candidates.Select(
+                        (candidate, index) =>
+                        {
+                            var points = NormalizeRoute(chosen.Concat(candidate.Skip(1)).ToList(), via.ToHashSet());
+
+                            if (finalLeg && points[^1] != target)
+                            {
+                                points.Add(target);
+                            }
+
+                            points = NormalizeRoute(points, via.ToHashSet());
+
+                            return (Points: points, Score: RouteScore(
+                                points,
+                                sourceNormal,
+                                targetNormal,
+                                index,
+                                edge,
+                                strokeWidth,
+                                final: finalLeg
+                            ));
+                        }
+                    ).OrderBy(
+                        item => item.Score
+                    ).First();
+
+                    chosen = best.Points;
+                }
             }
 
             chosen = NormalizeRoute(chosen, via.ToHashSet());
-
-            if (via.Count == 0 && DirectCompatible(sourceNormal, targetNormal, source, target))
-            {
-                List<(double X, double Y)> direct = [source, target];
-
-                if (CompareRouteScore(
-                    RouteScore(direct, sourceNormal, targetNormal, 0, edge.Source, edge.Target, final: true),
-                    RouteScore(chosen, sourceNormal, targetNormal, 1, edge.Source, edge.Target, final: true)
-                ) <= 0)
-                {
-                    chosen = direct;
-                }
-            }
 
             if (chosen.Count < 2 || IsDegenerateLoop(chosen))
             {
@@ -4735,7 +5519,7 @@ public static class GraphicsRenderer
                 if (via.Count > 0)
                 {
                     loop.RemoveAt(loop.Count - 1);
-                    loop.AddRange(chosen.Skip(1));
+                    loop.AddRange(chosen);
                 }
 
                 chosen = loop;
@@ -4744,6 +5528,25 @@ public static class GraphicsRenderer
                     edge.Line,
                     "YADG-GRAPHIC-WARN-004",
                     $"Connection '{edge.Id}' had coincident or retracing geometry; a visible square loop was added."
+                );
+            }
+
+            var finalScore = RouteScore(
+                chosen,
+                sourceNormal,
+                targetNormal,
+                0,
+                edge,
+                strokeWidth,
+                final: true
+            );
+
+            if (finalScore.Violations > 0 || finalScore.Reversals > 0)
+            {
+                Warn(
+                    edge.Line,
+                    "YADG-GRAPHIC-WARN-004",
+                    $"Connection '{edge.Id}' retains a route with an endpoint-normal violation or immediate reversal; authored geometry was preserved."
                 );
             }
 
@@ -4881,7 +5684,9 @@ public static class GraphicsRenderer
         {
             var delta = (X: b.X - a.X, Y: b.Y - a.Y);
 
-            return NormalAllows(source, delta) && NormalAllows(target, (-delta.X, -delta.Y));
+            return (delta.X == 0 || delta.Y == 0)
+                && NormalAllows(source, delta)
+                && NormalAllows(target, (-delta.X, -delta.Y));
         }
 
         private static bool NormalAllows((double X, double Y)? normal, (double X, double Y) direction) =>
@@ -4892,8 +5697,8 @@ public static class GraphicsRenderer
             (double X, double Y)? sourceNormal,
             (double X, double Y)? targetNormal,
             int candidate,
-            string source,
-            string target,
+            GraphicConnection edge,
+            double strokeWidth,
             bool final
         )
         {
@@ -4939,7 +5744,7 @@ public static class GraphicsRenderer
                 }
             }
 
-            var obstacles = RouteCollisions(points, source, target).Count;
+            var obstacles = RouteCollisions(points, edge, strokeWidth / 2).Count;
 
             return (violations, reversals, obstacles, length, bends, candidate);
         }
@@ -4951,39 +5756,53 @@ public static class GraphicsRenderer
 
         private HashSet<string> RouteCollisions(
             IReadOnlyList<(double X, double Y)> points,
-            string source,
-            string target
+            GraphicConnection edge,
+            double strokeHalfWidth
         )
         {
             HashSet<string> collisions = new(StringComparer.Ordinal);
+            var selections = new[] { ResolveEndpointSelection(edge.Source), ResolveEndpointSelection(edge.Target) }
+                .Where(selection => selection is not null)
+                .Cast<EndpointSelection>()
+                .ToArray();
+            HashSet<GraphicNode> strictAncestors = new();
 
-            foreach (var (id, box) in boxes)
+            foreach (var selection in selections)
             {
-                if (id == source
-                    || id == target
-                    || box.Node.Kind == "spacer")
+                if (arrangedRoot is not null
+                    && TryFindPath(arrangedRoot, selection.Owner.Node.Id!, out var path))
                 {
-                    continue;
-                }
-
-                var decorated = box.Node.Attributes.ContainsKey("fill")
-                    || box.Node.Attributes.ContainsKey("stroke")
-                    || box.Node.Kind is "card"
-                        or "table"
-                        or "shape"
-                        or "bar";
-
-                if (!decorated)
-                {
-                    continue;
-                }
-
-                for (var i = 1; i < points.Count; i++)
-                {
-                    if (SegmentEnters(points[i - 1], points[i], box))
+                    foreach (var ancestor in path.Take(path.Count - 1))
                     {
-                        collisions.Add(id);
-                        break;
+                        strictAncestors.Add(ancestor.Node);
+                    }
+                }
+            }
+
+            List<ProtectedObstacle> obstacles = new();
+
+            if (arrangedRoot is not null)
+            {
+                CollectProtectedObstacles(arrangedRoot, strictAncestors, selections, obstacles);
+            }
+
+            for (var index = 1; index < points.Count; index++)
+            {
+                foreach (var obstacle in obstacles)
+                {
+                    var padding = obstacle.IsSelectedEndpoint ? 0 : strokeHalfWidth;
+
+                    if (SegmentEnters(
+                        points[index - 1],
+                        points[index],
+                        obstacle.X,
+                        obstacle.Y,
+                        obstacle.Width,
+                        obstacle.Height,
+                        padding
+                    ))
+                    {
+                        collisions.Add(obstacle.Identity);
                     }
                 }
             }
@@ -4991,27 +5810,304 @@ public static class GraphicsRenderer
             return collisions;
         }
 
-        private static bool SegmentEnters(
-            (double X, double Y) a,
-            (double X, double Y) b,
-            Box box
+        private EndpointSelection? ResolveEndpointSelection(string endpoint)
+        {
+            if (document.Declarations.OfType<GraphicJunction>().Any(junction => junction.Id == endpoint))
+            {
+                return null;
+            }
+
+            var parts = endpoint.Split('.', 2);
+
+            if (!boxes.TryGetValue(parts[0], out var box))
+            {
+                return null;
+            }
+
+            var anchor = parts.Length == 2
+                ? document.Declarations.OfType<GraphicAnchor>().FirstOrDefault(
+                    candidate => candidate.Element == parts[0] && candidate.Name == parts[1]
+                )
+                : null;
+            var bounds = (box.X, box.Y, box.Width, box.Height);
+            var subregion = anchor is not null
+                && (anchor.Attributes.ContainsKey("row") || anchor.Attributes.ContainsKey("key"));
+            var cell = subregion && anchor!.Attributes.ContainsKey("column");
+
+            if (anchor is not null && !TryAnchorBounds(box, anchor, out bounds))
+            {
+                return null;
+            }
+
+            return new(box, bounds, subregion, cell);
+        }
+
+        private static bool TryFindPath(Box current, string targetId, out List<Box> path)
+        {
+            List<Box> candidatePath = new();
+
+            bool Visit(Box box)
+            {
+                candidatePath.Add(box);
+
+                if (box.Node.Id == targetId)
+                {
+                    return true;
+                }
+
+                foreach (var child in box.Children)
+                {
+                    if (Visit(child))
+                    {
+                        return true;
+                    }
+                }
+
+                candidatePath.RemoveAt(candidatePath.Count - 1);
+                return false;
+            }
+
+            var found = Visit(current);
+            path = found ? candidatePath : [];
+            return found;
+        }
+
+        private void CollectProtectedObstacles(
+            Box box,
+            IReadOnlySet<GraphicNode> strictAncestors,
+            IReadOnlyList<EndpointSelection> selections,
+            List<ProtectedObstacle> obstacles
         )
         {
-            if (a.X == b.X)
+            var id = box.Node.Id ?? $"{box.Node.Kind} at line {source.OpeningLine + box.Node.Line}";
+            var boxSelections = selections.Where(selection => ReferenceEquals(selection.Owner, box)).ToArray();
+            var hasTableSubregion = box.Node.Kind == "table" && boxSelections.Any(selection => selection.IsTableSubregion);
+
+            if (hasTableSubregion)
             {
-                return a.X > box.X + .01
-                    && a.X < box.X + box.Width - .01
-                    && Math.Max(Math.Min(a.Y, b.Y), box.Y) < Math.Min(Math.Max(a.Y, b.Y), box.Y + box.Height) - .01;
+                AddTableSubregionObstacles(box, id, boxSelections, obstacles);
+                return;
             }
 
-            if (a.Y == b.Y)
+            if (!strictAncestors.Contains(box.Node) && IsProtectedContainer(box.Node))
             {
-                return a.Y > box.Y + .01
-                    && a.Y < box.Y + box.Height - .01
-                    && Math.Max(Math.Min(a.X, b.X), box.X) < Math.Min(Math.Max(a.X, b.X), box.X + box.Width) - .01;
+                var selected = boxSelections.Any(selection => BoundsEqual(selection.Bounds, (box.X, box.Y, box.Width, box.Height)));
+                obstacles.Add(new(id, box, box.X, box.Y, box.Width, box.Height, selected));
+                return;
             }
 
-            return false;
+            AddVisibleContentObstacles(box, id, boxSelections, obstacles);
+
+            foreach (var child in box.Children)
+            {
+                CollectProtectedObstacles(child, strictAncestors, selections, obstacles);
+            }
+        }
+
+        private bool IsProtectedContainer(GraphicNode node)
+        {
+            if (node.Kind == "spacer")
+            {
+                return false;
+            }
+
+            if (node.Kind is "card" or "table" or "shape" or "bar" or "icon")
+            {
+                return true;
+            }
+
+            return node.Attributes.TryGetValue("fill", out var fill) && fill != "none"
+                || node.Attributes.TryGetValue("stroke", out var stroke) && stroke != "none";
+        }
+
+        private void AddTableSubregionObstacles(
+            Box table,
+            string id,
+            IReadOnlyList<EndpointSelection> selections,
+            List<ProtectedObstacle> obstacles
+        )
+        {
+            var (tableX, ruleWidth) = TableContentOrigin(table);
+            var cellMode = selections.Any(selection => selection.IsTableCell);
+            var dataRow = 0;
+
+            for (var rowIndex = 0; rowIndex < table.TableRows.Count; rowIndex++)
+            {
+                var row = table.TableRows[rowIndex];
+                var rowLabel = row.Block.Header ? "header" : (++dataRow).ToString(CultureInfo.InvariantCulture);
+                var rowWidth = row.ColumnWidths.Sum() + ruleWidth * Math.Max(0, row.ColumnWidths.Length - 1);
+
+                if (!cellMode)
+                {
+                    var selected = selections.Any(selection => BoundsEqual(
+                        selection.Bounds,
+                        (tableX, row.Y, rowWidth, row.Height)
+                    ));
+                    obstacles.Add(new($"{id} row {rowLabel}", table, tableX, row.Y, rowWidth, row.Height, selected));
+                    continue;
+                }
+
+                var cellX = tableX;
+
+                for (var column = 0; column < row.ColumnWidths.Length; column++)
+                {
+                    var cellWidth = row.ColumnWidths[column];
+                    var rowBounds = (tableX, row.Y, rowWidth, row.Height);
+                    var cellBounds = (cellX, row.Y, cellWidth, row.Height);
+                    var selected = selections.Any(selection => selection.IsTableCell
+                        ? BoundsEqual(selection.Bounds, cellBounds)
+                        : BoundsEqual(selection.Bounds, rowBounds));
+                    obstacles.Add(new(
+                        $"{id} row {rowLabel} cell {column + 1}",
+                        table,
+                        cellX,
+                        row.Y,
+                        cellWidth,
+                        row.Height,
+                        selected
+                    ));
+                    cellX += cellWidth + ruleWidth;
+                }
+            }
+        }
+
+        private (double X, double RuleWidth) TableContentOrigin(Box table)
+        {
+            var (_, _, _, frameLeft) = Padding(table.Node.Attributes, "padding", 0);
+            var frameStroke = table.Node.Attributes.GetValueOrDefault("stroke") == "none"
+                ? 0
+                : Number(table.Node.Attributes, "stroke-width", 1);
+
+            return (table.X + frameLeft + frameStroke, Number(table.Node.Attributes, "rule-width", 1));
+        }
+
+        private void AddVisibleContentObstacles(
+            Box box,
+            string identity,
+            IReadOnlyList<EndpointSelection> selections,
+            List<ProtectedObstacle> obstacles
+        )
+        {
+            if (box.Node.Kind == "table")
+            {
+                var selected = selections.Any(selection => BoundsEqual(
+                    selection.Bounds,
+                    (box.X, box.Y, box.Width, box.Height)
+                ));
+                obstacles.Add(new(identity, box, box.X, box.Y, box.Width, box.Height, selected));
+                return;
+            }
+
+            var (_, right, bottom, left) = Padding(
+                box.Node.Attributes,
+                "padding",
+                box.Node.Kind == "card" ? 16 : box.Node.Kind == "shape" ? 8 : 0
+            );
+            var strokeWidth = box.Node.Attributes.GetValueOrDefault("stroke") == "none"
+                ? 0
+                : Number(box.Node.Attributes, "stroke-width", box.Node.Kind is "card" or "shape" ? 1 : 0);
+
+            foreach (var (lineX, baseline, line) in box.Lines)
+            {
+                if (line is null)
+                {
+                    var x = box.X + left + strokeWidth;
+                    var y = baseline - .5;
+                    var width = Math.Max(0, box.Width - left - right - 2 * strokeWidth);
+                    obstacles.Add(new($"{identity} divider", box, x, y, width, 1, false));
+                }
+                else if (line.ReservedWidth > 0)
+                {
+                    var height = Math.Max(1, line.Height);
+                    obstacles.Add(new(
+                        $"{identity} text at line {source.OpeningLine + box.Node.Line}",
+                        box,
+                        lineX + line.EdgeInset,
+                        baseline - line.BaselineOffset,
+                        line.ReservedWidth,
+                        height,
+                        false
+                    ));
+                }
+            }
+
+            if (box.TableRows.Count > 0)
+            {
+                var (tableX, ruleWidth) = TableContentOrigin(box);
+                var dataRow = 0;
+
+                foreach (var row in box.TableRows)
+                {
+                    var rowLabel = row.Block.Header ? "header" : (++dataRow).ToString(CultureInfo.InvariantCulture);
+                    var cellX = tableX;
+
+                    for (var column = 0; column < row.ColumnWidths.Length; column++)
+                    {
+                        var cellWidth = row.ColumnWidths[column];
+                        obstacles.Add(new(
+                            $"{identity} row {rowLabel} cell {column + 1}",
+                            box,
+                            cellX,
+                            row.Y,
+                            cellWidth,
+                            row.Height,
+                            false
+                        ));
+                        cellX += cellWidth + ruleWidth;
+                    }
+                }
+            }
+        }
+
+        private static bool BoundsEqual(
+            (double X, double Y, double Width, double Height) left,
+            (double X, double Y, double Width, double Height) right
+        ) => Math.Abs(left.X - right.X) < 1e-8
+            && Math.Abs(left.Y - right.Y) < 1e-8
+            && Math.Abs(left.Width - right.Width) < 1e-8
+            && Math.Abs(left.Height - right.Height) < 1e-8;
+
+        private static bool SegmentEnters(
+            (double X, double Y) start,
+            (double X, double Y) end,
+            double x,
+            double y,
+            double width,
+            double height,
+            double padding
+        )
+        {
+            const double tolerance = 1e-8;
+            var left = x - padding + tolerance;
+            var right = x + width + padding - tolerance;
+            var top = y - padding + tolerance;
+            var bottom = y + height + padding - tolerance;
+
+            if (right <= left || bottom <= top)
+            {
+                return false;
+            }
+
+            var enter = 0d;
+            var exit = 1d;
+
+            static bool Clip(double origin, double delta, double minimum, double maximum, ref double enter, ref double exit)
+            {
+                if (Math.Abs(delta) < 1e-12)
+                {
+                    return origin > minimum && origin < maximum;
+                }
+
+                var first = (minimum - origin) / delta;
+                var second = (maximum - origin) / delta;
+                enter = Math.Max(enter, Math.Min(first, second));
+                exit = Math.Min(exit, Math.Max(first, second));
+                return exit - enter > 1e-12;
+            }
+
+            return Clip(start.X, end.X - start.X, left, right, ref enter, ref exit)
+                && Clip(start.Y, end.Y - start.Y, top, bottom, ref enter, ref exit)
+                && exit - enter > 1e-12;
         }
 
         private (double X, double Y)? EndpointOutwardNormal(string endpoint)
@@ -5039,7 +6135,7 @@ public static class GraphicsRenderer
             };
         }
 
-        private void DrawMarker(
+        private VisualBounds? DrawMarker(
             (double X, double Y) tip,
             (double X, double Y) toward,
             string kind,
@@ -5051,7 +6147,7 @@ public static class GraphicsRenderer
         {
             if (kind == "none")
             {
-                return;
+                return null;
             }
 
             var dx = tip.X - toward.X;
@@ -5061,7 +6157,7 @@ public static class GraphicsRenderer
             if (length <= 0)
             {
                 Warn(line, "YADG-GRAPHIC-WARN-004", $"A {kind} marker had no terminal segment and was omitted.");
-                return;
+                return null;
             }
 
             var ux = dx / length;
@@ -5081,6 +6177,7 @@ public static class GraphicsRenderer
             var open = kind.StartsWith("open-", StringComparison.Ordinal);
             var fill = open ? "none" : color;
             XElement shape;
+            VisualBounds bounds;
 
             if (kind is "arrow" or "open-arrow")
             {
@@ -5098,6 +6195,12 @@ public static class GraphicsRenderer
                     new XAttribute("fill", fill),
                     new XAttribute("stroke", color),
                     new XAttribute("stroke-width", "1.5")
+                );
+
+                bounds = PolylineStrokeBounds(
+                    [(basePoint.X + px, basePoint.Y + py), tip, (basePoint.X - px, basePoint.Y - py)],
+                    1.5,
+                    closed: kind == "arrow"
                 );
             }
             else if (kind is "diamond" or "open-diamond")
@@ -5117,36 +6220,156 @@ public static class GraphicsRenderer
                     new XAttribute("stroke", color),
                     new XAttribute("stroke-width", "1.5")
                 );
+
+                bounds = PolylineStrokeBounds(
+                    [tip, (center.X + px, center.Y + py), back, (center.X - px, center.Y - py)],
+                    1.5,
+                    closed: true
+                );
             }
             else
             {
-                var center = (X: tip.X - ux * RouteSetting("marker-width", 7) / 2, Y: tip.Y - uy * RouteSetting(
-                    "marker-width",
-                    7
-                ) / 2);
+                var radius = RouteSetting("marker-width", 7) / 2;
+                var center = (X: tip.X - ux * radius, Y: tip.Y - uy * radius);
 
                 shape = new XElement(
                     Svg + "circle",
                     new XAttribute("cx", F(center.X)),
                     new XAttribute("cy", F(center.Y)),
-                    new XAttribute("r", F(RouteSetting("marker-width", 7) / 2)),
+                    new XAttribute("r", F(radius)),
                     new XAttribute("fill", fill),
-                    new XAttribute("stroke", color)
+                    new XAttribute("stroke", color),
+                    new XAttribute("stroke-width", "1")
                 );
+
+                bounds = new(center.X - radius - .5, center.Y - radius - .5, 2 * radius + 1, 2 * radius + 1);
+                parent.Add(shape);
+                return bounds;
             }
 
             parent.Add(shape);
-
-            var extent = markerLength + halfWidth;
-
-            minX = Math.Min(minX, tip.X - extent);
-            minY = Math.Min(minY, tip.Y - extent);
-            maxX = Math.Max(maxX, tip.X + extent);
-            maxY = Math.Max(maxY, tip.Y + extent);
+            return bounds;
         }
 
-        private void DrawNamedAnchors(XElement parent)
+        private static VisualBounds PathStrokeBounds(
+            IReadOnlyList<(double X, double Y)> points,
+            double strokeWidth
+        ) => PolylineStrokeBounds(points, strokeWidth, closed: false);
+
+        private static VisualBounds PolylineStrokeBounds(
+            IReadOnlyList<(double X, double Y)> points,
+            double strokeWidth,
+            bool closed
+        )
         {
+            if (points.Count == 0)
+            {
+                return new(0, 0, 0, 0);
+            }
+
+            var half = strokeWidth / 2;
+            List<(double X, double Y)> painted = new(points);
+            List<((double X, double Y) Start, (double X, double Y) End)> segments = points.Zip(
+                points.Skip(1),
+                (start, end) => (start, end)
+            ).ToList();
+
+            if (closed && points.Count > 2)
+            {
+                segments.Add((points[^1], points[0]));
+            }
+
+            foreach (var (start, end) in segments)
+            {
+                var dx = end.X - start.X;
+                var dy = end.Y - start.Y;
+                var length = Distance(start, end);
+
+                if (length <= 1e-12)
+                {
+                    continue;
+                }
+
+                var nx = -dy / length * half;
+                var ny = dx / length * half;
+                painted.Add((start.X + nx, start.Y + ny));
+                painted.Add((start.X - nx, start.Y - ny));
+                painted.Add((end.X + nx, end.Y + ny));
+                painted.Add((end.X - nx, end.Y - ny));
+            }
+
+            var firstVertex = closed ? 0 : 1;
+            var lastVertex = closed ? points.Count : points.Count - 1;
+
+            for (var index = firstVertex; index < lastVertex; index++)
+            {
+                var previous = points[(index - 1 + points.Count) % points.Count];
+                var current = points[index];
+                var next = points[(index + 1) % points.Count];
+                var beforeLength = Distance(previous, current);
+                var afterLength = Distance(current, next);
+
+                if (beforeLength <= 1e-12 || afterLength <= 1e-12)
+                {
+                    continue;
+                }
+
+                var before = ((current.X - previous.X) / beforeLength, (current.Y - previous.Y) / beforeLength);
+                var after = ((next.X - current.X) / afterLength, (next.Y - current.Y) / afterLength);
+                var beforeNormal = (-before.Item2, before.Item1);
+                var afterNormal = (-after.Item2, after.Item1);
+                var sum = (X: beforeNormal.Item1 + afterNormal.Item1, Y: beforeNormal.Item2 + afterNormal.Item2);
+                var sumLength = Math.Sqrt(sum.X * sum.X + sum.Y * sum.Y);
+
+                if (sumLength <= 1e-12)
+                {
+                    continue;
+                }
+
+                var denominator = Math.Sqrt(Math.Max(
+                    1e-12,
+                    (1 + before.Item1 * after.Item1 + before.Item2 * after.Item2) / 2
+                ));
+                var miterLength = Math.Min(half / denominator, half * 4);
+                var mx = sum.X / sumLength * miterLength;
+                var my = sum.Y / sumLength * miterLength;
+                painted.Add((current.X + mx, current.Y + my));
+                painted.Add((current.X - mx, current.Y - my));
+            }
+
+            var minX = painted.Min(point => point.X);
+            var minY = painted.Min(point => point.Y);
+            var maxX = painted.Max(point => point.X);
+            var maxY = painted.Max(point => point.Y);
+            return new(minX, minY, maxX - minX, maxY - minY);
+        }
+
+        private void IncludeBounds(VisualBounds bounds)
+        {
+            minX = Math.Min(minX, bounds.X);
+            minY = Math.Min(minY, bounds.Y);
+            maxX = Math.Max(maxX, bounds.Right);
+            maxY = Math.Max(maxY, bounds.Bottom);
+        }
+
+        private bool ExceedsArrangedRoot(VisualBounds bounds)
+        {
+            if (arrangedRoot is null)
+            {
+                return false;
+            }
+
+            const double tolerance = 1e-8;
+            return bounds.X < arrangedRoot.X - tolerance
+                || bounds.Y < arrangedRoot.Y - tolerance
+                || bounds.Right > arrangedRoot.X + arrangedRoot.Width + tolerance
+                || bounds.Bottom > arrangedRoot.Y + arrangedRoot.Height + tolerance;
+        }
+
+        private List<PaintedGeometry> DrawNamedAnchors(XElement parent)
+        {
+            List<PaintedGeometry> painted = new();
+
             foreach (var anchor in document.Declarations.OfType<GraphicAnchor>())
             {
                 if (!TryEndpoint(anchor.Element + "." + anchor.Name, out var point))
@@ -5162,46 +6385,76 @@ public static class GraphicsRenderer
 
                 if (anchor.Attributes.GetValueOrDefault("mark") == "dot")
                 {
+                    var radius = RouteSetting("point-radius", 3);
                     parent.Add(
                         new XElement(
                             Svg + "circle",
                             new XAttribute("cx", F(point.X)),
                             new XAttribute("cy", F(point.Y)),
-                            new XAttribute("r", F(RouteSetting("point-radius", 3))),
+                            new XAttribute("r", F(radius)),
                             new XAttribute("fill", color)
                         )
                     );
+
+                    var markBounds = new VisualBounds(point.X - radius, point.Y - radius, 2 * radius, 2 * radius);
+                    IncludeBounds(markBounds);
+                    painted.Add(new(
+                        $"port mark {anchor.Element}.{anchor.Name}",
+                        "port mark",
+                        markBounds,
+                        null,
+                        anchor.Element,
+                        Line: anchor.Line
+                    ));
                 }
 
                 if (anchor.Attributes.TryGetValue("label", out var label))
                 {
                     var size = ParseDisplayNumber(patch.GetValueOrDefault("font-size"), theme.FontSize);
                     var width = MeasureText(label, size);
+                    var height = size * theme.LineHeight;
                     var gap = RouteSetting("port-label-gap", 5);
                     var tangent = side is "top" or "bottom" ? (X: 1d, Y: 0d) : (X: 0d, Y: 1d);
-                    var x = point.X + normal.X * gap + tangent.X * (width / 2 + gap);
-                    var y = point.Y + normal.Y * gap + tangent.Y * (size / 2 + gap);
+                    var normalExtent = Math.Abs(normal.X) * width / 2 + Math.Abs(normal.Y) * height / 2;
+                    var tangentExtent = Math.Abs(tangent.X) * width / 2 + Math.Abs(tangent.Y) * height / 2;
+                    var markClearance = anchor.Attributes.GetValueOrDefault("mark") == "dot"
+                        ? RouteSetting("point-radius", 3)
+                        : 0;
+                    var x = point.X + normal.X * (gap + normalExtent + markClearance)
+                        + tangent.X * (tangentExtent + gap + markClearance);
+                    var y = point.Y + normal.Y * (gap + normalExtent + markClearance)
+                        + tangent.Y * (tangentExtent + gap + markClearance);
+                    var textX = x - width / 2;
+                    var baseline = y + height / 2 - size * .8;
 
                     parent.Add(
                         new XElement(
                             Svg + "text",
-                            new XAttribute("x", F(x - width / 2)),
-                            new XAttribute("y", F(y + size * .35)),
+                            new XAttribute("x", F(textX)),
+                            new XAttribute("y", F(baseline)),
                             new XAttribute("font-size", F(size)),
                             new XAttribute("fill", theme.Color(patch.GetValueOrDefault("color"), theme.Palette["text"])),
                             label
                         )
                     );
 
-                    minX = Math.Min(minX, x - width / 2);
-                    maxX = Math.Max(maxX, x + width / 2);
-                    minY = Math.Min(minY, y - size / 2);
-                    maxY = Math.Max(maxY, y + size / 2);
+                    var labelBounds = new VisualBounds(textX, y - height / 2, width, height);
+                    IncludeBounds(labelBounds);
+                    painted.Add(new(
+                        $"port label {anchor.Element}.{anchor.Name}",
+                        "port label",
+                        labelBounds,
+                        null,
+                        anchor.Element,
+                        Line: anchor.Line
+                    ));
                 }
             }
+
+            return painted;
         }
 
-        private void DrawConnectionLabel(
+        private VisualBounds? DrawConnectionLabel(
             IReadOnlyList<(double X, double Y)> points,
             string label,
             IReadOnlyDictionary<string, string> attributes,
@@ -5210,15 +6463,17 @@ public static class GraphicsRenderer
         {
             if (points.Count < 2)
             {
-                return;
+                return null;
             }
 
-            var lengths = points.Zip(points.Skip(1), (a, b) => Math.Abs(b.X - a.X) + Math.Abs(b.Y - a.Y)).ToArray();
+            var lengths = points.Zip(points.Skip(1), (a, b) => Math.Sqrt(
+                Math.Pow(b.X - a.X, 2) + Math.Pow(b.Y - a.Y, 2)
+            )).ToArray();
             var total = lengths.Sum();
 
             if (total <= 0)
             {
-                return;
+                return null;
             }
 
             var fraction = Math.Clamp(Percentage(attributes.GetValueOrDefault("label-at"), 50) / 100, 0, 1);
@@ -5241,12 +6496,13 @@ public static class GraphicsRenderer
                 var y = start.Y + (end.Y - start.Y) * ratio;
                 var size = ParseDisplayNumber(attributes.GetValueOrDefault("font-size"), 12);
                 var width = MeasureText(label, size);
+                var height = size * theme.LineHeight;
                 var dx = length == 0 ? 0 : (end.X - start.X) / length;
                 var dy = length == 0 ? 0 : (end.Y - start.Y) / length;
                 var side = attributes.GetValueOrDefault("label-side", "left");
                 var nx = side == "right" ? -dy : dy;
                 var ny = side == "right" ? dx : -dx;
-                var extent = Math.Abs(nx) * width / 2 + Math.Abs(ny) * size / 2;
+                var extent = Math.Abs(nx) * width / 2 + Math.Abs(ny) * height / 2;
 
                 var offset = ParseDisplayNumber(
                     attributes.GetValueOrDefault("label-offset"),
@@ -5256,7 +6512,7 @@ public static class GraphicsRenderer
                 var cx = x + nx * (offset + extent);
                 var cy = y + ny * (offset + extent);
                 var textX = cx - width / 2;
-                var baseline = cy + size * .35;
+                var baseline = cy + height / 2 - size * .8;
 
                 parent.Add(
                     new XElement(
@@ -5272,35 +6528,13 @@ public static class GraphicsRenderer
                     )
                 );
 
-                var labelBox = (X: textX, Y: baseline - size, Width: width, Height: size * 1.2);
-
-                if (boxes.Values.Any(
-                    box => box.Node.Kind is "card"
-                        or "table"
-                        or "shape"
-                        && Intersects(labelBox, box)
-                ))
-                {
-                    Warn(
-                        0,
-                        "YADG-GRAPHIC-WARN-004",
-                        "A connection label intersects protected graphic content; the label remains visible."
-                    );
-                }
-
-                minX = Math.Min(minX, labelBox.X);
-                maxX = Math.Max(maxX, labelBox.X + labelBox.Width);
-                minY = Math.Min(minY, labelBox.Y);
-                maxY = Math.Max(maxY, labelBox.Y + labelBox.Height);
-                break;
+                var labelBounds = new VisualBounds(textX, cy - height / 2, width, height);
+                IncludeBounds(labelBounds);
+                return labelBounds;
             }
-        }
 
-        private static bool Intersects((double X, double Y, double Width, double Height) a, Box b) =>
-            a.X < b.X + b.Width
-                && a.X + a.Width > b.X
-                && a.Y < b.Y + b.Height
-                && a.Y + a.Height > b.Y;
+            return null;
+        }
 
         private (double X, double Y) EndpointNormal(string endpoint)
         {
