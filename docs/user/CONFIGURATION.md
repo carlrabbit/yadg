@@ -40,6 +40,7 @@ All keys are case-sensitive. Values are parsed as YAML and validated by the sect
 | `yadg` | Mapping; required when front matter exists | `version`: integer `1`. No other child keys. |
 | `values` | Optional mapping; empty by default | Stable IDs matching `[A-Za-z][A-Za-z0-9_-]*` map to single-line YAML string scalars. Empty strings are valid. Numbers, booleans, null, sequences, mappings, and multiline values are invalid. Values are literal, nonrecursive data, not secrets. |
 | `markdown` | Optional mapping | `thematicBreak`: `error` (default) or `ignore`; `codeInline`: `style` (default), `error`, or `ignore`. Unknown keys or values fail. These settings are not persistent YOLO behavior. |
+| `graphics` | Optional mapping | `theme`: `light` (default), `dark`, or a relative local JSON theme path resolved within the selected configuration directory. Applies only to native `graphic` fences. |
 | `diagrams` | Optional mapping | `autoDetect`: YAML boolean, default `false`. Only unlabeled and exact lowercase `text` fences are candidates; weak candidates remain unsupported fenced code. `diagramforgeTheme`: optional relative path to a native DiagramForge JSON theme. See [Diagrams](#diagrams-and-the-diagramforge-theme). |
 | `references` | Optional mapping | `headings`: `number` (default); `figures`: `number` (default) or `label-number`; `tables`: `number` (default) or `label-number`. Controls generated `[@id]` display and relies on real template caption/numbering mechanics. |
 | `presentations` | Optional non-empty sequence; no decks by default | Each deck has exactly `id`, `template`, `sources`, and `output`. `id` is unique; `template` is a PPTX template path; `sources` is a non-empty ordered list of Markdown paths; `output` is a unique `.pptx` basename. Declared sources are excluded from DOCX discovery. See [PowerPoint presentations](PRESENTATIONS.md). |
@@ -76,6 +77,19 @@ yadg:
   version: 1
 diagrams:
   diagramforgeTheme: themes/brand.json
+---
+```
+
+## Native graphics theme
+
+`graphics.theme` selects the built-in `light` or `dark` palette, or a relative JSON theme file such as `Themes/technical.json`. The file path is resolved from the selected workspace/direct configuration and must remain inside that directory. Custom themes can patch the built-in graphics palette and typography; they do not configure DiagramForge.
+
+```yaml
+---
+yadg:
+  version: 1
+graphics:
+  theme: dark
 ---
 ```
 

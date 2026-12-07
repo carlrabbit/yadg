@@ -323,3 +323,123 @@ wireframe: Workspace preview
   [ Build ](#build)
 --- END ---
 ```
+
+## Three paths to native SVG {#atlas-native-graphics-topic}
+
+Character-grid geometry, DiagramForge descriptions and native graphics directives are three independent sources for validated static SVG figures. The authored Office document and deck remain native and editable around those pictures. The bar records the atlas composition: 10 Mermaid-compatible kinds, 11 conceptual kinds and 1 wireframe kind. It does not show adoption or performance, and the ten native-graphics directive kinds are not diagram families.
+```graphic {#atlas-native-graphics caption="Three paths to native SVG and native Office artifacts"}
+version: 1
+
+::: stack {width=720 padding=12 gap=40}
+  ::: text {style=accent}
+    # Three paths to native SVG
+    Static vector figures within editable Office publications
+  :::
+  ::: row {gap=14}
+    ::: card {#grid-path}
+      ### Character grid
+
+      Typed boxes and arrows
+
+      `diagram`
+
+      ::: spacer {grow=1}
+      :::
+
+      **Authored geometry**
+    :::
+    ::: card {#forge-path}
+      ### DiagramForge
+
+      Native semantic layout
+
+      `diagramforge`
+
+      **22 atlas kinds**
+
+      ::: bar {max=22 segments="10:accent,11:updated,1:muted" height=12}
+      :::
+
+      10 syntax · 11 conceptual · 1 wireframe
+
+      ::: spacer {grow=1}
+      :::
+
+      **Computed layout**
+    :::
+    ::: card {#native-path style=accent}
+      ### Native graphics
+
+      Markdown, data and cards
+
+      `graphic`
+
+      **10 directives**
+
+      Explicit tracks, anchors and connections
+
+      ::: spacer {grow=1}
+      :::
+
+      **Authored composition**
+    :::
+  :::
+  ::: card {#svg-boundary style=accent icon=document-text}
+    ## Shared SVG boundary
+
+    Passive vector pictures · no external diagram executable
+
+    Validated before native Office embedding.
+  :::
+  ::: row {gap=18}
+    ::: card {#word weight=1}
+      ## DOCX
+
+      Native document text, captions and references
+
+      | Operation | Result |
+      |---|---|
+      | Build | `YadgPreWords` |
+      | Render | `YadgWords` |
+      | Writer PDF | `YadgPdfs` |
+      | Publish | Explicit destination |
+
+      ::: spacer {grow=1}
+      :::
+
+      ---
+
+      **Finalization is optional**
+    :::
+    ::: card {#slides weight=1.5}
+      ## PPTX
+
+      Editable text, tables and picture regions
+
+      | Operation | Result |
+      |---|---|
+      | Build | `YadgPresentations` |
+      | Review | Editable deck |
+
+      SVG artwork remains a picture.
+
+      ::: spacer {grow=1}
+      :::
+
+      ---
+
+      **No DOCX renderer required**
+    :::
+  :::
+:::
+
+junction combine {x=forge-path.bottom y="forge-path.bottom svg-boundary.top"}
+connect grid-path.bottom -> combine {end-marker=none}
+connect forge-path.bottom -> combine {end-marker=none}
+connect native-path.bottom -> combine {end-marker=none}
+connect combine -> svg-boundary.top {style=accent route=straight}
+junction split {x=svg-boundary.bottom y="svg-boundary.bottom word.top"}
+connect svg-boundary.bottom -> split {end-marker=none}
+connect split -> word.top
+connect split -> slides.top
+```

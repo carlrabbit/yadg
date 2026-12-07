@@ -1,6 +1,6 @@
 # YADG example assets
 
-This directory holds the source assets for `yadg init --example` (M0022). It is repository material, not a runtime template generator.
+This directory holds the source assets for `yadg init --example`, introduced by M0022 and extended with authored native-graphics examples in M0024 A3. The current example sources demonstrate the added graphics; the M0022 proofs and derived templates remain the unchanged template-design baseline.
 
 | Path | Role | Packaged |
 |---|---|---|
@@ -9,6 +9,8 @@ This directory holds the source assets for `yadg init --example` (M0022). It is 
 | `INVENTORY.md` | Capability and diagram-family inventory with the location where each capability is demonstrated, or the reason it is excluded (AC-04 and AC-05). | No |
 
 Development-time generator: `tools/Yadg.ExampleGenerator/` (AC-08). It is not referenced by the product build, by `eng/pack.ps1` or by `yadg init`. Normal build, pack and init need neither Word nor PowerPoint.
+
+The generator's fixed recipes enumerate only the figures requested for the independent M0022 proofs. They are not a recipe for all current example sources. The M0024 atlas graphic is authored in the workspace source and does not require regenerating a proof, rederiving a template or extending the generator.
 
 ## Provenance
 

@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Yadg.Core.Graphics;
 
 namespace Yadg.Core;
 
@@ -23,6 +25,11 @@ public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
 
     /// <summary>Validated native DiagramForge theme JSON from <c>diagrams.diagramforgeTheme</c>; null uses DiagramForge's default theme.</summary>
     public string? DiagramForgeThemeJson
+    {
+        get; init;
+    }
+
+    public GraphicTheme? ResolvedGraphicsTheme
     {
         get; init;
     }
@@ -88,7 +95,7 @@ public static class WorkspaceValuesParser
         }
 
         HashSet<string> allowedRoots = new(
-            new[] { "yadg", "markdown", "values", "producers", "diagrams", "references" },
+            new[] { "yadg", "markdown", "values", "producers", "diagrams", "references", "graphics" },
             StringComparer.Ordinal
         );
 
@@ -341,11 +348,13 @@ public static class WorkspaceValuesParser
         HashSet<string> markdownKeys = new(StringComparer.Ordinal);
         HashSet<string> diagramsKeys = new(StringComparer.Ordinal);
         HashSet<string> referenceKeys = new(StringComparer.Ordinal);
+        HashSet<string> graphicsKeys = new(StringComparer.Ordinal);
         string? publishPath = null;
         var thematicBreak = "error";
         var codeInline = "style";
         bool diagramsAutoDetect = false;
         string? diagramForgeThemePath = null;
+        string? graphicsThemeSelector = null;
         var headingReferences = "number";
         var figureReferences = "number";
         var tableReferences = "number";
@@ -441,6 +450,7 @@ public static class WorkspaceValuesParser
                     and not "markdown"
                     and not "diagrams"
                     and not "references"
+                    and not "graphics"
                     and not "presentations")
                 {
                     Error(diagnostics, "YADG-VALUES-007", $"Unknown front matter key '{key}'.", location, i);
@@ -711,6 +721,32 @@ public static class WorkspaceValuesParser
                 continue;
             }
 
+            if (section == "graphics" && indent == 2)
+            {
+                if (!graphicsKeys.Add(key))
+                {
+                    Error(diagnostics, "YADG-VALUES-006", $"Duplicate graphics key '{key}'.", location, i);
+                    continue;
+                }
+
+                if (key != "theme")
+                {
+                    Error(diagnostics, "YADG-VALUES-007", $"Unknown graphics key '{key}'.", location, i);
+                    continue;
+                }
+
+                if (!TryStringScalar(rawValue, out var themeSelector) || string.IsNullOrWhiteSpace(themeSelector))
+                {
+                    Error(diagnostics, "YADG-VALUES-007", "graphics.theme must be a non-empty string.", location, i);
+                }
+                else
+                {
+                    graphicsThemeSelector = themeSelector;
+                }
+
+                continue;
+            }
+
             if (section == "publish" && indent == 2)
             {
                 if (!publishKeys.Add(key))
@@ -761,21 +797,24 @@ public static class WorkspaceValuesParser
         var presentations = ParsePresentations(lines, close, location, diagnostics);
         // A configured theme is validated whether or not any diagramforge fence uses it.
         string? themeJson = null;
+        var configDirectory = ConfigDirectory(location) ?? Directory.GetCurrentDirectory();
 
         if (diagramForgeThemePath is not null)
         {
-            var configDirectory = ConfigDirectory(location);
-
-            if (configDirectory is not null)
-            {
-                themeJson = DiagramForgeThemeConfiguration.LoadThemeJson(
-                    configDirectory,
-                    diagramForgeThemePath,
-                    location,
-                    diagnostics
-                );
-            }
+            themeJson = DiagramForgeThemeConfiguration.LoadThemeJson(
+                configDirectory,
+                diagramForgeThemePath,
+                location,
+                diagnostics
+            );
         }
+
+        var resolvedGraphicsTheme = GraphicTheme.Resolve(
+            graphicsThemeSelector ?? "light",
+            configDirectory,
+            diagnostics,
+            location
+        );
 
         return new(values)
         {
@@ -785,6 +824,7 @@ public static class WorkspaceValuesParser
             DiagramsAutoDetect = diagramsAutoDetect,
             References = new(headingReferences, figureReferences, tableReferences),
             DiagramForgeThemeJson = themeJson,
+            ResolvedGraphicsTheme = resolvedGraphicsTheme,
             Presentations = presentations
         };
     }

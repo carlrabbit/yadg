@@ -44,6 +44,10 @@ try {
     $entries = @($archive.Entries | ForEach-Object { $_.FullName })
     if (-not ($entries | Where-Object { $_ -match '^tools/[^/]+/[^/]+/DiagramForge\.dll$' })) { throw "Package $expected does not bundle DiagramForge.dll in its tool runtime." }
     if (-not ($entries -contains 'THIRD-PARTY-NOTICES/DiagramForge/LICENSE')) { throw "Package $expected does not include the DiagramForge MIT notice." }
+    foreach ($notice in @('THIRD-PARTY-NOTICES/Heroicons/LICENSE', 'THIRD-PARTY-NOTICES/LiberationFonts/LICENSE')) {
+        if (-not ($entries -contains $notice)) { throw "Package $expected does not include required graphics resource notice '$notice'." }
+    }
+    if ($entries | Where-Object { $_ -match '\.(ttf|otf|woff2?)$' }) { throw "Package $expected must include font metrics only, not font binaries." }
     $nuspec = $archive.Entries | Where-Object { $_.FullName -like '*.nuspec' } | Select-Object -First 1
     $reader = New-Object System.IO.StreamReader($nuspec.Open())
     try { $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }

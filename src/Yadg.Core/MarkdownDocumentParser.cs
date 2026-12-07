@@ -6,6 +6,7 @@ using Markdig.Extensions.TaskLists;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using Yadg.Core.Graphics;
 
 namespace Yadg.Core;
 
@@ -151,7 +152,7 @@ public static class MarkdownDocumentParser
 
                 var attrs = table.TryGetAttributes();
                 var id = attrs?.Id;
-                var caption = attrs?.Properties?.FirstOrDefault(p => p.Key == "caption").Value;
+                var caption = attrs?.Properties?.FirstOrDefault(p => p.Key == "caption").Value as string;
 
                 if (attrMatch.Success)
                 {
@@ -582,6 +583,33 @@ public static class MarkdownDocumentParser
                 return null;
             }
 
+            if (string.Equals(language, "graphic", StringComparison.Ordinal))
+            {
+                if (!GraphicFence.TryRead(fenced, sourceLines, out var graphic, out var graphicError, location))
+                {
+                    return new YadgCodeBlock(fenced.Lines.ToString(), info);
+                }
+
+                if (graphicError is not null)
+                {
+                    diagnostics.Add(graphicError);
+                    return null;
+                }
+
+                return new YadgFigure(
+                    graphic!.Id,
+                    graphic.Caption ?? string.Empty,
+                    "<generated-graphic.svg>",
+                    location,
+                    null,
+                    graphic.Body
+                )
+                {
+                    SourceLine = graphic.OpeningLine,
+                    GeneratedSourceType = GeneratedSourceType.Graphics,
+                };
+            }
+
             if (!string.Equals(language, "diagramforge", StringComparison.Ordinal))
             {
                 return new YadgCodeBlock(fenced.Lines.ToString(), fenced.Info?.Trim());
@@ -625,7 +653,8 @@ public static class MarkdownDocumentParser
                 forgeSource
             )
             {
-                SourceLine = block.Line + 1
+                SourceLine = block.Line + 1,
+                GeneratedSourceType = GeneratedSourceType.DiagramForge
             };
         }
 

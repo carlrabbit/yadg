@@ -5,6 +5,7 @@ using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Yadg.Core;
+using Yadg.Core.Graphics;
 using CoreTextDiagramParser = Yadg.Core.TextDiagramParser;
 
 namespace Yadg.Presentation;
@@ -54,8 +55,17 @@ public static class PresentationMarkdownParser
 
             if (yolo && inlineCodePolicy == "error")
             {
-                foreach (Match _ in Regex.Matches(source.Content, "(?<!`)`[^`\\r\\n]+`(?!`)"))
+                var graphicsLines = GraphicFence.GraphicBodyLines(source.Content);
+
+                foreach (Match match in Regex.Matches(source.Content, "(?<!`)`[^`\\r\\n]+`(?!`)"))
                 {
+                    var sourceLine = source.Content[..match.Index].Count(character => character == '\n');
+
+                    if (graphicsLines.Contains(sourceLine))
+                    {
+                        continue;
+                    }
+
                     diagnostics.Add(
                         new(
                             "YADG-YOLO-CODE-001",
@@ -418,7 +428,7 @@ public static class PresentationMarkdownParser
         }
 
         var generatedIds = slides.SelectMany(slide => slide.Regions).SelectMany(region => region.Blocks).Select(
-            block => block switch { PresentationDiagramForgeSource identified => (identified.Id, identified.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), PresentationSvgDiagram { Id: not null } diagram => (diagram.Id, diagram.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), _ => ((string Id, string SourcePath, string Code)?)null }
+            block => block switch { PresentationDiagramForgeSource identified => (identified.Id, identified.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), PresentationGraphicsSource graphic => (graphic.Id, graphic.SourcePath, Code: "YADG-GRAPHIC-003"), PresentationSvgDiagram { Id: not null } diagram => (diagram.Id, diagram.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), _ => ((string Id, string SourcePath, string Code)?)null }
         ).Where(
             item => item is not null
         ).Select(
@@ -531,6 +541,34 @@ public static class PresentationMarkdownParser
                     match.Groups["caption"].Success ? match.Groups["caption"].Value : null,
                     sourcePath,
                     block.Line + 1
+                );
+            }
+
+            if (language == "graphic")
+            {
+                if (!GraphicFence.TryRead(
+                    fenced,
+                    sourceLines ?? Array.Empty<string>(),
+                    out var graphic,
+                    out var graphicError,
+                    sourcePath
+                ))
+                {
+                    return null;
+                }
+
+                if (graphicError is not null)
+                {
+                    diagnostics.Add(graphicError);
+                    return null;
+                }
+
+                return new PresentationGraphicsSource(
+                    graphic!.Body,
+                    graphic.Id,
+                    graphic.Caption,
+                    sourcePath,
+                    graphic.OpeningLine
                 );
             }
 
@@ -911,7 +949,9 @@ public static class PresentationMarkdownParser
             PresentationRegionType.Text => blocks.All(block => block is PresentationParagraph or PresentationList),
             PresentationRegionType.Image => blocks.Count == 1
                 && (
-                    blocks[0] is PresentationSvgDiagram or PresentationDiagramForgeSource
+                    blocks[0] is PresentationSvgDiagram
+                        or PresentationDiagramForgeSource
+                        or PresentationGraphicsSource
                     || blocks[0] is PresentationImage image && IsLocalImage(image.Path)
                 ),
             PresentationRegionType.Table => blocks.Count == 1 && blocks[0] is PresentationTable,

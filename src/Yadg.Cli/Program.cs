@@ -3,10 +3,14 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Versioning;
 using DocumentFormat.OpenXml.Packaging;
+using Markdig;
+using Markdig.Syntax;
 using Yadg.Core;
+using Yadg.Core.Graphics;
 using Yadg.Presentation;
 using Yadg.Renderer;
 using Yadg.Word;
+using Yadg.WordRenderer;
 using WordRendererEngine = Yadg.WordRenderer.WordRenderer;
 
 namespace Yadg.Cli;
@@ -81,6 +85,7 @@ public static class Program
             root.Add(CreatePublishCommand(Fail));
             root.Add(CreateDocumentCommand(Fail));
             root.Add(CreatePresentationCommand(Fail));
+            root.Add(CreateGraphicsCommand(Fail));
             root.Add(CreateDebugCommand(Fail));
 
             if (args.Length == 0)
@@ -137,6 +142,344 @@ public static class Program
         typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? typeof(Program).Assembly.GetName().Version?.ToString()
         ?? "unknown";
+
+    private static Command CreateGraphicsCommand(Action fail)
+    {
+        Command command = new("graphics", "Preview built-in native declarative graphics.");
+        Command preview = new("preview", "Render one graphic fence to a passive SVG file.");
+
+        Option<FileInfo> source = new("--source")
+        {
+            Description = "One Markdown file containing graphic fences.",
+            Required = true
+        };
+
+        Option<FileInfo> output = new("--output")
+        {
+            Description = "One local SVG output file.",
+            Required = true
+        };
+
+        Option<string?> id = new("--id")
+        {
+            Description = "Exact graphic figure ID; omitted only when there is one candidate."
+        };
+
+        Option<FileInfo?> config = new("--config")
+        {
+            Description = "Explicit direct authoring config; never discovered implicitly."
+        };
+
+        Option<DirectoryInfo?> workspace = new("--workspace")
+        {
+            Description = "Explicit workspace root used only to load YADG.md configuration."
+        };
+
+        preview.Add(source);
+        preview.Add(output);
+        preview.Add(id);
+        preview.Add(config);
+        preview.Add(workspace);
+
+        preview.SetAction(
+            parseResult =>
+            {
+                var input = parseResult.GetValue(source)?.FullName;
+                var target = parseResult.GetValue(output)?.FullName;
+                var selectedId = parseResult.GetValue(id);
+                var configFile = parseResult.GetValue(config)?.FullName;
+                var workspaceRoot = parseResult.GetValue(workspace)?.FullName;
+
+                if (input is null || target is null)
+                {
+                    Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --source and --output are required.");
+                    fail();
+                    return;
+                }
+
+                if (configFile is not null && workspaceRoot is not null)
+                {
+                    Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --config and --workspace cannot be combined.");
+                    fail();
+                    return;
+                }
+
+                if (!File.Exists(input))
+                {
+                    Console.Error.WriteLine($"error YADG-GRAPHIC-CLI-001: Markdown source does not exist: '{input}'.");
+                    fail();
+                    return;
+                }
+
+                if (!Path.GetExtension(input).Equals(".md", StringComparison.OrdinalIgnoreCase)
+                    || !Path.GetExtension(target).Equals(".svg", StringComparison.OrdinalIgnoreCase)
+                    || target.Contains('*')
+                    || target.Contains('?'))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-GRAPHIC-CLI-001: --source must name a .md file and --output a local .svg path."
+                    );
+
+                    fail();
+                    return;
+                }
+
+                List<string> protectedInputs = [input];
+                List<Diagnostic> configDiagnostics = new();
+                WorkspaceValues values = WorkspaceValues.Empty;
+
+                if (configFile is not null)
+                {
+                    if (!File.Exists(configFile))
+                    {
+                        Console.Error.WriteLine(
+                            $"error YADG-GRAPHIC-CLI-001: Config file does not exist: '{configFile}'."
+                        );
+
+                        fail();
+                        return;
+                    }
+
+                    protectedInputs.Add(configFile);
+                    values = WorkspaceValuesParser.ParseDirectConfig(configFile, configDiagnostics);
+                }
+                else if (workspaceRoot is not null)
+                {
+                    var marker = Path.Combine(workspaceRoot, "YADG.md");
+
+                    if (!File.Exists(marker))
+                    {
+                        Console.Error.WriteLine($"error YADG-GRAPHIC-CLI-001: Workspace config is missing: '{marker}'.");
+                        fail();
+                        return;
+                    }
+
+                    protectedInputs.Add(marker);
+                    values = WorkspaceValuesParser.Parse(marker, configDiagnostics);
+                }
+
+                if (values.ResolvedGraphicsTheme?.SourcePath is { } themePath)
+                {
+                    protectedInputs.Add(themePath);
+                }
+
+                foreach (var diagnostic in configDiagnostics)
+                {
+                    Console.Error.WriteLine(diagnostic);
+                }
+
+                if (configDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    fail();
+                    return;
+                }
+
+                var sourceText = File.ReadAllText(input);
+
+                var sourceLines = sourceText.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split(
+                    '\n'
+                );
+
+                var ast = Markdown.Parse(sourceText, new MarkdownPipelineBuilder().UsePipeTables().Build());
+                List<GraphicFenceInfo> candidates = new();
+                List<Diagnostic> metadataDiagnostics = new();
+
+                foreach (var fence in ast.Descendants().OfType<FencedCodeBlock>())
+                {
+                    if (!GraphicFence.TryRead(fence, sourceLines, out var graphic, out var diagnostic, input))
+                    {
+                        continue;
+                    }
+
+                    if (diagnostic is not null)
+                    {
+                        metadataDiagnostics.Add(diagnostic);
+                    }
+                    else
+                    {
+                        candidates.Add(graphic!);
+                    }
+                }
+
+                var duplicate = candidates.GroupBy(item => item.Id, StringComparer.Ordinal).FirstOrDefault(
+                    group => group.Count() > 1
+                );
+
+                if (duplicate is not null)
+                {
+                    metadataDiagnostics.Add(
+                        new(
+                            "YADG-GRAPHIC-001",
+                            $"Graphic figure ID '{duplicate.Key}' is not unique in the source file.",
+                            true,
+                            input
+                        )
+                    );
+                }
+
+                foreach (var diagnostic in metadataDiagnostics)
+                {
+                    Console.Error.WriteLine(diagnostic);
+                }
+
+                if (metadataDiagnostics.Count > 0)
+                {
+                    fail();
+                    return;
+                }
+
+                var selected = selectedId is null
+                    ? candidates.Count == 1
+                        ? candidates[0]
+                        : null
+                    : candidates.SingleOrDefault(candidate => candidate.Id == selectedId);
+
+                if (selected is null)
+                {
+                    Console.Error.WriteLine(
+                        selectedId is null
+                            ? $"error YADG-GRAPHIC-CLI-001: Source contains {candidates.Count} graphic fences; supply --id to select exactly one."
+                            : $"error YADG-GRAPHIC-CLI-001: No graphic fence has ID '{selectedId}'."
+                    );
+
+                    fail();
+                    return;
+                }
+
+                if (protectedInputs.Any(
+                    path => string.Equals(
+                        Path.GetFullPath(path),
+                        Path.GetFullPath(target),
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-GRAPHIC-CLI-001: --output must not overwrite --source, --config, or YADG.md."
+                    );
+
+                    fail();
+                    return;
+                }
+
+                if (Directory.Exists(target))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-GRAPHIC-CLI-001: --output must be a file path, not a directory."
+                    );
+
+                    fail();
+                    return;
+                }
+
+                if (File.Exists(target) && (File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0)
+                {
+                    Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --output cannot be a reparse point.");
+                    fail();
+                    return;
+                }
+
+                if (HasReparsePointInExistingPath(Path.GetDirectoryName(Path.GetFullPath(target))!))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-GRAPHIC-CLI-001: --output cannot traverse a reparse point in its parent path."
+                    );
+
+                    fail();
+                    return;
+                }
+
+                OperationCancellation.Checkpoint("graphics-preview-render");
+
+                var graphicsTheme = values.ResolvedGraphicsTheme ?? GraphicTheme.BuiltIn("light");
+
+                var result = GraphicsRenderer.RenderResolved(
+                    selected.Body,
+                    selected.Id,
+                    input,
+                    selected.OpeningLine,
+                    graphicsTheme
+                );
+
+                foreach (var diagnostic in result.Diagnostics)
+                {
+                    Console.Error.WriteLine(diagnostic);
+                }
+
+                if (!result.IsValid)
+                {
+                    fail();
+                    return;
+                }
+
+                OperationCancellation.Checkpoint("graphics-preview-commit");
+
+                var directory = Path.GetDirectoryName(Path.GetFullPath(target))!;
+
+                Directory.CreateDirectory(directory);
+
+                var staging = Path.Combine(directory, ".yadg-graphics-" + Guid.NewGuid().ToString("N") + ".tmp");
+
+                try
+                {
+                    File.WriteAllText(staging, result.Svg!, new System.Text.UTF8Encoding(false));
+                    OperationCancellation.Checkpoint("graphics-preview-replace");
+                    File.Move(staging, target, true);
+                }
+                finally
+                {
+                    if (File.Exists(staging))
+                    {
+                        try
+                        {
+                            File.Delete(staging);
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+
+                Console.WriteLine(
+                    $"graphics preview: rendered '{selected.Id}' to {target} ({result.Dimensions!.Width.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture
+                    )} x {result.Dimensions.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)})"
+                );
+            }
+        );
+
+        command.Add(preview);
+        return command;
+    }
+
+    private static bool HasReparsePointInExistingPath(string path)
+    {
+        for (var current = new DirectoryInfo(path); current is not null; current = current.Parent)
+        {
+            if (!current.Exists)
+            {
+                continue;
+            }
+
+            try
+            {
+                if ((current.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    return true;
+                }
+            }
+            catch (IOException)
+            {
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // Developer diagnostic for real Ctrl+C verification (M0021 A3). It uses the production handler and the named checkpoint only.
     internal const string CancellationReadyMarker = "READY_FOR_CANCELLATION";
@@ -1284,11 +1627,18 @@ public static class Program
 
                 parsedSources.Add((source, parsed));
 
+                var graphicsLines = GraphicFence.GraphicBodyLines(text);
+
+                bool InGraphic(System.Text.RegularExpressions.Match match) =>
+                    graphicsLines.Contains(text[..match.Index].Count(character => character == '\n'));
+
                 if (yolo && values.ThematicBreakPolicy == "error")
                 {
-                    foreach (System.Text.RegularExpressions.Match _ in System.Text.RegularExpressions.Regex.Matches(
+                    foreach (var match in System.Text.RegularExpressions.Regex.Matches(
                         text,
                         @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$"
+                    ).Cast<System.Text.RegularExpressions.Match>().Where(
+                        match => !InGraphic(match)
                     ))
                     {
                         diagnostics.Add(
@@ -1307,9 +1657,8 @@ public static class Program
 
                 if (yolo && values.CodeInlinePolicy == "error")
                 {
-                    foreach (System.Text.RegularExpressions.Match _ in System.Text.RegularExpressions.Regex.Matches(
-                        text,
-                        "(?<!`)`[^`\\r\\n]+`(?!`)"
+                    foreach (var match in System.Text.RegularExpressions.Regex.Matches(text, "(?<!`)`[^`\\r\\n]+`(?!`)").Cast<System.Text.RegularExpressions.Match>().Where(
+                        match => !InGraphic(match)
                     ))
                     {
                         diagnostics.Add(
@@ -1335,7 +1684,13 @@ public static class Program
         var document = MarkdownDocumentParser.Merge(parsedSources, diagnostics);
 
         document = AssetValidation.AttachAndValidate(document, Directory.GetCurrentDirectory(), diagnostics, yolo);
-        document = DiagramForgeAdapter.RenderFigures(document, values.DiagramForgeThemeJson, diagnostics);
+
+        document = DiagramForgeAdapter.RenderFigures(
+            document,
+            values.DiagramForgeThemeJson,
+            diagnostics,
+            values.ResolvedGraphicsTheme
+        );
 
         var templateAnalysis = WordAuthoring.Analyze(template, document, values.Values, yolo);
 
@@ -1447,7 +1802,8 @@ public static class Program
             values.Values,
             yolo,
             values.DiagramForgeThemeJson,
-            values.DiagramsAutoDetect
+            values.DiagramsAutoDetect,
+            values.ResolvedGraphicsTheme
         );
     }
 
@@ -1495,7 +1851,8 @@ public static class Program
                 workspace.Values.Values,
                 yolo,
                 workspace.Values.DiagramForgeThemeJson,
-                workspace.Values.DiagramsAutoDetect
+                workspace.Values.DiagramsAutoDetect,
+                workspace.Values.ResolvedGraphicsTheme
             );
 
             diagnostics.AddRange(analysis.Diagnostics);
@@ -1551,7 +1908,8 @@ public static class Program
                 workspace.Values.Values,
                 yolo,
                 workspace.Values.DiagramForgeThemeJson,
-                workspace.Values.DiagramsAutoDetect
+                workspace.Values.DiagramsAutoDetect,
+                workspace.Values.ResolvedGraphicsTheme
             );
 
             diagnostics.AddRange(analysis.Diagnostics);
@@ -1756,7 +2114,8 @@ public static class Program
                     workspace.Values.Values,
                     yolo,
                     workspace.Values.DiagramForgeThemeJson,
-                    workspace.Values.DiagramsAutoDetect
+                    workspace.Values.DiagramsAutoDetect,
+                    workspace.Values.ResolvedGraphicsTheme
                 );
 
                 diagnostics.AddRange(
@@ -1844,7 +2203,8 @@ public static class Program
                         workspace.Values.Values,
                         yolo,
                         workspace.Values.DiagramForgeThemeJson,
-                        workspace.Values.DiagramsAutoDetect
+                        workspace.Values.DiagramsAutoDetect,
+                        workspace.Values.ResolvedGraphicsTheme
                     )
                         .Select(
                             diagnostic => diagnostic with

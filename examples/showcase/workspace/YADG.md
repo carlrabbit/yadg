@@ -11,6 +11,8 @@ markdown:
 diagrams:
   autoDetect: true
   diagramforgeTheme: themes/corporate.json
+graphics:
+  theme: light
 references:
   headings: number
   figures: label-number
@@ -43,6 +45,8 @@ Use `yadg inspect styles` and `yadg inspect template` to see the actual Word res
 
 The chapter files and appendix provide real Markdown examples. Deck sources under slides/ are excluded from document discovery by the configured deck. Templates under YadgTemplates/ own presentation. Do not put unrelated Markdown in the workspace; keep working notes in a dot directory. Keep generated result sets free of persistent unrelated files.
 
-Four local native themes are supplied: corporate.json, monochrome.json, dark.json and presentation.json. To select a different workspace theme, edit the diagrams.diagramforgeTheme path above and check/build again. Native DiagramForge front matter overrides the configured theme; the theme demonstration in the report uses neutral. Dark is intended for suitable diagrams on a dark canvas, not every diagram family. Venn source styles may override palette colors.
+Four local DiagramForge themes are supplied: corporate.json, monochrome.json, dark.json and presentation.json. To select a different DiagramForge theme, edit the diagrams.diagramforgeTheme path above and check/build again. Native DiagramForge front matter overrides the configured theme; the theme demonstration in the report uses neutral. Dark is intended for suitable diagrams on a dark canvas, not every diagram family. Venn source styles may override palette colors.
+
+Native graphics use their independent built-in light theme above. It does not change the DiagramForge theme or its source override rules.
 
 For direct mode, see the publication's workflow chapter. Direct commands use only explicitly supplied config, not this ambient file. Strict mode is the default; YOLO is an explicit authoring recovery option, not a way to make malformed source or unsupported diagram syntax valid.

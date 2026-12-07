@@ -9,6 +9,7 @@ Other root mappings are specialized by:
 - `markdown` -> `docs/specs/AUTHORING-EXPERIENCE.md`
 - `producers` -> retired by M0021 (`YADG-MIGRATE-PRODUCERS-001`); see `docs/specs/DIAGRAMFORGE.md`
 - `diagrams` -> `docs/specs/TEXT-DIAGRAMS.md` and `docs/specs/DIAGRAMFORGE.md` (`diagramforgeTheme`)
+- `graphics` -> `docs/specs/NATIVE-GRAPHICS.md` (M0024 target)
 - `publish` -> `docs/specs/PUBLISHING.md`
 - `presentations` -> `docs/specs/PRESENTATION-AUTHORING.md` (M0018)
 
@@ -127,3 +128,7 @@ M0010 changes where existing `{{value:<id>}}` tags are supported; it does not ad
 ## M0012 resilience specialization
 
 Malformed YAML/configuration remains fatal in every mode. The missing-value failure above describes strict validation; explicit `--yolo` may preserve the visible template token without inventing a value. Workspace Markdown policy and this recovery do not become persistent YOLO configuration. See `AUTHORING-RESILIENCE.md`.
+
+## M0024 native graphics target
+
+M0024 adds optional schema-v1 `graphics.theme` to workspace and direct configuration, default `light`. The [native graphics integration specification](native-graphics-integration.md) defines allowed keys, theme path resolution and fallback warnings. Existing workspace schema/version and other mappings remain unchanged.

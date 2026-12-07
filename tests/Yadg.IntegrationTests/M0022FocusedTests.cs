@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using Yadg.Cli;
+using Yadg.Core;
+using Yadg.Core.Graphics;
 
 namespace Yadg.IntegrationTests;
 
@@ -22,6 +25,19 @@ public sealed class M0022FocusedTests
         Assert.True(File.Exists(Path.Combine(target, "YadgTemplates", "report.docx")));
         Assert.True(File.Exists(Path.Combine(target, "YadgTemplates", "overview.pptx")));
         Assert.True(File.Exists(Path.Combine(target, "images", "workspace-anatomy.png")));
+
+        var config = File.ReadAllText(Path.Combine(target, "YADG.md"));
+
+        Assert.Contains("graphics:", config, StringComparison.Ordinal);
+        Assert.Contains("theme: light", config, StringComparison.Ordinal);
+
+        var atlas = File.ReadAllText(Path.Combine(target, "chapters", "10-diagram-atlas.md"));
+
+        Assert.Contains("#atlas-native-graphics", atlas, StringComparison.Ordinal);
+
+        var slides = File.ReadAllText(Path.Combine(target, "slides", "overview.md"));
+
+        Assert.Contains("#slide-native-graphics", slides, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(target, "content.md")));
         Assert.Equal(11, Directory.GetFiles(Path.Combine(target, "chapters"), "*.md").Length);
 
@@ -29,6 +45,73 @@ public sealed class M0022FocusedTests
 
         Assert.Equal(0, check.ExitCode);
         Assert.Contains("check: valid", check.Output, StringComparison.Ordinal);
+
+        var atlasFile = Path.Combine(target, "chapters", "10-diagram-atlas.md");
+        var atlasLines = File.ReadAllLines(atlasFile);
+
+        var atlasOpening = Array.FindIndex(
+            atlasLines,
+            line => line.StartsWith("```graphic {#atlas-native-graphics", StringComparison.Ordinal)
+        );
+
+        Assert.True(atlasOpening >= 0);
+
+        var atlasClosing = Array.FindIndex(atlasLines, atlasOpening + 1, line => line.Trim() == "```");
+
+        Assert.True(atlasClosing > atlasOpening);
+
+        var atlasBody = string.Join('\n', atlasLines.Skip(atlasOpening + 1).Take(atlasClosing - atlasOpening - 1));
+        var parsedWorkspace = WorkspaceLoader.Load(target);
+        var workspaceFigure = parsedWorkspace.Document.Figures["atlas-native-graphics"];
+
+        Assert.Equal(atlasBody, workspaceFigure.GeneratedSource);
+
+        var atlasTheme = parsedWorkspace.Values.ResolvedGraphicsTheme ?? GraphicTheme.BuiltIn("light");
+
+        var atlasPreview = GraphicsRenderer.RenderResolved(
+            atlasBody,
+            "atlas-native-graphics",
+            atlasFile,
+            atlasOpening + 2,
+            atlasTheme
+        );
+
+        Assert.NotNull(atlasPreview.Svg);
+        Assert.Equal(atlasPreview.Svg, workspaceFigure.GeneratedSvg);
+
+        var build = RunCli(target, "build");
+
+        Assert.Equal(0, build.ExitCode);
+
+        var docx = Path.Combine(target, "YadgPreWords", "report.docx");
+        var pptx = Path.Combine(target, "YadgPresentations", "overview.pptx");
+
+        Assert.Equal(atlasPreview.Svg, ReadEmbeddedSvg(docx, "atlas-native-graphics"));
+
+        var slideFile = Path.Combine(target, "slides", "overview.md");
+        var slideLines = File.ReadAllLines(slideFile);
+
+        var slideOpening = Array.FindIndex(
+            slideLines,
+            line => line.StartsWith("```graphic {#slide-native-graphics", StringComparison.Ordinal)
+        );
+
+        Assert.True(slideOpening >= 0);
+
+        var slideClosing = Array.FindIndex(slideLines, slideOpening + 1, line => line.Trim() == "```");
+
+        Assert.True(slideClosing > slideOpening);
+
+        var slidePreview = GraphicsRenderer.RenderResolved(
+            string.Join('\n', slideLines.Skip(slideOpening + 1).Take(slideClosing - slideOpening - 1)),
+            "slide-native-graphics",
+            slideFile,
+            slideOpening + 2,
+            atlasTheme
+        );
+
+        Assert.NotNull(slidePreview.Svg);
+        Assert.Equal(slidePreview.Svg, ReadEmbeddedSvg(pptx, "slide-native-graphics"));
     }
 
     [Fact]
@@ -191,6 +274,30 @@ public sealed class M0022FocusedTests
 
         var (exitCode, stdout, stderr) = BoundedProcess.Run(startInfo);
         return new CliResult(exitCode, stdout + stderr);
+    }
+
+    private static string ReadEmbeddedSvg(string packagePath, string figureId)
+    {
+        using var archive = ZipFile.OpenRead(packagePath);
+
+        var matching = archive.Entries.Where(
+            entry => entry.FullName.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)
+        )
+            .Select(
+                entry =>
+                {
+                    using var stream = entry.Open();
+                    using StreamReader reader = new(stream);
+
+                    return reader.ReadToEnd();
+                }
+            )
+            .Where(
+                svg => svg.Contains($"<title id=\"graphic-title\">{figureId}</title>", StringComparison.Ordinal)
+            )
+            .ToArray();
+
+        return Assert.Single(matching);
     }
 
     private sealed record CliResult(int ExitCode, string Output);

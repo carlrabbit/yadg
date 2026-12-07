@@ -50,6 +50,15 @@ public sealed record PresentationDiagramForgeSource(
     int? SourceLine = null
 ) : PresentationBlock;
 
+/// <summary>Identified native graphics source awaiting rendering into a validated SVG picture.</summary>
+public sealed record PresentationGraphicsSource(
+    string Source,
+    string Id,
+    string? Caption,
+    string SourcePath,
+    int? SourceLine = null
+) : PresentationBlock;
+
 public sealed record PresentationSvgDiagram(
     string Svg,
     string Alt,

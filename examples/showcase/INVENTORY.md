@@ -33,8 +33,10 @@ Status key:
 | File-backed figures with local PNG | MARKDOWN-AUTHORING | `images/workspace-anatomy.png` on the cover and in chapter 06 | Demonstrated |
 | Explicit text-grid diagram (`diagram` fence) | MARKDOWN-AUTHORING | `chapters/04-architecture.md` (`text-authoring`) | Demonstrated |
 | Text-grid auto-detection (`diagrams.autoDetect: true`) | MARKDOWN-AUTHORING, BOX-DIAGRAMS | `chapters/07-diagrams.md` (`detected-workspace`, a `text` fence without explicit diagram syntax) | Demonstrated |
-| DiagramForge figures | MARKDOWN-AUTHORING, DIAGRAMFORGE | 22 atlas figures in `chapters/10-diagram-atlas.md`, plus `authoring-boundary` in chapter 04 | Demonstrated |
+| DiagramForge figures | MARKDOWN-AUTHORING, DIAGRAMFORGE | 22 atlas kinds in `chapters/10-diagram-atlas.md`, plus `authoring-boundary` in chapter 04 | Demonstrated |
+| Native graphics | NATIVE-GRAPHICS | One authored atlas figure (`atlas-native-graphics`) and its preview command in chapter 07 | Demonstrated |
 | Workspace DiagramForge theme and native source override precedence | CONFIGURATION | `diagrams.diagramforgeTheme: themes/corporate.json`; `theme-override` figure in chapter 07 | Demonstrated |
+| Independent native graphics theme | CONFIGURATION, NATIVE-GRAPHICS | `graphics.theme: light` in `YADG.md`; independent of the four DiagramForge themes | Demonstrated |
 | Captions, `[@id]` references, SEQ and REF fields, `references` policy | WORD-REFERENCES | Chapter and slide sources; numbered headings and label-number figures and tables | Demonstrated |
 | Template TOC and PAGEREF fields | DOCX-TEMPLATE-AUTHORING | Template TOC fields and PAGEREF entries, renderer-updated in the finalized DOCX | Demonstrated |
 | Thematic breaks | MARKDOWN-AUTHORING | Not used. The configured policy is `markdown.thematicBreak: error`. | Excluded: rejected by the example's strict policy |
@@ -49,11 +51,12 @@ Status key:
 |---|---|---|---|
 | Named deck configuration (`presentations:`) | PRESENTATION-AUTHORING | `YADG.md` (`overview`) | Demonstrated |
 | Deck sources excluded from DOCX discovery | CROSS-FORMAT-AUTHORING | `slides/overview.md` is declared as a deck source; `yadg check --list` shows it only under Presentations | Demonstrated |
-| Sixteen standard layouts | PRESENTATION-AUTHORING (layout catalog) | `slides/overview.md` (table below); the template carries one `{{slide:<layout>}}` prototype for each | Demonstrated |
+| Sixteen standard layouts | PRESENTATION-AUTHORING (layout catalog) | `slides/overview.md` (table below); all sixteen selectors are used across 17 slides; the template carries one `{{slide:<layout>}}` prototype for each | Demonstrated |
 | Typed text regions with nested bullet lists (AC-10) | PRESENTATION-AUTHORING | Two-level bullet list on the `content` slide (`Run yadg check --list.` and `Run yadg build.`, each with a nested item); the template bullet prototype is matched by level | Demonstrated |
 | Native editable tables | PRESENTATION-AUTHORING | Two tables on the `table` and `table-text` slides | Demonstrated |
 | Image regions with local raster | PRESENTATION-AUTHORING | `images/workspace-anatomy.png` on the `text-image` slide | Demonstrated |
 | DiagramForge picture regions | PRESENTATION-AUTHORING, DIAGRAMFORGE | `slide-workflow`, `slide-wireframe` and `slide-timeline` fences | Demonstrated |
+| Native graphics picture region | NATIVE-GRAPHICS | `slide-native-graphics` on the 17th reusable image-layout slide | Demonstrated |
 | Text-grid picture region | PRESENTATION-AUTHORING, BOX-DIAGRAMS | `slide-text-grid` (`diagram` fence) | Demonstrated |
 | Inline code in slides | PRESENTATION-AUTHORING | Inline code on the `content` slide (`yadg check --list`, `yadg build`); the template carries 22 `{{codeInline}}` formatting exemplars | Demonstrated |
 | Standalone deck commands (`presentation check` and `presentation build`) | COMMAND-LINE | `YADG.md` describes them. The build check covers the deck through `build`. | Described |
@@ -79,7 +82,7 @@ Status key:
 | text-table | `text-table` |
 | table-text | `table-text` |
 
-All sixteen selectors in the catalog are used.
+All sixteen selectors in the catalog are used across seventeen slides; the reusable `image` layout appears twice.
 
 ## CLI and renderer capabilities
 
@@ -87,7 +90,7 @@ All sixteen selectors in the catalog are used.
 |---|---|---|---|
 | `yadg init` (default starter) | COMMAND-LINE, AUTHORING-EXPERIENCE | Unchanged default path; focused test `Default_init_keeps_the_minimal_starter_outputs` | Demonstrated |
 | `yadg init --example` | AUTHORING-EXPERIENCE (M0022) | Installed-package extraction and focused tests, including conflict refusal and rollback | Demonstrated |
-| `yadg check --list` and strict `yadg check` | COMMAND-LINE | Strict validation of the example, with 11 DOCX sources, one template, one deck and 65 references | Demonstrated |
+| `yadg check --list` and strict `yadg check` | COMMAND-LINE | Strict validation of the example; exact source and reference counts are recorded in the A3 verification manifest | Demonstrated |
 | `yadg build` | COMMAND-LINE | Authored DOCX in `YadgPreWords` and PPTX in `YadgPresentations` | Demonstrated |
 | `yadg render --renderer word` | RENDERING | Word finalization of the authored DOCX | Demonstrated |
 | `yadg render --renderer libreoffice`, with explicit `soffice.exe` and `--verbose` | RENDERING, TROUBLESHOOTING | Finalized DOCX and PDF; selected executable reported as the sibling `soffice.com` (issue 33) | Demonstrated |

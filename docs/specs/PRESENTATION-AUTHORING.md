@@ -154,3 +154,7 @@ Output is native editable PPTX with text, pictures and tables; do not depend on 
 - Pre-flight `check` must deterministically validate selectors, region completeness/types, markers, structure, assets and table column count.
 - Post-flight layout/overflow detection (including UNO, PowerPoint COM and image/table/text rendered bounds), reflow, visual AutoFit measurement and post-export PDF comparisons are deliberately deferred. Preserve template AutoFit flags, but do not assert fit. The generated PPTX may have visually overflowing content; this milestone does not diagnose such overflow.
 - Automated integration evidence includes inspecting PPTX package structure and reopening the generated deck with a real LibreOffice Impress runtime on an authorized Windows host. Human artifact-quality review checks real prototype fidelity, visual readability and native editability; obvious overflow is a review finding, not evidence of an implemented automatic overflow checker.
+
+## M0024 native graphics target
+
+M0024 admits the explicit `graphic` fence as a generated SVG picture in the existing typed image-region contract. Its inner elements are not editable native Office objects or outer slide content. See [native graphics integration](native-graphics-integration.md) for scope, caption and identity rules.

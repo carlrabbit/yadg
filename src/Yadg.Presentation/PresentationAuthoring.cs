@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using Yadg.Core;
+using Yadg.Core.Graphics;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
 
@@ -45,7 +46,8 @@ public static class PresentationAuthoring
         IReadOnlyDictionary<string, string>? values = null,
         bool yolo = false,
         string? diagramForgeThemeJson = null,
-        bool diagramsAutoDetect = false
+        bool diagramsAutoDetect = false,
+        GraphicTheme? graphicsTheme = null
     )
     {
         var document = PresentationMarkdownParser.Parse(
@@ -118,7 +120,7 @@ public static class PresentationAuthoring
             return new(document, diagnostics);
         }
 
-        document = ResolveImages(document, effectiveRoot, diagramForgeThemeJson, diagnostics, yolo);
+        document = ResolveImages(document, effectiveRoot, diagramForgeThemeJson, diagnostics, yolo, graphicsTheme);
 
         return new(document, diagnostics)
         {
@@ -164,6 +166,12 @@ public static class PresentationAuthoring
             PresentationParagraph paragraph => paragraph with
             {
                 Inlines = paragraph.Inlines.Select(inline => Inline(inline, location)).ToArray()
+            },
+            PresentationGraphicsSource graphic => graphic with
+            {
+                Caption = graphic.Caption is null
+                    ? null
+                    : ValueSubstitution.Resolve(graphic.Caption, values, location, yolo, diagnostics)
             },
             PresentationList list => list with
             {
@@ -235,7 +243,8 @@ public static class PresentationAuthoring
         IReadOnlyDictionary<string, string>? values = null,
         bool yolo = false,
         string? diagramForgeThemeJson = null,
-        bool diagramsAutoDetect = false
+        bool diagramsAutoDetect = false,
+        GraphicTheme? graphicsTheme = null
     )
     {
         var sourceArray = sources.ToArray();
@@ -249,7 +258,8 @@ public static class PresentationAuthoring
             values,
             yolo,
             diagramForgeThemeJson,
-            diagramsAutoDetect
+            diagramsAutoDetect,
+            graphicsTheme
         );
 
         return BuildAnalyzed(templatePath, analysis, effectiveRoot, outputPath);
@@ -346,7 +356,8 @@ public static class PresentationAuthoring
         string root,
         string? diagramForgeThemeJson,
         List<Diagnostic> diagnostics,
-        bool yolo
+        bool yolo,
+        GraphicTheme? graphicsTheme
     )
     {
         var slides = document.Slides.Select(
@@ -361,6 +372,39 @@ public static class PresentationAuthoring
                                 if (block is PresentationDiagramForgeSource forge)
                                 {
                                     return ResolveDiagramForge(forge, diagramForgeThemeJson, diagnostics);
+                                }
+
+                                if (block is PresentationGraphicsSource graphic)
+                                {
+                                    var location = graphic.SourceLine is { } line
+                                        ? $"{graphic.SourcePath}:{line}"
+                                        : graphic.SourcePath;
+
+                                    var rendered = GraphicsRenderer.RenderResolved(
+                                        graphic.Source,
+                                        graphic.Id,
+                                        location,
+                                        graphic.SourceLine ?? 1,
+                                        graphicsTheme ?? GraphicTheme.BuiltIn("light")
+                                    );
+
+                                    diagnostics.AddRange(rendered.Diagnostics);
+
+                                    if (rendered.Svg is null)
+                                    {
+                                        return graphic;
+                                    }
+
+                                    var caption = string.IsNullOrWhiteSpace(graphic.Caption) ? null : graphic.Caption;
+                                    var accessible = caption ?? DiagramAccessibleText(rendered.Svg, graphic.Id);
+
+                                    return new PresentationSvgDiagram(
+                                        rendered.Svg,
+                                        accessible,
+                                        graphic.SourcePath,
+                                        graphic.Id,
+                                        caption
+                                    );
                                 }
 
                                 if (block is not PresentationImage image)

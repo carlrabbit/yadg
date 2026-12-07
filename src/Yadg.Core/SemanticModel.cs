@@ -129,11 +129,21 @@ public sealed record YadgFigure(
         get; init;
     }
 
+    public GeneratedSourceType? GeneratedSourceType
+    {
+        get; init;
+    }
+
     /// <summary>One-based line of the opening fence in <see cref="SourcePath"/>; diagnostics only, never used for path resolution.</summary>
     public int? SourceLine
     {
         get; init;
     }
+}
+
+public enum GeneratedSourceType
+{
+    DiagramForge, Graphics
 }
 
 public sealed record YadgDiagram(string SvgContent, string SourcePath) : YadgBlock;

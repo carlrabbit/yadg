@@ -1,3 +1,5 @@
+using Yadg.Core.Graphics;
+
 namespace Yadg.Core;
 
 public sealed record YadgWorkspace(
@@ -130,9 +132,15 @@ public static class WorkspaceLoader
             foreach (var source in sources)
             {
                 var text = File.ReadAllText(source);
+                var graphicsLines = GraphicFence.GraphicBodyLines(text);
+
+                bool InGraphic(System.Text.RegularExpressions.Match match) =>
+                    graphicsLines.Contains(text[..match.Index].Count(character => character == '\n'));
 
                 if (values.ThematicBreakPolicy == "error"
-                    && System.Text.RegularExpressions.Regex.IsMatch(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$"))
+                    && System.Text.RegularExpressions.Regex.Matches(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$").Cast<System.Text.RegularExpressions.Match>().Any(
+                        match => !InGraphic(match)
+                    ))
                 {
                     diagnostics.Add(
                         new(
@@ -148,7 +156,9 @@ public static class WorkspaceLoader
                 }
 
                 if (values.CodeInlinePolicy == "error"
-                    && System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<!`)`[^`\r\n]+`(?!`)"))
+                    && System.Text.RegularExpressions.Regex.Matches(text, @"(?<!`)`[^`\r\n]+`(?!`)").Cast<System.Text.RegularExpressions.Match>().Any(
+                        match => !InGraphic(match)
+                    ))
                 {
                     diagnostics.Add(
                         new(
@@ -231,7 +241,12 @@ public static class WorkspaceLoader
 
         return workspace with
         {
-            Document = DiagramForgeAdapter.RenderFigures(workspace.Document, values.DiagramForgeThemeJson, diagnostics),
+            Document = DiagramForgeAdapter.RenderFigures(
+                workspace.Document,
+                values.DiagramForgeThemeJson,
+                diagnostics,
+                values.ResolvedGraphicsTheme
+            ),
             Presentations = declaredPresentations
         };
     }

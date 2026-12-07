@@ -186,3 +186,7 @@ The publisher does not execute content and defines no remote credential protocol
 Template presentation is resolved through one role/example model: contextual placement paragraphs, explicit prototypes, configured style/numbering resources, prepared table structures, placeholder run formatting, and compatibility defaults. `docs/specs/TEMPLATE-PRESENTATION.md` is authoritative; style IDs are implementation details and styles are one mechanism.
 
 Strict validation remains default. CLI `--yolo` for check/build/render enables only the enumerated safe recoveries and visible degradation diagnostics in `docs/specs/AUTHORING-RESILIENCE.md`. It is invocation-local. Semantic identity ambiguity, malformed required configuration, lexical asset escape, and falsely claiming success remain fatal. YADG does not treat filesystem links alone as a safety violation.
+
+## M0024 native graphics target
+
+M0024 adds a separate Office-independent native declarative graphics producer to the authoring core, sharing passive SVG validation and the existing vector-picture embedding boundary with DiagramForge, but not its parser, resources or routing. The target contract is [Native graphics](specs/NATIVE-GRAPHICS.md). Existing text-grid and DiagramForge contracts remain unchanged.

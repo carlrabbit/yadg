@@ -1,6 +1,7 @@
 using DiagramForge;
 using DiagramForge.Abstractions;
 using DiagramForge.Models;
+using Yadg.Core.Graphics;
 
 namespace Yadg.Core;
 
@@ -120,7 +121,8 @@ public static class DiagramForgeAdapter
     public static YadgDocument RenderFigures(
         YadgDocument document,
         string? themeJson,
-        List<Diagnostic> diagnostics
+        List<Diagnostic> diagnostics,
+        GraphicTheme? graphicsTheme = null
     )
     {
         Dictionary<string, YadgFigure> replacements = new(StringComparer.Ordinal);
@@ -130,19 +132,56 @@ public static class DiagramForgeAdapter
         ))
         {
             var location = figure.SourceLine is { } line ? $"{figure.SourcePath}:{line}" : figure.SourcePath;
-            var rendered = Render(figure.GeneratedSource!, themeJson, location, figure.Id);
 
-            diagnostics.AddRange(rendered.Diagnostics);
-
-            if (rendered.Svg is null)
+            if (figure.GeneratedSourceType == GeneratedSourceType.DiagramForge)
             {
-                continue;
+                var rendered = Render(figure.GeneratedSource!, themeJson, location, figure.Id);
+
+                diagnostics.AddRange(rendered.Diagnostics);
+
+                if (rendered.Svg is null)
+                {
+                    continue;
+                }
+
+                replacements[figure.Id] = figure with
+                {
+                    GeneratedSvg = rendered.Svg
+                };
             }
-
-            replacements[figure.Id] = figure with
+            else if (figure.GeneratedSourceType == GeneratedSourceType.Graphics)
             {
-                GeneratedSvg = rendered.Svg
-            };
+                var rendered = GraphicsRenderer.RenderResolved(
+                    figure.GeneratedSource!,
+                    figure.Id,
+                    location,
+                    figure.SourceLine ?? 1,
+                    graphicsTheme ?? GraphicTheme.BuiltIn("light")
+                );
+
+                diagnostics.AddRange(rendered.Diagnostics);
+
+                if (rendered.Svg is null)
+                {
+                    continue;
+                }
+
+                replacements[figure.Id] = figure with
+                {
+                    GeneratedSvg = rendered.Svg
+                };
+            }
+            else
+            {
+                diagnostics.Add(
+                    new(
+                        "YADG-GRAPHIC-004",
+                        $"Generated source for figure '{figure.Id}' has no recognized producer discriminator.",
+                        true,
+                        location
+                    )
+                );
+            }
         }
 
         YadgBlock Map(YadgBlock block) =>

@@ -10,13 +10,13 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>yadg</ToolCommandName>
     <Authors>carlrabbit</Authors>
-    <Description>Template-first DOCX and PPTX authoring from Markdown, prepared Office templates and built-in diagrams.</Description>
+    <Description>Template-first DOCX and PPTX authoring from Markdown, prepared Office templates and built-in graphics.</Description>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/carlrabbit/yadg</RepositoryUrl>
     <PackageProjectUrl>https://github.com/carlrabbit/yadg</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageTags>documents;docx;pptx;powerpoint;markdown;templates;word;diagrams;svg</PackageTags>
+    <PackageTags>documents;docx;pptx;powerpoint;markdown;templates;word;diagrams;graphics;svg</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Yadg.Core\Yadg.Core.csproj" />
@@ -27,13 +27,7 @@
     <PackageReference Include="System.CommandLine" Version="2.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="$(MSBuildProjectDirectory)\..\..\README.md" Pack="true" PackagePath="README.md" />
-    <None Include="$(MSBuildProjectDirectory)\..\..\LICENSE" Pack="true" PackagePath="\" />
-    <!-- Embedded DiagramForge (MIT) notice; the library itself is bundled in the tool package. -->
-    <None Include="$(MSBuildProjectDirectory)\..\..\third-party\DiagramForge\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/DiagramForge/" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Explicit finite example workspace (M0022 AC-01): exactly these committed bytes are embedded; see ExampleWorkspace.cs. -->
+    <!-- Explicit finite example workspace (M0022 AC-01): exact committed files only. -->
     <EmbeddedResource Include="..\..\examples\showcase\workspace\YADG.md" LogicalName="yadg-example/YADG.md" />
     <EmbeddedResource Include="..\..\examples\showcase\workspace\YadgTemplates\overview.pptx" LogicalName="yadg-example/YadgTemplates/overview.pptx" />
     <EmbeddedResource Include="..\..\examples\showcase\workspace\YadgTemplates\report.docx" LogicalName="yadg-example/YadgTemplates/report.docx" />
@@ -55,4 +49,17 @@
     <EmbeddedResource Include="..\..\examples\showcase\workspace\themes\monochrome.json" LogicalName="yadg-example/themes/monochrome.json" />
     <EmbeddedResource Include="..\..\examples\showcase\workspace\themes\presentation.json" LogicalName="yadg-example/themes/presentation.json" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildProjectDirectory)\..\..\README.md" Pack="true" PackagePath="README.md" />
+    <None Include="$(MSBuildProjectDirectory)\..\..\LICENSE" Pack="true" PackagePath="\" />
+    <!-- Embedded DiagramForge (MIT) notice; the library itself is bundled in the tool package. -->
+    <None Include="$(MSBuildProjectDirectory)\..\..\third-party\DiagramForge\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/DiagramForge/" />
+    <None Include="$(IntermediateOutputPath)third-party-notices\Heroicons\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/Heroicons/" />
+    <None Include="$(IntermediateOutputPath)third-party-notices\LiberationFonts\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/LiberationFonts/" />
+  </ItemGroup>
+  <Target Name="StageNativeGraphicsNotices" BeforeTargets="_GetPackageFiles">
+    <MakeDir Directories="$(IntermediateOutputPath)third-party-notices\Heroicons;$(IntermediateOutputPath)third-party-notices\LiberationFonts" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\src\Yadg.Core\Graphics\Resources\Heroicons-LICENSE.txt;$(MSBuildProjectDirectory)\..\..\src\Yadg.Core\Graphics\Resources\LiberationFonts-LICENSE.txt"
+          DestinationFiles="$(IntermediateOutputPath)third-party-notices\Heroicons\LICENSE;$(IntermediateOutputPath)third-party-notices\LiberationFonts\LICENSE" />
+  </Target>
 </Project>

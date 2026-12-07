@@ -375,3 +375,7 @@ Those require later project authority.
 ## M0012 resilience specialization
 
 The rules above describe strict mode. Under explicit `--yolo`, missing in-workspace figure files may become visible ID/caption/path placeholders, and failed DiagramForge rendering is never replaced by a placeholder and remains fatal. Lexical path escapes, unsupported asset kinds, malformed Markdown identity, and other semantic errors remain fatal. A link attribute alone is not an error. See `AUTHORING-RESILIENCE.md`.
+
+## M0024 native graphics target
+
+M0024 introduces the explicitly identified `graphic` fence as a generated SVG figure, not as outer Markdown headings or tables. Existing figure placement, identity, caption, reference and accessibility semantics apply; see [native graphics](NATIVE-GRAPHICS.md) for inner syntax, safe output and recovery. No new writer or asset kind is required.
