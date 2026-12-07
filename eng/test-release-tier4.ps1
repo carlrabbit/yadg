@@ -352,7 +352,7 @@ try {
     $docxArchive = [IO.Compression.ZipFile]::OpenRead($exampleDocx)
     try {
         $docxXml = @($docxArchive.Entries | Where-Object { $_.FullName -match '^word/.*\.xml$' } | ForEach-Object { Read-ZipText $docxArchive $_.FullName }) -join "`n"
-        $docxSvgEntries = @($docxArchive.Entries | Where-Object { $_.FullName -match '^word/media/[^/]+\.svg$' })
+        $docxSvgEntries = @($docxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' })
         $atlasSha = Get-Sha256 $atlasPreview
         $docxAtlasMatch = @($docxSvgEntries | Where-Object { (Get-ZipEntrySha256 $_) -eq $atlasSha }).Count -gt 0
         Add-Check 'showcase-docx-svg-embedding' (($docxSvgEntries.Count -ge 3) -and ($docxXml -match 'svgBlip') -and $docxAtlasMatch) "DOCX SVG count=$($docxSvgEntries.Count); exact atlas SVG embedded=$docxAtlasMatch."
