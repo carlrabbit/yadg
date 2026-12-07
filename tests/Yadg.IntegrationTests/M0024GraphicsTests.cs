@@ -1193,15 +1193,20 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
 
         Assert.Equal(2, markerPaths.Length);
 
-        foreach (var marker in markerPaths)
-        {
-            var geometry = ParsePathCoordinates((string)marker.Attribute("d")!);
+        var markerGeometry = markerPaths.Select(
+            marker => ParsePathCoordinates((string)marker.Attribute("d")!)
+        ).ToArray();
 
+        foreach (var geometry in markerGeometry)
+        {
             Assert.True(geometry.Max(point => point.X) - geometry.Min(point => point.X) < 9);
             Assert.True(geometry.Max(point => point.Y) - geometry.Min(point => point.Y) < 7);
             Assert.True(geometry.Max(point => point.X) > geometry.Min(point => point.X));
             Assert.True(geometry.Max(point => point.Y) > geometry.Min(point => point.Y));
         }
+
+        Assert.InRange(Math.Abs(points[0].X - markerGeometry[0].Max(point => point.X)), 0, 1e-8);
+        Assert.InRange(Math.Abs(points[^1].X - markerGeometry[1].Min(point => point.X)), 0, 1e-8);
 
         var circleResult = GraphicsRenderer.Render(
             body.Replace(
@@ -1214,17 +1219,35 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
 
         Assert.True(circleResult.IsValid, string.Join(Environment.NewLine, circleResult.Diagnostics));
 
-        var circles = XDocument.Parse(circleResult.Svg!).Descendants()
+        var circleSvg = XDocument.Parse(circleResult.Svg!);
+        var circles = circleSvg.Descendants()
             .Where(
                 element => element.Name.LocalName == "circle"
-            )
-            .Select(
-                element => (double)element.Attribute("r")!
             )
             .ToArray();
 
         Assert.Equal(2, circles.Length);
-        Assert.All(circles, radius => Assert.InRange(radius, double.Epsilon, 3.5 - double.Epsilon));
+        Assert.All(
+            circles,
+            circle => Assert.InRange((double)circle.Attribute("r")!, double.Epsilon, 3.5 - double.Epsilon)
+        );
+
+        var circleEdge = circleSvg.Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+        var circleLine = ParsePathCoordinates((string)circleEdge.Attribute("d")!);
+
+        Assert.InRange(
+            Math.Abs(circleLine[0].X - ((double)circles[0].Attribute("cx")! + (double)circles[0].Attribute("r")!)),
+            0,
+            1e-8
+        );
+        Assert.InRange(
+            Math.Abs(circleLine[^1].X - ((double)circles[1].Attribute("cx")! - (double)circles[1].Attribute("r")!)),
+            0,
+            1e-8
+        );
     }
 
     private static List<(double X, double Y)> ParsePathCoordinates(string path)
