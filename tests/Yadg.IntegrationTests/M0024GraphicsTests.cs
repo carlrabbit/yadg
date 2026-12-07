@@ -71,8 +71,16 @@ version: 1
 """;
 
         var result = GraphicsRenderer.Render(body, "table");
+
         Assert.False(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.True(result.Diagnostics.Any(diagnostic => diagnostic.IsError && diagnostic.Message.Contains("excess authored cells", StringComparison.Ordinal)), string.Join(Environment.NewLine, result.Diagnostics));
+
+        Assert.True(
+            result.Diagnostics.Any(
+                diagnostic => diagnostic.IsError
+                    && diagnostic.Message.Contains("excess authored cells", StringComparison.Ordinal)
+            ),
+            string.Join(Environment.NewLine, result.Diagnostics)
+        );
     }
 
     [Fact]
@@ -97,8 +105,13 @@ version: 1
     {
         const string autoRoot = "version: 1\n::: stack {width=auto}\n:::\n";
         var rootResult = GraphicsRenderer.Render(autoRoot, "bad-root");
+
         Assert.False(rootResult.IsValid);
-        Assert.Contains(rootResult.Diagnostics, diagnostic => diagnostic.IsError && diagnostic.Message.Contains("Root width", StringComparison.Ordinal));
+
+        Assert.Contains(
+            rootResult.Diagnostics,
+            diagnostic => diagnostic.IsError && diagnostic.Message.Contains("Root width", StringComparison.Ordinal)
+        );
 
         const string badEndpoint = """
 version: 1
@@ -106,9 +119,16 @@ version: 1
 :::
 connect missing.right -> other.left
 """;
+
         var endpointResult = GraphicsRenderer.Render(badEndpoint, "bad-edge");
+
         Assert.False(endpointResult.IsValid);
-        Assert.Contains(endpointResult.Diagnostics, diagnostic => diagnostic.IsError && diagnostic.Message.Contains("unknown endpoint", StringComparison.Ordinal));
+
+        Assert.Contains(
+            endpointResult.Diagnostics,
+            diagnostic => diagnostic.IsError
+                && diagnostic.Message.Contains("unknown endpoint", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -132,9 +152,16 @@ connect records.k1 -> target.left {route=straight}
 """;
 
         var result = GraphicsRenderer.Render(body, "table-key");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+
         var document = XDocument.Parse(result.Svg!);
-        var edge = document.Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+
+        var edge = document.Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         Assert.Contains("M ", (string)edge.Attribute("d")!);
     }
 
@@ -148,7 +175,9 @@ version: 1
   :::
 :::
 """;
+
         var result = GraphicsRenderer.Render(body, "tiny-ratio");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-005");
         Assert.Contains("0.000000000002 / 0.000000000001", result.Svg, StringComparison.Ordinal);
@@ -158,10 +187,14 @@ version: 1
     public void CustomThemePatchesPaletteDefaultsAndNamedStyleWithinItsDirectory()
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-graphics-theme-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(directory);
+
         try
         {
-            File.WriteAllText(Path.Combine(directory, "theme.json"), """
+            File.WriteAllText(
+                Path.Combine(directory, "theme.json"),
+                """
 {
   "version": 1,
   "base": "dark",
@@ -171,7 +204,9 @@ version: 1
   "styles": { "source": { "card": { "fill": "$subtle", "stroke": "$accent" } } },
   "routing": { "stubLength": 10 }
 }
-""");
+"""
+            );
+
             const string body = """
 version: 1
 ::: stack {width=280}
@@ -206,7 +241,9 @@ version: 1
   :::
 :::
 """;
+
         var result = GraphicsRenderer.Render(body, "track-allocation");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
         Assert.Equal(170, result.Dimensions!.Width, precision: 6);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-001");
@@ -227,11 +264,19 @@ version: 1
 :::
 connect short.bottom -> target.top {route=straight end-marker=none}
 """;
+
         var result = GraphicsRenderer.Render(body, "grow-allocation");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
         Assert.Equal(100, result.Dimensions!.Height, precision: 6);
+
         var svg = XDocument.Parse(result.Svg!);
-        var edge = svg.Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+
+        var edge = svg.Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         Assert.StartsWith("M 100 20", (string)edge.Attribute("d")!, StringComparison.Ordinal);
     }
 
@@ -250,6 +295,7 @@ version: 1
 :::
 connect a.bottom -> b.top
 """;
+
         const string withoutEdge = """
 version: 1
 ::: stack {width=260 gap=8}
@@ -261,11 +307,18 @@ version: 1
   :::
 :::
 """;
+
         var result = GraphicsRenderer.Render(body, "aligned");
         var baseline = GraphicsRenderer.Render(withoutEdge, "aligned");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
         Assert.Equal(baseline.Dimensions, result.Dimensions);
-        var path = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         Assert.Equal(1, ((string)path.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length - 1);
     }
 
@@ -286,13 +339,38 @@ anchor a.output {side=right offset=30% mark=dot label="out"}
 waypoint bend {x=a.right y=b.left dy=35}
 connect a.output -> b.left {via=bend start-marker=circle end-marker=open-diamond label="route" label-side=right label-offset=8}
 """;
+
         var result = GraphicsRenderer.Render(body, "route-features");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+
         var svg = XDocument.Parse(result.Svg!);
-        var edge = svg.Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
-        Assert.Contains("route", svg.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value));
-        Assert.Contains("out", svg.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value));
-        Assert.Contains("Z", string.Join(' ', svg.Descendants().Where(element => element.Name.LocalName == "path").Select(element => (string?)element.Attribute("d"))));
+
+        var edge = svg.Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
+        Assert.Contains(
+            "route",
+            svg.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value)
+        );
+
+        Assert.Contains(
+            "out",
+            svg.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value)
+        );
+
+        Assert.Contains(
+            "Z",
+            string.Join(
+                ' ',
+                svg.Descendants().Where(element => element.Name.LocalName == "path").Select(
+                    element => (string?)element.Attribute("d")
+                )
+            )
+        );
+
         Assert.Contains("circle", svg.Descendants().Select(element => element.Name.LocalName));
         Assert.True(((string)edge.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length >= 3);
     }
@@ -308,14 +386,26 @@ version: 1
   :::
 :::
 """;
+
         var result = GraphicsRenderer.Render(body, "list-layout");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+
         var text = XDocument.Parse(result.Svg!).Descendants().Where(element => element.Name.LocalName == "text").ToArray();
         var marker = Assert.Single(text, element => element.Value.Trim() == "•");
-        var content = text.Where(element => element.Value.Trim() is not ("•" or "" )).OrderBy(element => double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+
+        var content = text.Where(element => element.Value.Trim() is not ("•" or "")).OrderBy(
+            element => double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture)
+        ).ToArray();
+
         Assert.True(content.Length > 1, "The narrow text wrapper should wrap the list item.");
+
         var markerX = double.Parse((string)marker.Attribute("x")!, System.Globalization.CultureInfo.InvariantCulture);
-        var contentXs = content.Select(element => double.Parse((string)element.Attribute("x")!, System.Globalization.CultureInfo.InvariantCulture)).Distinct().ToArray();
+
+        var contentXs = content.Select(
+            element => double.Parse((string)element.Attribute("x")!, System.Globalization.CultureInfo.InvariantCulture)
+        ).Distinct().ToArray();
+
         Assert.Single(contentXs);
         Assert.True(contentXs[0] > markerX);
     }
@@ -334,10 +424,22 @@ waypoint out {x=node.top dx=20 y=node.top}
 waypoint back {x=node.top y=node.top dy=20}
 connect node.top -> node.top {route=straight via="out back" end-marker=none}
 """;
+
         var result = GraphicsRenderer.Render(body, "self-loop");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004" && diagnostic.Message.Contains("square loop", StringComparison.Ordinal));
-        var path = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("square loop", StringComparison.Ordinal)
+        );
+
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         Assert.True(((string)path.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length >= 3);
     }
 
@@ -357,9 +459,16 @@ version: 1
 connect source.right -> target.left {route=straight end-marker=none}
 connect source.right -> target.left {route=straight end-marker=none}
 """;
+
         var result = GraphicsRenderer.Render(body, "overlapping-edges");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004" && diagnostic.Message.Contains("overlaps connection", StringComparison.Ordinal));
+
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("overlaps connection", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -367,7 +476,9 @@ connect source.right -> target.left {route=straight end-marker=none}
     {
         var root = FindRepositoryRoot();
         var artifacts = Path.Combine(root, "artifacts", "M0024");
+
         Directory.CreateDirectory(artifacts);
+
         const string body = """
 version: 1
 ::: stack {width=260}
@@ -377,71 +488,140 @@ version: 1
   :::
 :::
 """;
+
         var svg = GraphicsRenderer.Render(body, "review-graphic");
+
         Assert.True(svg.IsValid, string.Join(Environment.NewLine, svg.Diagnostics));
 
         var markdown = "# Diagram {#text-image}\n\n## Notes {#text}\n\nGraphic follows.\n\n## Picture {#image}\n\n```graphic {#review-graphic caption=\"Review graphic\"}\n" + body + "\n```\n";
         var parsed = MarkdownDocumentParser.Parse(markdown, Path.Combine(artifacts, "review.md"));
+
         Assert.NotNull(parsed.Document);
         Assert.Equal(body, parsed.Document!.FindFigure("review-graphic")?.GeneratedSource);
-        var dispatchDiagnostics = new List<Diagnostic>();
-        var resolvedDocument = DiagramForgeAdapter.RenderFigures(parsed.Document!, null, dispatchDiagnostics, GraphicTheme.BuiltIn("light"));
+
+        List<Diagnostic> dispatchDiagnostics = new();
+
+        var resolvedDocument = DiagramForgeAdapter.RenderFigures(
+            parsed.Document!,
+            null,
+            dispatchDiagnostics,
+            GraphicTheme.BuiltIn("light")
+        );
+
         Assert.DoesNotContain(dispatchDiagnostics, diagnostic => diagnostic.IsError);
+
         var templateDocx = Path.Combine(artifacts, "template.docx");
+
         CreateDocxTemplate(templateDocx);
+
         var outputDocx = Path.Combine(artifacts, "representative.docx");
         var analysis = WordAuthoring.Analyze(templateDocx, resolvedDocument);
+
         Assert.True(analysis.IsValid, string.Join(Environment.NewLine, analysis.Diagnostics));
         WordAuthoring.Author(templateDocx, outputDocx, resolvedDocument);
+
         using (var docx = WordprocessingDocument.Open(outputDocx, false))
         {
             var svgPart = Assert.Single(docx.MainDocumentPart!.ImageParts, part => part.ContentType == "image/svg+xml");
             using var stream = svgPart.GetStream();
-            using var reader = new StreamReader(stream);
+            using StreamReader reader = new(stream);
+
             Assert.Equal(svg.Svg, reader.ReadToEnd());
         }
 
         var pptxTemplate = Path.Combine(root, "tests", "fixtures", "m0018", "impress-origin.pptx");
         var outputPptx = Path.Combine(artifacts, "representative.pptx");
-        var pptxDiagnostics = PresentationAuthoring.Build(pptxTemplate,
-            [new PresentationSource(Path.Combine(artifacts, "review-slides.md"), markdown)], artifacts, outputPptx);
+
+        var pptxDiagnostics = PresentationAuthoring.Build(
+            pptxTemplate,
+            [new PresentationSource(Path.Combine(artifacts, "review-slides.md"), markdown)],
+            artifacts,
+            outputPptx
+        );
+
         Assert.DoesNotContain(pptxDiagnostics, diagnostic => diagnostic.IsError);
+
         using var pptx = OpenXmlPresentationDocument.Open(outputPptx, false);
         var slide = pptx.PresentationPart!.SlideParts.Single();
         var picture = Assert.Single(slide.Slide.Descendants<P.Picture>());
-        Assert.Contains("Review graphic", picture.NonVisualPictureProperties!.NonVisualDrawingProperties!.Description!.Value, StringComparison.Ordinal);
+
+        Assert.Contains(
+            "Review graphic",
+            picture.NonVisualPictureProperties!.NonVisualDrawingProperties!.Description!.Value,
+            StringComparison.Ordinal
+        );
+
         var pptxSvg = Assert.Single(slide.ImageParts, part => part.ContentType == "image/svg+xml");
         using var pptxStream = pptxSvg.GetStream();
-        using var pptxReader = new StreamReader(pptxStream);
+        using StreamReader pptxReader = new(pptxStream);
+
         Assert.Equal(svg.Svg, pptxReader.ReadToEnd());
     }
 
     private static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "Yadg.slnx"))) return directory.FullName;
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Yadg.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
         throw new DirectoryNotFoundException("Repository root containing Yadg.sln was not found.");
     }
 
     private static void CreateDocxTemplate(string path)
     {
-        using var document = WordprocessingDocument.Create(path, DocumentFormat.OpenXml.WordprocessingDocumentType.Document);
+        using var document = WordprocessingDocument.Create(
+            path,
+            DocumentFormat.OpenXml.WordprocessingDocumentType.Document
+        );
+
         var main = document.AddMainDocumentPart();
         var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
-        var styles = new DocumentFormat.OpenXml.Wordprocessing.Styles(
-            new DocumentFormat.OpenXml.Wordprocessing.Style { Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph, StyleId = "BodyText" },
-            new DocumentFormat.OpenXml.Wordprocessing.Style { Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph, StyleId = "Caption" },
-            new DocumentFormat.OpenXml.Wordprocessing.Style { Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table, StyleId = "TableGrid" });
-        styles.Append(Enumerable.Range(1, 6).Select(index => new DocumentFormat.OpenXml.Wordprocessing.Style
-        {
-            Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph,
-            StyleId = $"Heading{index}"
-        }));
+
+        DocumentFormat.OpenXml.Wordprocessing.Styles styles = new(
+            new DocumentFormat.OpenXml.Wordprocessing.Style {
+                Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph,
+                StyleId = "BodyText"
+            },
+            new DocumentFormat.OpenXml.Wordprocessing.Style {
+                Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph,
+                StyleId = "Caption"
+            },
+            new DocumentFormat.OpenXml.Wordprocessing.Style {
+                Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table,
+                StyleId = "TableGrid"
+            }
+        );
+
+        styles.Append(
+            Enumerable.Range(1, 6).Select(
+                index => new DocumentFormat.OpenXml.Wordprocessing.Style
+                {
+                    Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph,
+                    StyleId = $"Heading{index}"
+                }
+            )
+        );
+
         stylesPart.Styles = styles;
         stylesPart.Styles.Save();
-        main.Document = new DocumentFormat.OpenXml.Wordprocessing.Document(new DocumentFormat.OpenXml.Wordprocessing.Body(
-            new DocumentFormat.OpenXml.Wordprocessing.Paragraph(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("{{figure:review-graphic}}"))),
-            new DocumentFormat.OpenXml.Wordprocessing.SectionProperties(new DocumentFormat.OpenXml.Wordprocessing.PageSize { Width = 12240, Height = 15840 })));
+
+        main.Document = new DocumentFormat.OpenXml.Wordprocessing.Document(
+            new DocumentFormat.OpenXml.Wordprocessing.Body(
+                new DocumentFormat.OpenXml.Wordprocessing.Paragraph(
+                    new DocumentFormat.OpenXml.Wordprocessing.Run(
+                        new DocumentFormat.OpenXml.Wordprocessing.Text("{{figure:review-graphic}}")
+                    )
+                ),
+                new DocumentFormat.OpenXml.Wordprocessing.SectionProperties(
+                    new DocumentFormat.OpenXml.Wordprocessing.PageSize { Width = 12240, Height = 15840 }
+                )
+            )
+        );
+
         main.Document.Save();
     }
 }
