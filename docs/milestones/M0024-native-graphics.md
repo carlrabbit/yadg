@@ -1,7 +1,7 @@
 # Milestone — Native declarative graphics
 
 **ID:** M0024
-**State:** complete (PR #34; not merged)
+**State:** closed complete (PR #34; not merged)
 **Type:** feature
 
 ## Goal and target capability
@@ -177,3 +177,15 @@ Append an A2 completion note with actual focused and final validation, regenerat
 **AgentTrace:** the identifiable native Codex session was `codex:01a24f98-92c0-7d53-b590-eb3be5b54edb`. Its inspected snapshot covers 2026-12-07 13:14:18.0381060Z–14:35:07.1128538Z and contains 716 events, all hook-observed with zero manual events. It reports 159 paired commands, three command starts without an end, 198 operation starts and 196 ends, one start and no stop, and 01:01:55.857 of unattributed observation gaps. No paired command failure/interruption was reported. These are actual observation gaps; they are not treated as thinking time and no lifecycle events were manufactured. Sensitive command fingerprints were redacted in the transferred report/export; native session attribution and event counts were retained. No raw store or unrelated sessions were transferred. The accepted absence of the first implementation attempt's historical trace remains unreconstructed.
 
 **Ledger and remaining limits:** all 13 original obligation IDs remain unchanged and reconciled as done in the ignored local `.execution/M0024.md`; A1 evidence and the original completion note remain intact, and the ledger was not committed. AC-09 embedding was rerun through the focused and canonical integration suites. AC-10 packaging/resource evidence was reused as permitted. No new dependencies or producer changes were made. Broader release qualification, consumer font substitution, Office visual fidelity and manual visual inspection remain outside this correction's verification.
+
+### Final localized correction — short connection markers (2026-12-07)
+
+**State:** closed complete on PR #34; not merged or published. **Review baseline:** `27004df94944a6e3b224f74646bd39a46515db17`. **Functional implementation:** `4bba7e623ed0989ff22f45fcbd62ae1b92ffa2d1`; **normalized tree:** `ce8bee16e8aa527c5b661a6114170a6e1e04cc3c`; **painted geometry assertions:** `6fb058bf9d560a7b4878df07f7109745395fcf0a`.
+
+**Correction:** each connection now resolves start and end marker dimensions once before trimming or painting. The same reduced length/width drives line trimming, marker SVG geometry and returned visual bounds. When two markers share a short straight route, both are proportionally reduced while retaining both endpoint tips and positive connecting stroke. Circle radii are reduced with their diameters. `ShortDoubleMarkedConnectionKeepsBothEndpointsAndPositiveStroke` now inspects the painted diamond/arrow extents, checks that the visible path meets their reduced bases, and verifies proportionally reduced circle radii and matching path trims.
+
+**Verification:** repository-wide `dotnet autoformat normalize` ran from a clean detached worktree at the functional checkpoint; 24 of 49 selected C# files changed. The actual diff was inspected as formatting-only; Biome remained unadopted and the DiagramForge pin was unchanged. The focused `M0024GraphicsTests` suite passed **33/33** on the normalized tree, including the final marker geometry assertions. Package installation and broad compatibility validation were not repeated. The corrected CLI re-rendered A–G and dark E locally; all eight SVG files matched the accepted A2 bundle byte-for-byte, so review graphics and representative DOCX/PPTX were not regenerated or overwritten.
+
+**Trace:** the attributable native Codex session `codex:01a24f98-92c0-7d53-b590-eb3be5b54edb` was inspected through `2026-12-07T15:23:06.4022700Z`; the snapshot contains 837 hook-observed events and zero manual events. It reports 200 paired commands, three command starts without an end, zero paired command failures/interruption, 218 operation starts and 214 ends (six unmatched starts and two unmatched ends), two start events and no stop event, and 01:44:45.306 of unattributed gaps. No missing lifecycle or outcome event was manufactured. Sensitive fingerprints were redacted in valid JSON and Markdown copies transferred to `G:\My Drive\Transfer\YADG-M0024\Final-correction`; the snapshot includes earlier events in this same resumed native session. A2 review and trace evidence remain preserved.
+
+**Retained limits:** the accepted absence of the first implementation attempt's historical trace remains unreconstructed. Broader release qualification, consumer font substitution and Office visual fidelity remain outside the focused correction verification.

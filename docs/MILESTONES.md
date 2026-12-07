@@ -25,5 +25,6 @@
 | M0021 | Embedded DiagramForge and retirement of external Mermaid | COMPLETE (A4) — canonical validation 215/215 on f381f69; owner accepted the unobserved interactive Ctrl+C check as residual risk; merged, not released | Add a fork-backed pinned source dependency and native DiagramForge vector diagrams in DOCX/PPTX; retire Mermaid; verify Office and installed-tool integration. |
 
 | M0023 | Workbench planning-extension adoption and pilot | complete (A1) — planner review accepted; 223/223 tests passed | Adopt scoped Autoformat, central persistent AgentTrace across worktrees, skills and extension registration; independent composition review pending. |
+| M0024 | Native declarative graphics | complete (PR #34; not merged) | Add an Office-independent declarative SVG producer for Markdown-oriented graphics, with preview, DOCX and PPTX integration; final short-marker geometry correction and focused verification complete. |
 
 Milestone implementation starts from the active milestone document and its explicitly listed authority.
