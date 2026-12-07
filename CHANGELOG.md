@@ -2,22 +2,46 @@
 
 ## [Unreleased]
 
+### YADG 1.3.0
+
+This candidate extends the earlier 1.2 release line with a third independent SVG producer and a comprehensive offline example workspace. The publication date is assigned only at explicit publication.
+
+#### Added
+
+- Native declarative graphics: `graphic {#id caption="..."}` fences describe measured Markdown text, cards, layout tracks, tables, icons, shapes, quantitative bars and explicit connections. The same passive SVG picture is embedded in ordinary DOCX figures and PPTX image regions.
+- Independent `graphics.theme` configuration: built-in light/dark presets or a relative local JSON theme. `yadg graphics preview --source <file.md> --output <file.svg>` renders one selected graphic without Office or implicit workspace discovery; explicit workspace/direct configuration and optional ID selection are supported.
+- `yadg init --example` extracts an offline mixed-format example: prepared Word/PowerPoint templates, 11 chapters, 17 slides using 16 prototype layouts, four DiagramForge themes, all 22 supported DiagramForge kinds, and a native graphics atlas illustration and landscape companion.
+- [Complete native graphics authoring reference](docs/user/NATIVE-GRAPHICS.md), with worked source examples, the closed directive/attribute vocabulary, table selectors, explicit relationships, theme configuration and preview/diagnostic guidance. The [Markdown authoring guide](docs/user/MARKDOWN-AUTHORING.md) indexes the three independent producer paths and the pinned DiagramForge atlas.
+
+#### Changed
+
+- Shared passive SVG validation and placement support the integrated producer set without making native graphics dependent on DiagramForge.
+- Example authoring and template integration retain the established semantic identity, editable surrounding Office content and format-specific placement boundaries. No new document schema or renderer is required for native graphics.
+- The package bundles the pinned Heroicons outline data (MIT) and derived Liberation Fonts metrics (OFL-1.1) with original notices, alongside DiagramForge (MIT). No font binaries or runtime icon/font downloads.
+
+#### Compatibility and limitations
+
+- Existing minimal `init`, text-grid and DiagramForge contracts remain available. Workspace schema remains version 1; text-grid auto-detection is opt-in. Graphics defaults to light; DiagramForge theme configuration is separate.
+- Graphics body Markdown and relationships are scoped to the graphic; outer captions retain normal substitution/reference behavior. Recoverable visual warnings preserve authored content even in strict mode; malformed structure, ambiguous identity and unsafe output remain fatal in strict and YOLO.
+- Graphics are static SVG pictures, not individually editable Office shapes. Static text metrics are conservative; full Unicode shaping and exact font-substitution fidelity are not promised. Review actual fitted output.
+- Existing Windows x64, framework-dependent net10.0 and real Office finalization boundaries remain. Source-file figures remain PNG/JPEG; arbitrary SVG files are not enabled. Earlier Mermaid retirement and script migration guidance below still applies to upgrades from older versions.
+
+## 1.2.0 — publication date not yet reconciled
+
 ### YADG 1.2.0
 
-YADG 1.2 adds editable PowerPoint presentations next to DOCX output, three built-in SVG producers with no external diagram tool, a comprehensive optional example workspace, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
+YADG 1.2 adds editable PowerPoint presentations next to DOCX output, built-in diagrams with no external tool, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
 
-Release date is assigned only at explicit publication.
+Version 1.2.0 is published (owner confirmation and authoritative feed query recorded in [PR #36](https://github.com/carlrabbit/yadg/pull/36#issuecomment-7493890613)). The following notes describe the earlier M0015 approved candidate scope; the actual published package bytes, source revision and publication date have not been independently reconciled.
 
 #### Added
 
 - Markdown authoring for paragraphs and inline content, lists, tables, file-backed figures, captions and references, with an explicit Markdown policy for thematic breaks and inline code.
 - Built-in box diagrams: `diagram {#id caption="..."}` fences convert Unicode or ASCII source-grid boxes, arrows and nested boxes into vector SVG embedded in DOCX figures and PPTX image regions. Strong diagram geometry inside unlabeled or `text` fences can be detected by opting in with `diagrams.autoDetect`.
 - Embedded DiagramForge: `diagramforge {#id caption="..."}` fences render native semantic, conceptual and wireframe DiagramForge source in process as validated SVG. `diagrams.diagramforgeTheme` selects an optional native JSON theme. The pinned DiagramForge (MIT) library and its notice are bundled in the package; no separate DiagramForge package, executable or feed is required.
-- Native declarative graphics: `graphic {#id caption="..."}` fences describe cards, layout tracks, rich text, tables, icons, shapes, quantitative bars and explicit connections. `graphics.theme` selects light/dark or custom local JSON independently of DiagramForge. `yadg graphics preview` renders one selected source fence to SVG without Office or implicit workspace discovery. Graphics are embedded vector pictures, not individually editable Office shapes. Recoverable visual warnings preserve authored content; structural/identity and unsafe-output failures remain fatal.
 - Template-based editable PowerPoint presentations: named decks in `YADG.md`, slide prototypes in a prepared PPTX template with sixteen layouts, native text and table structures, and SVG diagram pictures placed in template-owned image regions. Decks can be built from the workspace (`presentation build --id`) or directly from explicit template, source, output and config options.
 - Workspace values and document-wide visible-text value substitution in DOCX, with strict mode by default and invocation-local `--yolo` for truthful best-effort output.
 - `yadg init` creates a self-describing schema-v1 workspace: a documented `YADG.md`, a starter `content.md` and an empty `YadgTemplates/`. It never overwrites an existing owned path and creates no generated output.
-- `yadg init --example` extracts a complete offline mixed-format example with 11 chapters, 17 slides, 16 prototype layouts, prepared templates, four DiagramForge themes, 22 DiagramForge kinds and a native graphics atlas illustration and companion slide. Minimal init remains unchanged.
 - `yadg debug cancellation`, a developer diagnostic that exercises the same Ctrl+C handling as ordinary operations.
 
 #### Changed (breaking for scripts)
@@ -44,10 +68,9 @@ See the [command-line behavior](docs/user/COMMAND-LINE.md), [Markdown authoring]
 
 #### Compatibility
 
-- Workspace schema remains version 1. Text-diagram auto-detection is off by default. Native graphics defaults to the light theme.
+- Workspace schema remains version 1. Text-diagram auto-detection is off by default.
 - The package is a framework-dependent `net10.0` .NET tool for x64. Windows x64 is the authoritative full-product validation target. Word rendering requires activated desktop Word in an interactive logged-on session; LibreOffice rendering requires Writer.
 - The embedded DiagramForge dependency is the fork's `yadg` integration revision recorded in `eng/diagramforge-pin.json`. It rejects chained flowchart edges explicitly.
-- The pinned Heroicons outline data (MIT) and derived Liberation Fonts metrics (OFL-1.1) are bundled with original notices; no font binaries or runtime icon/font downloads. Native graphics uses conservative static text metrics, not full Unicode shaping.
 - Source-file figures remain PNG or JPEG. Internal SVG generation does not enable arbitrary source SVG figures.
 
 ## 1.1.0 — 2026-09-30

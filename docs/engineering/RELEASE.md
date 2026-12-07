@@ -2,17 +2,17 @@
 
 ## Status
 
-Authoritative for YADG 1.2 release engineering. M0025 supersedes M0015 for the integrated candidate after M0022/M0024; the earlier exact-package approval remains historical.
+Authoritative for YADG 1.3 release engineering. M0025 supersedes M0015 for the integrated candidate after M0022/M0024; the earlier exact-package approval remains historical.
 
 Historical release milestones remain historical evidence; this document describes the current release target and reusable packaging contract.
 
 ## Current release target
 
 ```text
-YADG 1.2.0
+YADG 1.3.0
 ```
 
-[M0025](../milestones/M0025-v1.2-integrated-release-readiness.md) governs the new integrated candidate. [M0015](../milestones/M0015-v1.2-release-readiness.md) approved a different package; do not publish it as the current candidate. Qualification and exact-package owner approval precede separately authorized publication.
+[M0025](../milestones/M0025-v1.3-integrated-release-readiness.md) governs the new integrated candidate. [M0015](../milestones/M0015-v1.2-release-readiness.md) approved an earlier 1.2.0 candidate. The owner and A1 feed query confirm 1.2.0 is released; its published package identity/date are not established by that query. Do not publish it as the current candidate. Qualification and exact-package owner approval precede separately authorized publication.
 
 ## Distribution
 
@@ -22,7 +22,7 @@ Package type:      .NET tool
 Command:           yadg
 Target framework:  net10.0
 Platform target:   x64
-Version:           1.2.0
+Version:           1.3.0
 ```
 
 The package is framework-dependent.
@@ -66,9 +66,11 @@ M0015 does not certify full non-Windows product support.
 Use the central MSBuild product version:
 
 ```text
-VersionPrefix = 1.2.0
+VersionPrefix = 1.3.0
 VersionSuffix = empty
 ```
+
+M0025 A2 selects 1.3.0 after the workstation confirmed the published 1.2.0 version. Confirm the new target is absent in the authoritative feed before qualification; do not overwrite or independently choose another version.
 
 The following must agree:
 
@@ -144,7 +146,7 @@ dotnet pack src/Yadg.Cli/Yadg.Cli.csproj --configuration Release --no-build --ou
 Default package output:
 
 ```text
-artifacts/package/Yadg.1.2.0.nupkg
+artifacts/package/Yadg.1.3.0.nupkg
 ```
 
 `eng/pack.ps1` must:
@@ -248,7 +250,7 @@ Record current candidate native consumption observations and runtime versions. R
 M0025 adapts the existing M0015 exact-package consumer smoke, using the current installed example as real Office target and retaining representative CLI/direct/selected, lifecycle and failure checks from the compact fixture. The ready M0025 milestone defines the binding scope and target loci; the former M0015 matrix is historical. Run canonical validation once and pack once from the clean final candidate. The smoke installs the exact package from a disposable local-only feed into an isolated tool path, verifies runtime bytes and uses the absolute installed shim, never builds/repacks. The planned canonical consumer command after M0025 adaptation:
 
 ```powershell
-./eng/test-release-tier4.ps1 -PackagePath artifacts/package/Yadg.1.2.0.nupkg
+./eng/test-release-tier4.ps1 -PackagePath artifacts/package/Yadg.1.3.0.nupkg
 ```
 
 Optional -EvidenceRoot (default artifacts/release/evidence/M0025) and -LibreOfficePath (default C:\Program Files\LibreOffice\program\soffice.com) remain. Until implementation lands, existing script is eng/test-m0015-tier4.ps1; M0025 renames/adapts it and documents actual command. Current exact-candidate checks include all three SVG producers, graphics preview, both init forms, actual embedded showcase DOCX/PPTX, real Word/Writer/PowerPoint/Impress, package resources/notices and local-only push. No repeat historical matrices. Record actual SDK/runtime and consumer versions.
@@ -259,7 +261,7 @@ Installed help and version must agree with the maintained user guides, including
 
 ## Changelog
 
-Before external publication, keep the prepared 1.2 content under:
+Before external publication, keep the prepared 1.3 content under:
 
 ```text
 ## [Unreleased]
@@ -270,7 +272,7 @@ Do not fabricate a release date.
 An explicitly authorized publication operation later converts it to:
 
 ```text
-## 1.2.0 — <actual release date>
+## 1.3.0 — <actual release date>
 ```
 
 ## Release evidence
