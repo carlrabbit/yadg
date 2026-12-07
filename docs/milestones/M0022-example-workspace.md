@@ -214,3 +214,21 @@ Known limitations:
 - The milestone text names LibreOffice 26.8.2.2; the tested host has 26.8.3.1, and no version is pinned.
 
 Trace: AgentTrace session `YADG-M0022`, actor `correction-02` (resumed under the active deployment); the sanitized report and JSON export are delivered with the Transfer revision `rev-23535b6-r3`.
+### Round 3 (Planner review of b94ea27)
+
+Code revision: `650de3c` (test diagnostics `fe2a071`, Workbench policy migration `4aeff63`, Autoformat `650de3c`). The Planner accepted the PowerPoint image correction and its five native exports in round 2 and that work is unchanged here. Workbench deployment: `1ca4f1141c0560f52a57449cc9bb9056ae685082-20261207T130215Z-94219494`; the managed Autoformat policy was migrated to it (`init`, which removed the IDE0004 and IDE0005 severity overrides from the managed block).
+
+Canonical `eng/validate.ps1` on `650de3c`: exit 0, 241 of 241 passed, no blame, crash or hang marker. Run once, as the Planner asked, after the diagnostic changes.
+
+Investigation of the two round 2 failures:
+- M0021 LibreOffice cancellation (exit 2 instead of 130): the cancellation test now captures the CLI output and reports it on failure. The failure did not reproduce in three runs with M0006 and the launcher tests running concurrently, in three runs with a controlled four-process CPU load (durations 53-62 s), or in the canonical run. The cause remains unestablished; the captured diagnostic will name it if it recurs. Cancellation at the boundary is not shown to be the cause.
+- M0006 pipe end-of-stream: the helper message asserted that a descendant held the pipes, which the observation did not establish. The message now reports the exit code, the pid, and processes started during the wait as unverified candidates. The `check` path starts no child processes. The default-collection CLI tests run concurrently with the serial collection; three concurrent repetitions did not reproduce the stall. The holder is not identified.
+- Round 2 canonical runs were 240 of 241 with different failures, both unresolved; round 3's canonical run passed.
+
+Word ownership: a disposable harness outside the repository ran the committed Word template derivation. The proof hash was unchanged; the scratch template was not promoted. Word's `Quit` is asynchronous; a process observed one second after the run was gone a few seconds later.
+
+Trace: AgentTrace session `YADG-M0022`, actor `correction-03`. Earlier correction-02 command ends were not recorded, because `command end` requires `--command`; this round's start and end pairs were verified.
+
+Unchanged evidence: the package from `23535b6` (`Yadg.1.2.0.nupkg`, SHA-256 `2769be9e...`) remains valid, because no product source or example input changed since it was packed.
+
+Limitations: the M0021 cause and the M0006 holder are not identified; a recurrence is needed to capture the new diagnostics. The test-host hang is mitigated, not root-caused.
