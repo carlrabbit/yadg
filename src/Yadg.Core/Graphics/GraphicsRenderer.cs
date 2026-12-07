@@ -207,6 +207,29 @@ public static class GraphicsRenderer
                 && Bottom > other.Y + tolerance;
     }
 
+    private readonly record struct ResolvedMarker(string Kind, double Length, double Width)
+    {
+        public double Footprint => Kind switch
+        {
+            "none" => 0,
+            "circle" => Width,
+            _ => Length
+        };
+
+        public double TrimDistance => Kind switch
+        {
+            "arrow" or "diamond" or "open-diamond" => Length,
+            "circle" => Width,
+            _ => 0
+        };
+
+        public ResolvedMarker Scale(double scale) => this with
+        {
+            Length = Length * scale,
+            Width = Width * scale
+        };
+    }
+
     private sealed record PaintedGeometry(
         string Identity,
         string Kind,
@@ -5004,7 +5027,13 @@ public static class GraphicsRenderer
 
                 var startMarker = edge.Attributes.GetValueOrDefault("start-marker", "none");
                 var endMarker = edge.Attributes.GetValueOrDefault("end-marker", targetDefaultMarker);
-                var strokePoints = TrimRouteForMarkers(points, startMarker, endMarker, edge.Line);
+                var (startMarkerGeometry, endMarkerGeometry) = ResolveMarkerGeometry(
+                    points,
+                    startMarker,
+                    endMarker,
+                    edge.Line
+                );
+                var strokePoints = TrimRouteForMarkers(points, startMarkerGeometry, endMarkerGeometry);
 
                 var d = "M " + F(strokePoints[0].X) + " " + F(strokePoints[0].Y) + string.Concat(
                     strokePoints.Skip(1).Select(point => " L " + F(point.X) + " " + F(point.Y))
@@ -5057,11 +5086,10 @@ public static class GraphicsRenderer
                 var startBounds = DrawMarker(
                     points[0],
                     points[1],
-                    startMarker,
+                    startMarkerGeometry,
                     stroke,
                     edge.Line,
-                    overlayLayer,
-                    atStart: true
+                    overlayLayer
                 );
 
                 if (startBounds is { } startGeometry)
@@ -5073,11 +5101,10 @@ public static class GraphicsRenderer
                 var endBounds = DrawMarker(
                     points[^1],
                     points[^2],
-                    endMarker,
+                    endMarkerGeometry,
                     stroke,
                     edge.Line,
-                    overlayLayer,
-                    atStart: false
+                    overlayLayer
                 );
 
                 if (endBounds is { } endGeometry)
@@ -5454,38 +5481,14 @@ public static class GraphicsRenderer
 
         private List<(double X, double Y)> TrimRouteForMarkers(
             IReadOnlyList<(double X, double Y)> points,
-            string startMarker,
-            string endMarker,
-            int line
+            ResolvedMarker startMarker,
+            ResolvedMarker endMarker
         )
         {
             var result = points.ToList();
 
-            var startLength = Distance(result[0], result[1]);
-            var endLength = Distance(result[^1], result[^2]);
-            var startTrim = Math.Min(MarkerTrimDistance(startMarker), startLength);
-            var endTrim = Math.Min(MarkerTrimDistance(endMarker), endLength);
-
-            if (result.Count == 2 && startTrim + endTrim > startLength)
-            {
-                var visibleLine = Math.Min(startLength * .01, .01);
-                var available = Math.Max(0, startLength - visibleLine);
-                var total = startTrim + endTrim;
-
-                if (total > 0)
-                {
-                    var scale = available / total;
-
-                    startTrim *= scale;
-                    endTrim *= scale;
-
-                    Warn(
-                        line,
-                        "YADG-GRAPHIC-WARN-004",
-                        "Insufficient terminal space reduced both connection markers proportionally."
-                    );
-                }
-            }
+            var startTrim = Math.Min(startMarker.TrimDistance, Distance(result[0], result[1]));
+            var endTrim = Math.Min(endMarker.TrimDistance, Distance(result[^1], result[^2]));
 
             if (startTrim > 0)
             {
@@ -5500,14 +5503,65 @@ public static class GraphicsRenderer
             return result;
         }
 
-        private double MarkerTrimDistance(string marker) => marker switch
+        private (ResolvedMarker Start, ResolvedMarker End) ResolveMarkerGeometry(
+            IReadOnlyList<(double X, double Y)> points,
+            string startKind,
+            string endKind,
+            int line
+        )
         {
-            "arrow"
-                or "diamond"
-                or "open-diamond" => RouteSetting("marker-length", 9),
-            "circle" => RouteSetting("marker-width", 7),
-            _ => 0
-        };
+            var markerLength = RouteSetting("marker-length", 9);
+            var markerWidth = RouteSetting("marker-width", 7);
+            ResolvedMarker start = new(startKind, markerLength, markerWidth);
+            ResolvedMarker end = new(endKind, markerLength, markerWidth);
+            var startSegmentLength = Distance(points[0], points[1]);
+            var endSegmentLength = Distance(points[^1], points[^2]);
+            var reduced = false;
+
+            start = FitMarkerToTerminal(start, startSegmentLength, ref reduced);
+            end = FitMarkerToTerminal(end, endSegmentLength, ref reduced);
+
+            if (points.Count == 2)
+            {
+                var routeLength = startSegmentLength;
+                var available = Math.Max(0, routeLength - Math.Min(routeLength * .01, .01));
+                var requested = start.Footprint + end.Footprint;
+
+                if (requested > available && requested > 0)
+                {
+                    var scale = available / requested;
+                    start = start.Scale(scale);
+                    end = end.Scale(scale);
+                    reduced = true;
+                }
+            }
+
+            if (reduced)
+            {
+                Warn(
+                    line,
+                    "YADG-GRAPHIC-WARN-004",
+                    "Connection marker dimensions were reduced proportionally to fit the available terminal space."
+                );
+            }
+
+            return (start, end);
+        }
+
+        private static ResolvedMarker FitMarkerToTerminal(
+            ResolvedMarker marker,
+            double terminalLength,
+            ref bool reduced
+        )
+        {
+            if (marker.Kind == "none" || marker.Footprint <= terminalLength || marker.Footprint <= 0)
+            {
+                return marker;
+            }
+
+            reduced = true;
+            return marker.Scale(terminalLength / marker.Footprint);
+        }
 
         private static double Distance((double X, double Y) first, (double X, double Y) second) =>
             Math.Sqrt(
@@ -6425,13 +6479,14 @@ public static class GraphicsRenderer
         private VisualBounds? DrawMarker(
             (double X, double Y) tip,
             (double X, double Y) toward,
-            string kind,
+            ResolvedMarker marker,
             string color,
             int line,
-            XElement parent,
-            bool atStart
+            XElement parent
         )
         {
+            var kind = marker.Kind;
+
             if (kind == "none")
             {
                 return null;
@@ -6449,14 +6504,8 @@ public static class GraphicsRenderer
 
             var ux = dx / length;
             var uy = dy / length;
-            var markerLength = RouteSetting("marker-length", 9);
-            var halfWidth = RouteSetting("marker-width", 7) / 2;
-
-            if (length < markerLength)
-            {
-                markerLength = length;
-                Warn(line, "YADG-GRAPHIC-WARN-004", "A connection marker was reduced to fit its terminal segment.");
-            }
+            var markerLength = marker.Length;
+            var halfWidth = marker.Width / 2;
 
             var basePoint = (X: tip.X - ux * markerLength, Y: tip.Y - uy * markerLength);
             var px = -uy * halfWidth;
@@ -6516,7 +6565,7 @@ public static class GraphicsRenderer
             }
             else
             {
-                var radius = RouteSetting("marker-width", 7) / 2;
+                var radius = marker.Width / 2;
                 var center = (X: tip.X - ux * radius, Y: tip.Y - uy * radius);
 
                 shape = new XElement(

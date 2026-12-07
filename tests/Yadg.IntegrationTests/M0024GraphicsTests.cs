@@ -1176,12 +1176,42 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
 
         Assert.DoesNotContain(segments, segment => segment.First.X > segment.Second.X);
         Assert.Contains(segments, segment => segment.Second.X > segment.First.X);
+        Assert.True(segments.Sum(segment => Math.Sqrt(
+            Math.Pow(segment.Second.X - segment.First.X, 2) + Math.Pow(segment.Second.Y - segment.First.Y, 2)
+        )) > 0);
 
-        Assert.Contains(
-            svg.Descendants().Where(element => element.Name.LocalName == "path"),
-            element =>
-                element.Attribute("id") is null && (string?)element.Attribute("d") is not null
+        var markerPaths = svg.Descendants().Where(
+            element => element.Name.LocalName == "path"
+                && element.Attribute("id") is null
+                && (string?)element.Attribute("fill") != "none"
+        ).ToArray();
+
+        Assert.Equal(2, markerPaths.Length);
+
+        foreach (var marker in markerPaths)
+        {
+            var geometry = ParsePathCoordinates((string)marker.Attribute("d")!);
+
+            Assert.True(geometry.Max(point => point.X) - geometry.Min(point => point.X) < 9);
+            Assert.True(geometry.Max(point => point.Y) - geometry.Min(point => point.Y) < 7);
+            Assert.True(geometry.Max(point => point.X) > geometry.Min(point => point.X));
+            Assert.True(geometry.Max(point => point.Y) > geometry.Min(point => point.Y));
+        }
+
+        var circleResult = GraphicsRenderer.Render(
+            body.Replace("start-marker=diamond end-marker=arrow", "start-marker=circle end-marker=circle", StringComparison.Ordinal),
+            "short-circles"
         );
+
+        Assert.True(circleResult.IsValid, string.Join(Environment.NewLine, circleResult.Diagnostics));
+
+        var circles = XDocument.Parse(circleResult.Svg!).Descendants()
+            .Where(element => element.Name.LocalName == "circle")
+            .Select(element => (double)element.Attribute("r")!)
+            .ToArray();
+
+        Assert.Equal(2, circles.Length);
+        Assert.All(circles, radius => Assert.InRange(radius, double.Epsilon, 3.5 - double.Epsilon));
     }
 
     private static List<(double X, double Y)> ParsePathCoordinates(string path)
