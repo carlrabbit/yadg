@@ -254,7 +254,7 @@ timeline
 
 ### Three SVG producers
 
-Choose typed geometry, automatic semantic layout, or explicit data-bearing composition. Local images remain separate.
+Choose the layout that fits the figure. Local PNG/JPEG images remain separate.
 
 ## table {#table}
 
@@ -263,7 +263,6 @@ Choose typed geometry, automatic semantic layout, or explicit data-bearing compo
 | Text grid | Typed canvas |
 | DiagramForge | Semantic layout |
 | Native graphics | Explicit composition |
-| Local image | Source pixels |
 
 # Keep generated results separate {#table-text}
 
