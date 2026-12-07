@@ -475,12 +475,17 @@ connect source.right -> target.left {route=straight end-marker=none}
     public void GraphicsPreviewSelectsFenceAndPreservesPreviousOutputOnFatalInput()
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-graphics-preview-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(directory);
+
         try
         {
             var source = Path.Combine(directory, "source.md");
             var output = Path.Combine(directory, "preview.svg");
-            File.WriteAllText(source, """
+
+            File.WriteAllText(
+                source,
+                """
 ```graphic {#selected}
 version: 1
 ::: stack {width=180}
@@ -491,7 +496,8 @@ version: 1
 ```graphic {#unselected}
 this intentionally is not a valid graphics body
 ```
-""");
+"""
+            );
 
             var success = RunPreviewCli(directory, "--source", source, "--id", "selected", "--output", output);
 
@@ -501,6 +507,7 @@ this intentionally is not a valid graphics body
             Assert.Contains("Selected content", File.ReadAllText(output), StringComparison.Ordinal);
 
             File.WriteAllText(output, "previous output bytes");
+
             File.WriteAllText(source, """
 ```graphic {#broken}
 version: 1
@@ -525,12 +532,15 @@ version: 1
     public void GraphicsPreviewCannotOverwriteItsResolvedCustomTheme()
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-graphics-preview-theme-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(directory);
+
         try
         {
             var source = Path.Combine(directory, "source.md");
             var theme = Path.Combine(directory, "theme.svg");
             var config = Path.Combine(directory, "authoring.yml");
+
             File.WriteAllText(source, """
 ```graphic {#selected}
 version: 1
@@ -538,11 +548,23 @@ version: 1
 :::
 ```
 """);
+
             const string themeBytes = "{ \"version\": 1 }";
+
             File.WriteAllText(theme, themeBytes);
             File.WriteAllText(config, "yadg:\n  version: 1\ngraphics:\n  theme: theme.svg\n");
 
-            var result = RunPreviewCli(directory, "--source", source, "--id", "selected", "--config", config, "--output", theme);
+            var result = RunPreviewCli(
+                directory,
+                "--source",
+                source,
+                "--id",
+                "selected",
+                "--config",
+                config,
+                "--output",
+                theme
+            );
 
             Assert.Equal(2, result.ExitCode);
             Assert.Contains("must not overwrite", result.StandardError, StringComparison.Ordinal);
@@ -580,6 +602,7 @@ version: 1
         var parsed = MarkdownDocumentParser.Parse(markdown, Path.Combine(artifacts, "review.md"));
 
         Assert.NotNull(parsed.Document);
+
         Assert.Equal(
             body.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n'),
             parsed.Document!.FindFigure("review-graphic")?.GeneratedSource
@@ -662,16 +685,18 @@ version: 1
         params string[] arguments
     )
     {
-        var startInfo = new System.Diagnostics.ProcessStartInfo("dotnet")
+        System.Diagnostics.ProcessStartInfo startInfo = new("dotnet")
         {
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+
         startInfo.ArgumentList.Add(typeof(Yadg.Cli.Program).Assembly.Location);
         startInfo.ArgumentList.Add("graphics");
         startInfo.ArgumentList.Add("preview");
+
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
@@ -680,6 +705,7 @@ version: 1
         using var process = System.Diagnostics.Process.Start(startInfo)!;
         var standardOutput = process.StandardOutput.ReadToEndAsync();
         var standardError = process.StandardError.ReadToEndAsync();
+
         process.WaitForExit();
 
         return (process.ExitCode, standardOutput.Result, standardError.Result);
@@ -696,15 +722,18 @@ version: 1
         var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
         DocumentFormat.OpenXml.Wordprocessing.Styles styles = new(
-            new DocumentFormat.OpenXml.Wordprocessing.Style {
+            new DocumentFormat.OpenXml.Wordprocessing.Style
+            {
                 Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph,
                 StyleId = "BodyText"
             },
-            new DocumentFormat.OpenXml.Wordprocessing.Style {
+            new DocumentFormat.OpenXml.Wordprocessing.Style
+            {
                 Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Paragraph,
                 StyleId = "Caption"
             },
-            new DocumentFormat.OpenXml.Wordprocessing.Style {
+            new DocumentFormat.OpenXml.Wordprocessing.Style
+            {
                 Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table,
                 StyleId = "TableGrid"
             }
