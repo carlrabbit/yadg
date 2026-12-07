@@ -1,7 +1,7 @@
 # Milestone — Native declarative graphics
 
 **ID:** M0024
-**State:** closed complete (PR #34; not merged)
+**State:** reopened for A3 — integrated showcase examples (PR #34; not merged)
 **Type:** feature
 
 ## Goal and target capability
@@ -189,3 +189,209 @@ Append an A2 completion note with actual focused and final validation, regenerat
 **Trace:** the attributable native Codex session `codex:01a24f98-92c0-7d53-b590-eb3be5b54edb` was inspected through `2026-12-07T15:23:06.4022700Z`; the snapshot contains 837 hook-observed events and zero manual events. It reports 200 paired commands, three command starts without an end, zero paired command failures/interruption, 218 operation starts and 214 ends (six unmatched starts and two unmatched ends), two start events and no stop event, and 01:44:45.306 of unattributed gaps. No missing lifecycle or outcome event was manufactured. Sensitive fingerprints were redacted in valid JSON and Markdown copies transferred to `G:\My Drive\Transfer\YADG-M0024\Final-correction`; the snapshot includes earlier events in this same resumed native session. A2 review and trace evidence remain preserved.
 
 **Retained limits:** the accepted absence of the first implementation attempt's historical trace remains unreconstructed. Broader release qualification, consumer font substitution and Office visual fidelity remain outside the focused correction verification.
+
+
+## A3 — Native graphics in the shipped example workspace (2026-12-07)
+
+**State:** ready for integration and example authoring, followed by planner visual review. **Accepted native graphics baseline:** `be87e0c8da5bab77a9102641cf136080bddb5424`. **M0022 merged baseline:** `36d7259bb48045d54c93c5ed514703b7685a249e` (PR #35). Owner requested extending the init example before release. This is a bounded expansion of M0024, not a new renderer feature or release milestone. Original M0024 implementation and A1/A2/final-marker evidence remain accepted for unchanged behavior. Reconcile main into the existing PR branch first as already instructed; do not merge either milestone away or force-push. Preserve M0022 authoring, CLI, runtime, generator, resources and tests, M0024 graphics and tests, and both completion histories. No wholesale ours/theirs conflict resolution. Review any main advancement before integrating.
+
+### Authoring design
+
+Extend the existing 11-chapter M0022 example, not the default minimal init. Chapter 10 (`examples/showcase/workspace/chapters/10-diagram-atlas.md`) already contains 22 DiagramForge kinds. Retain every one unchanged in content, ID and order. Append one new subsection, **Three paths to native SVG** (`#atlas-native-graphics-topic`), introducing a large data-bearing portrait-oriented graphic `#atlas-native-graphics`. This is a technical explanation of YADG's three independent graphic producers and their shared passive SVG embedding boundary, not a graph benchmark, measured usage distribution, or new architecture. Explain the three source forms, that all three yield validated static SVG pictures, and that surrounding document/deck content remains native/editable. The 22-kind bar is the actual atlas family-count distribution (10 Mermaid-compatible syntax kinds, 11 conceptual kinds, 1 wireframe kind), not adoption or performance. The ten native directive kinds are not ten diagram families. Keep table values truthful: build creates authored DOCX and editable PPTX; render/publish are optional DOCX-only operations; Writer provides PDF. Use existing light graphics theme, with independent explicit `graphics: { theme: light }` (ordinary YAML mapping is equivalent) in the example's `YADG.md`. Preserve the existing four DiagramForge theme resources/config and document the independent graphics theme. No custom theme file, new asset path, new parser features or renderer redesign.
+
+The following reviewed **design seed** fixes content, relationships, hierarchy, scope and semantic figure IDs. It uses the implemented v1 constructs from the accepted A/F/E references and current grammar, but has **not been executed** by the planner. Treat dimensions, spacing, text wrapping and equivalent short wording as adjustable to obtain a warning-free, readable result at intended placement size. Keep the two shared junctions, three producer cards, quantitative bar with legend, two output cards with unequal tables and aligned footer treatment, and clear static-SVG limitation. Use exact two-space structural indentation, unique local IDs, and preserve the original source order. The intended result is a generous near-full-width portrait-page illustration with legible body/table text, clear lanes and no material clipping, overlap, unintended crossings or arbitrary empty spaces. A page may contain the heading/caption or they may be adjacent as pagination allows; do not alter global template geometry or invent a new page-placement feature. If needed, simplify wording or adjust authored width/gaps/typography rather than forcing small text or artificially expanding the page. A normal showcase must not deliberately demonstrate recovery errors.
+
+```graphic {#atlas-native-graphics caption="Three paths to native SVG and native Office artifacts"}
+version: 1
+
+::: stack {width=720 padding=12 gap=40}
+  ::: text {style=accent}
+    # Three paths to native SVG
+    Static vector figures within editable Office publications
+  :::
+  ::: row {gap=14}
+    ::: card {#grid-path}
+      ### Character grid
+
+      Typed boxes and arrows
+
+      `diagram`
+
+      ::: spacer {grow=1}
+      :::
+
+      **Authored geometry**
+    :::
+    ::: card {#forge-path}
+      ### DiagramForge
+
+      Native semantic layout
+
+      `diagramforge`
+
+      **22 atlas kinds**
+
+      ::: bar {max=22 segments="10:accent,11:updated,1:muted" height=12}
+      :::
+
+      10 syntax · 11 conceptual · 1 wireframe
+
+      ::: spacer {grow=1}
+      :::
+
+      **Computed layout**
+    :::
+    ::: card {#native-path style=accent}
+      ### Native graphics
+
+      Markdown, data and cards
+
+      `graphic`
+
+      **10 directives**
+
+      Explicit tracks, anchors and connections
+
+      ::: spacer {grow=1}
+      :::
+
+      **Authored composition**
+    :::
+  :::
+  ::: card {#svg-boundary style=accent icon=document-text}
+    ## Shared SVG boundary
+
+    Passive vector pictures · no external diagram executable
+
+    Validated before native Office embedding.
+  :::
+  ::: row {gap=18}
+    ::: card {#word}
+      ## DOCX
+
+      Native document text, captions and references
+
+      | Operation | Result |
+      |---|---|
+      | Build | `YadgPreWords` |
+      | Render | `YadgWords` |
+      | Writer PDF | `YadgPdfs` |
+      | Publish | Explicit destination |
+
+      ::: spacer {grow=1}
+      :::
+
+      ---
+
+      **Finalization is optional**
+    :::
+    ::: card {#slides}
+      ## PPTX
+
+      Editable text, tables and picture regions
+
+      | Operation | Result |
+      |---|---|
+      | Build | `YadgPresentations` |
+      | Review | Editable deck |
+
+      SVG artwork remains a picture.
+
+      ::: spacer {grow=1}
+      :::
+
+      ---
+
+      **No DOCX renderer required**
+    :::
+  :::
+:::
+
+junction combine {x=forge-path.bottom y="forge-path.bottom svg-boundary.top"}
+connect grid-path.bottom -> combine {end-marker=none}
+connect forge-path.bottom -> combine {end-marker=none}
+connect native-path.bottom -> combine {end-marker=none}
+connect combine -> svg-boundary.top {style=accent}
+junction split {x=svg-boundary.bottom y="svg-boundary.bottom word.top"}
+connect svg-boundary.bottom -> split {end-marker=none}
+connect split -> word.top
+connect split -> slides.top
+```
+
+Add a **17th slide** after the existing text-grid image slide in `examples/showcase/workspace/slides/overview.md`, using the existing reusable `image` prototype (repeat selector `#image` is permitted by PRESENTATION-AUTHORING.md; generated figure IDs must be unique within the deck). Preserve all sixteen earlier slides and all prototype selectors. This is a landscape, presentation-scale companion, not a tiny copy of the large portrait graphic. Use the existing full-image region; no new native template shape or layout.
+
+````markdown
+# Three ways to create an SVG figure {#image}
+
+```graphic {#slide-native-graphics caption="Three source forms, one SVG boundary"}
+version: 1
+
+::: stack {width=960 padding=12 gap=44 font-size=20}
+  ::: row {gap=20}
+    ::: card {#grid-path}
+      ## Character grid
+
+      Typed geometry
+
+      `diagram`
+    :::
+    ::: card {#forge-path}
+      ## DiagramForge
+
+      Native layout
+
+      `diagramforge`
+    :::
+    ::: card {#native-path style=accent}
+      ## Native graphics
+
+      Data and explicit composition
+
+      `graphic`
+    :::
+  :::
+  ::: card {#svg-boundary style=accent}
+    ## Passive SVG
+
+    ::: row {gap=30}
+      ::: text {weight=1}
+        **DOCX figures**
+        Captions and references
+      :::
+      ::: text {weight=1}
+        **PPTX pictures**
+        Native slide regions
+      :::
+    :::
+  :::
+:::
+
+junction combine {x=forge-path.bottom y="forge-path.bottom svg-boundary.top"}
+connect grid-path.bottom -> combine {end-marker=none}
+connect forge-path.bottom -> combine {end-marker=none}
+connect native-path.bottom -> combine {end-marker=none}
+connect combine -> svg-boundary.top {style=accent}
+```
+````
+
+Use chapter 07 (`07-diagrams.md`) to explain three paths rather than two, with a link/reference to the new atlas section and a concise copyable `yadg graphics preview --source chapters/10-diagram-atlas.md --id atlas-native-graphics --workspace . --output atlas-native-graphics.svg` example (run in the extracted workspace; save any ad-hoc preview outside tracked sources). Revise the existing slide's diagram-path comparison table and wording to distinguish text-grid, DiagramForge, native graphics and local raster (not a fourth SVG producer). Reconcile workspace introduction, directly affected user-facing example descriptions and `examples/showcase/INVENTORY.md`: 22 DiagramForge kinds + one native atlas graphic, 16 layout selectors used in 17 slides, native graphics theme independent. Update literal reference/slide counts only from actual output, not guesses. Keep unrelated docs/research history unchanged. Update showcase README to distinguish original M0022 proof-derived templates and generator recipe scope from the current authored example. The committed Word/PPTX proofs, templates, provenance, generator recipe and generator code **remain byte-for-byte unchanged**. They are the approved M0022 template-design baseline, not a claim that the independent proofs contain the added source-only illustration; future proof redesign is separate. The generator enumerates only figures requested by its fixed recipes; no new proof figure request or generator extension is needed for ordinary init/build. Do not rederive a template or recreate a proof to add an authored figure. Existing Markdown paths are already explicitly embedded; preserve the finite resource list and packaging notices from both milestones.
+
+### Additional obligations and local ledger
+
+These are scope additions, not new requirements on the previous A2 correction. Preserve the 13 original IDs and their exact meanings; append these three IDs to the existing ignored ledger with the following exact outcome text and pending state. This table is the planner's seed transport for the existing local ledger; do not recommit the removed operational ledger. If missing, use the A2 recovery procedure and preserve prior reported outcomes without inventing evidence. Reopen affected AC-09 (composition/integration), DOC-02 (final evidence), and AC-10 only if merge resolution actually changes the established packaging/resource contract beyond combining the existing embedded resources/notices. AC-11's accepted original reference graphics remain accepted; no blanket re-render A–G required.
+
+| ID | Material outcome | Status | Brief result / blocker |
+|---|---|---|---|
+| AC-12 | Extend the shipped example with a readable native-graphics atlas illustration and landscape companion slide, preserving all prior atlas examples, slides and proof-derived templates. | pending | |
+| AC-13 | Verify the actual extracted mixed workspace strictly builds both formats with the new native SVG figures and provide actual review graphics and representative native consumption evidence. | pending | |
+| DOC-03 | Reconcile the example's diagram guidance, theme explanation, capability inventory and historical proof/generator scope with the new authored content. | pending | |
+
+### Verification and feasibility
+
+Checked repository: M0022's exact embedded resources and extraction allowlist include YADG.md, chapter 07/10 and slides/overview.md; the existing template includes the full-image prototype. The M0022 focused init test already invokes the real built CLI and checks strict validation. Reuse/extend it narrowly to establish new embedded content, default minimal init unchanged, and actual presence of both native figures; preserve existing collision/rollback behavior and the 11 chapter paths. Do not add a new exhaustive embedded-file registry, new infrastructure or fake images. The M0022 and M0024 reports document the same Windows x64 PowerShell/.NET 10/Git/submodule, activated Word/PowerPoint and Writer/Impress and writable Transfer execution locus; native Codex trace is demonstrated. Planner checked source, not a live workstation or the new seed render. Bounded preflight: verify current SDK, clean branch/submodule, selected runtime hook readiness, and existing Office/viewer availability; if the intended review locus is unavailable report the precise limitation, do not claim a visual pass or provision software.
+
+After resolving merge conflicts and adding content, run focused M0022/M0024 checks as needed. If C# changes in integration, normalize once from a clean authorized checkpoint with the existing repo-wide policy, inspect diff, no repeat/idempotence or editorconfig re-init. If content-only changes after prior integration normalization, no extra formatter run. Run canonical `./eng/validate.ps1` once on the final integrated tree; do not require a separate full suite before adding A3. Perform one actual clean disposable example extraction using the rebuilt CLI outside repository inputs, then strict check and mixed build. Verify both new figure IDs, 22 prior atlas kinds, 11 chapters, 17 slides and expected all-16 layout coverage, no source/picture placeholders, exact SVG embedded in the resulting DOCX and PPTX, no generated artifacts in initialized workspace before build. Preview both graphics with the actual CLI and matching workspace config, inspect actual SVG visual geometry and diagnostics. Verify no unintended warning for these authored seeds; distinguish any unrelated preexisting example warnings truthfully. Ensure the actual page/slide legibility, caption, aspect ratio and placement using one real Word or Writer finalized view (e.g. existing Writer PDF rendering and actual atlas page preview) and one real PowerPoint or Impress view of the new slide on the existing authorized interactive workstation. Select the least expensive available real consumer per format, no exhaustive Office matrix or proof generation. Reuse existing M0022/M0024 accepted evidence for unchanged prior artifacts, resources and embedding, not for new output. Final installed-package qualification is explicitly deferred to the upcoming release milestone: the asset bytes change, so previous exact package approval cannot qualify the future release. Do not run repeated packing/installation, external push or publication here.
+
+Transfer actual new atlas and slide SVGs, generated DOCX/PPTX from the extracted example, the corresponding actual page/slide visual evidence, short manifest identifying source revision, diagnostics and checks, and sanitized attributable native trace report/export to `G:/My Drive/Transfer/YADG-M0024/A3`. Preserve A2/Final-correction and M0022 review bundles. No screenshots of hypothetical diagrams as evidence; normal viewer differences disclosed. Planner reviews actual graphic and target-placement evidence before acceptance. Follow A1/Workbench authority, native hooks only, no manual identity/lifecycle duplication, no new capture policy. Report any gaps and reuse the existing store. Material missing evidence prevents unqualified completion.
+
+Append an A3 completion note with actual integration revision, validation, example and artifact/trace evidence, outstanding limitations, and ledger reconciliation. Status remains awaiting planner review until the new examples are reviewed. Keep M0024 on PR #34; no merge or release publication in this assignment. Original milestone/accepted correction history remains intact.
