@@ -313,8 +313,12 @@ version: 1
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
         Assert.Equal(baseline.Dimensions, result.Dimensions);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("beyond the arranged root", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("beyond the arranged root", StringComparison.Ordinal)
+        );
 
         var path = XDocument.Parse(result.Svg!).Descendants().Single(
             element => element.Name.LocalName == "path"
@@ -535,17 +539,36 @@ connect long.top -> long.bottom {route=straight start-marker=none end-marker=non
 
         var svg = XDocument.Parse(result.Svg!);
         var text = svg.Descendants().Where(element => element.Name.LocalName == "text").ToArray();
-        var opening = Assert.Single(text, element => element.Value.Contains("Opening paragraph", StringComparison.Ordinal));
+
+        var opening = Assert.Single(
+            text,
+            element => element.Value.Contains("Opening paragraph", StringComparison.Ordinal)
+        );
+
         var middle = Assert.Single(text, element => element.Value.Contains("Middle content", StringComparison.Ordinal));
-        var closing = Assert.Single(text, element => element.Value.Contains("Closing paragraph", StringComparison.Ordinal));
+
+        var closing = Assert.Single(
+            text,
+            element => element.Value.Contains("Closing paragraph", StringComparison.Ordinal)
+        );
+
         var openingY = double.Parse((string)opening.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture);
         var middleY = double.Parse((string)middle.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture);
         var closingY = double.Parse((string)closing.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture);
-        var growPaths = svg.Descendants().Where(element => element.Name.LocalName == "path"
-                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true)
-            .Select(element => ParsePathCoordinates((string)element.Attribute("d")!)).ToArray();
 
-        Assert.True(openingY < middleY && middleY < closingY, $"Expected authored text order, got {openingY}, {middleY}, {closingY}.");
+        var growPaths = svg.Descendants().Where(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        )
+            .Select(
+                element => ParsePathCoordinates((string)element.Attribute("d")!)
+            ).ToArray();
+
+        Assert.True(
+            openingY < middleY && middleY < closingY,
+            $"Expected authored text order, got {openingY}, {middleY}, {closingY}."
+        );
+
         Assert.Equal(180, result.Dimensions!.Height, precision: 6);
         Assert.Equal(2, growPaths.Length);
         Assert.Equal(18, Math.Abs(growPaths[0][1].Y - growPaths[0][0].Y), precision: 6);
@@ -556,7 +579,11 @@ connect long.top -> long.bottom {route=straight start-marker=none end-marker=non
     public void ReferenceAHasAlignedFootersAndOnlyOrthogonalConnectionSegments()
     {
         var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(root, "docs", "research", "native-graphics-references", "A-contract.md"));
+
+        var source = File.ReadAllText(
+            Path.Combine(root, "docs", "research", "native-graphics-references", "A-contract.md")
+        );
+
         var bodyStart = source.IndexOf('\n') + 1;
         var bodyEnd = source.LastIndexOf("\n```", StringComparison.Ordinal);
         var body = source[bodyStart..bodyEnd];
@@ -566,37 +593,77 @@ connect long.top -> long.bottom {route=straight start-marker=none end-marker=non
 
         var svg = XDocument.Parse(result.Svg!);
         var content = svg.Descendants().Single(element => (string?)element.Attribute("id") == "graphic-content");
-        var cards = content.Elements().Where(element => element.Name.LocalName == "rect"
+
+        var cards = content.Elements().Where(
+            element => element.Name.LocalName == "rect"
                 && (string?)element.Attribute("stroke") == "#8093A6"
-                && double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture) > 200)
-            .Select(element =>
-            {
-                var y = double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture);
-                var height = double.Parse((string)element.Attribute("height")!, System.Globalization.CultureInfo.InvariantCulture);
-                return (Y: y, Bottom: y + height);
-            }).OrderBy(item => item.Y).ToArray();
-        var totals = content.Elements().Where(element => element.Name.LocalName == "text"
-                && element.Value.Contains("Total:", StringComparison.Ordinal))
-            .Select(element => double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture))
+                && double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture) > 200
+        )
+            .Select(
+                element =>
+                {
+                    var y = double.Parse(
+                        (string)element.Attribute("y")!,
+                        System.Globalization.CultureInfo.InvariantCulture
+                    );
+
+                    var height = double.Parse(
+                        (string)element.Attribute("height")!,
+                        System.Globalization.CultureInfo.InvariantCulture
+                    );
+
+                    return (Y: y, Bottom: y + height);
+                }
+            ).OrderBy(
+                item => item.Y
+            ).ToArray();
+
+        var totals = content.Elements().Where(
+            element => element.Name.LocalName == "text"
+                && element.Value.Contains("Total:", StringComparison.Ordinal)
+        )
+            .Select(
+                element => double.Parse(
+                    (string)element.Attribute("y")!,
+                    System.Globalization.CultureInfo.InvariantCulture
+                )
+            )
             .ToArray();
 
         Assert.Equal(2, cards.Length);
         Assert.Equal(cards[0].Bottom, cards[1].Bottom, precision: 6);
         Assert.Equal(2, totals.Length);
         Assert.Equal(totals[0], totals[1], precision: 6);
-        Assert.Contains(content.Elements(), element => element.Name.LocalName == "rect"
-            && (string?)element.Attribute("fill") == "#CBD5E1"
-            && double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture) > 490
-            && double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture) < totals[0]);
 
-        var paths = svg.Descendants().Where(element => element.Name.LocalName == "path"
-                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true).ToArray();
+        Assert.Contains(
+            content.Elements(),
+            element => element.Name.LocalName == "rect"
+                && (string?)element.Attribute("fill") == "#CBD5E1"
+                && double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture) > 490
+                && double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture) < totals[0]
+        );
+
+        var paths = svg.Descendants().Where(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        ).ToArray();
+
         Assert.Equal(3, paths.Length);
-        Assert.All(paths, path => Assert.All(ParsePathCoordinates((string)path.Attribute("d")!).Zip(
-                ParsePathCoordinates((string)path.Attribute("d")!).Skip(1)), segment =>
-            Assert.True(Math.Abs(segment.First.X - segment.Second.X) < 1e-8
-                || Math.Abs(segment.First.Y - segment.Second.Y) < 1e-8,
-                $"Reference A contains a diagonal default route: {segment.First} -> {segment.Second}.")));
+
+        Assert.All(
+            paths,
+            path => Assert.All(
+                ParsePathCoordinates((string)path.Attribute("d")!).Zip(
+                    ParsePathCoordinates((string)path.Attribute("d")!).Skip(1)
+                ),
+                segment =>
+            Assert.True(
+                Math.Abs(segment.First.X - segment.Second.X) < 1e-8
+                    || Math.Abs(segment.First.Y - segment.Second.Y) < 1e-8,
+                $"Reference A contains a diagonal default route: {segment.First} -> {segment.Second}."
+            )
+            )
+        );
     }
 
     [Fact]
@@ -628,7 +695,11 @@ version: 1
 
         var rowResult = GraphicsRenderer.Render(row, "row-stretch");
         var gridResult = GraphicsRenderer.Render(grid, "grid-stretch");
-        var rowConnected = GraphicsRenderer.Render(row + "\nconnect stretch.right -> fixed.left {route=straight}\n", "row-stretch");
+
+        var rowConnected = GraphicsRenderer.Render(
+            row + "\nconnect stretch.right -> fixed.left {route=straight}\n",
+            "row-stretch"
+        );
 
         Assert.True(rowResult.IsValid, string.Join(Environment.NewLine, rowResult.Diagnostics));
         Assert.True(gridResult.IsValid, string.Join(Environment.NewLine, gridResult.Diagnostics));
@@ -662,16 +733,25 @@ connect a.right -> b.bottom {end-marker=none}
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
 
-        var path = XDocument.Parse(result.Svg!).Descendants().Single(element =>
-            element.Name.LocalName == "path"
-                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(
+            element =>
+                element.Name.LocalName == "path"
+                    && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         var coordinates = ParsePathCoordinates((string)path.Attribute("d")!);
 
         Assert.True(coordinates.Count >= 2);
-        Assert.All(coordinates.Zip(coordinates.Skip(1)), segment =>
-            Assert.True(Math.Abs(segment.First.X - segment.Second.X) < 1e-8
-                || Math.Abs(segment.First.Y - segment.Second.Y) < 1e-8,
-                $"Default orthogonal route contains diagonal segment {segment.First} -> {segment.Second}."));
+
+        Assert.All(
+            coordinates.Zip(coordinates.Skip(1)),
+            segment =>
+                Assert.True(
+                    Math.Abs(segment.First.X - segment.Second.X) < 1e-8
+                        || Math.Abs(segment.First.Y - segment.Second.Y) < 1e-8,
+                    $"Default orthogonal route contains diagonal segment {segment.First} -> {segment.Second}."
+                )
+        );
     }
 
     [Fact]
@@ -698,11 +778,18 @@ connect source.right -> target.left {end-marker=none}
         var result = GraphicsRenderer.Render(body, "local-route-choice");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("obstacle", StringComparison.Ordinal));
 
-        var path = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "path"
-            && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("obstacle", StringComparison.Ordinal)
+        );
+
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         var points = ParsePathCoordinates((string)path.Attribute("d")!);
 
         Assert.True(points.Count >= 3);
@@ -730,9 +817,12 @@ connect a.right -> b.left {via=near start-marker=none end-marker=none}
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
 
-        var path = XDocument.Parse(result.Svg!).Descendants().Single(element =>
-            element.Name.LocalName == "path"
-                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(
+            element =>
+                element.Name.LocalName == "path"
+                    && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         var points = ParsePathCoordinates((string)path.Attribute("d")!);
 
         Assert.True(points.Count >= 3);
@@ -754,10 +844,15 @@ connect a.right -> b.in {start-marker=none end-marker=none}
 """;
 
         var facingResult = GraphicsRenderer.Render(facing, "facing-stubs");
+
         Assert.True(facingResult.IsValid, string.Join(Environment.NewLine, facingResult.Diagnostics));
-        var facingPath = XDocument.Parse(facingResult.Svg!).Descendants().Single(element =>
-            element.Name.LocalName == "path"
-                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+
+        var facingPath = XDocument.Parse(facingResult.Svg!).Descendants().Single(
+            element =>
+                element.Name.LocalName == "path"
+                    && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         var facingPoints = ParsePathCoordinates((string)facingPath.Attribute("d")!);
 
         Assert.True(facingPoints.Count >= 3);
@@ -784,11 +879,18 @@ connect first -> second {route=orthogonal via="out back" end-marker=none}
         var result = GraphicsRenderer.Render(body, "degenerate-via-recovery");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("square loop was added", StringComparison.Ordinal));
 
-        var path = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "path"
-            && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("square loop was added", StringComparison.Ordinal)
+        );
+
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         var points = ParsePathCoordinates((string)path.Attribute("d")!);
 
         Assert.True(points.Count >= 7);
@@ -819,8 +921,12 @@ connect source.bottom -> target.top {route=straight start-marker=none end-marker
         var result = GraphicsRenderer.Render(body, "diagonal-text-obstacle");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("text at line", StringComparison.Ordinal));
+
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("text at line", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -845,8 +951,12 @@ connect records.selected -> target.left {route=straight start-marker=none end-ma
         var result = GraphicsRenderer.Render(body, "table-cell-collision");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("row 1 cell 2", StringComparison.Ordinal));
+
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("row 1 cell 2", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -871,8 +981,12 @@ connect upper -> lower {route=straight start-marker=none end-marker=none}
         var result = GraphicsRenderer.Render(body, "label-path-crossing");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("crosses unrelated label", StringComparison.Ordinal));
+
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("crosses unrelated label", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -899,8 +1013,12 @@ connect start -> finish {route=straight end-marker=none}
         var result = GraphicsRenderer.Render(body, "tangent-route");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("obstruction", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("obstruction", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -924,20 +1042,40 @@ connect a.right -> b.left {route=straight label="over text"}
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
 
         var svg = XDocument.Parse(result.Svg!);
+
         var ids = svg.Root!.Elements().Where(element => element.Name.LocalName == "g")
-            .Select(element => (string?)element.Attribute("id") ?? string.Empty).ToArray();
+            .Select(
+                element => (string?)element.Attribute("id") ?? string.Empty
+            ).ToArray();
 
         Assert.Equal(
             ["graphic-backgrounds", "graphic-connections", "graphic-content", "graphic-overlays"],
-            ids);
+            ids
+        );
+
         var groups = svg.Root!.Elements().Where(element => element.Name.LocalName == "g")
-            .ToDictionary(element => (string)element.Attribute("id")!, StringComparer.Ordinal);
-        Assert.Contains(groups["graphic-connections"].Elements(), element => element.Name.LocalName == "path"
-            && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
-        Assert.Contains(groups["graphic-content"].Descendants(), element => element.Name.LocalName == "text"
-            && element.Value == "Source");
-        Assert.Contains(groups["graphic-overlays"].Descendants(), element => element.Name.LocalName == "text"
-            && element.Value == "over text");
+            .ToDictionary(
+                element => (string)element.Attribute("id")!,
+                StringComparer.Ordinal
+            );
+
+        Assert.Contains(
+            groups["graphic-connections"].Elements(),
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
+        Assert.Contains(
+            groups["graphic-content"].Descendants(),
+            element => element.Name.LocalName == "text"
+                && element.Value == "Source"
+        );
+
+        Assert.Contains(
+            groups["graphic-overlays"].Descendants(),
+            element => element.Name.LocalName == "text"
+                && element.Value == "over text"
+        );
     }
 
     [Fact]
@@ -966,24 +1104,41 @@ version: 1
         var baseline = GraphicsRenderer.Render(noPort, "port-overflow");
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        var resultCard = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "rect"
-            && (string?)element.Attribute("stroke") == "#8093A6");
-        var baselineCard = XDocument.Parse(baseline.Svg!).Descendants().Single(element => element.Name.LocalName == "rect"
-            && (string?)element.Attribute("stroke") == "#8093A6");
+
+        var resultCard = XDocument.Parse(result.Svg!).Descendants().Single(
+            element => element.Name.LocalName == "rect"
+                && (string?)element.Attribute("stroke") == "#8093A6"
+        );
+
+        var baselineCard = XDocument.Parse(baseline.Svg!).Descendants().Single(
+            element => element.Name.LocalName == "rect"
+                && (string?)element.Attribute("stroke") == "#8093A6"
+        );
 
         foreach (var attribute in new[] { "x", "y", "width", "height" })
         {
             Assert.Equal((string?)baselineCard.Attribute(attribute), (string?)resultCard.Attribute(attribute));
         }
 
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
-            && diagnostic.Message.Contains("beyond the arranged root", StringComparison.Ordinal));
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
+                && diagnostic.Message.Contains("beyond the arranged root", StringComparison.Ordinal)
+        );
 
         var svg = XDocument.Parse(result.Svg!);
+
         var viewBox = ((string)svg.Root!.Attribute("viewBox")!).Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(value => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            .Select(
+                value => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture)
+            ).ToArray();
+
         Assert.Equal(4, viewBox.Length);
-        Assert.True(viewBox[0] < 0, $"Expected the outside label to expand the negative viewBox origin, got {viewBox[0]}.");
+
+        Assert.True(
+            viewBox[0] < 0,
+            $"Expected the outside label to expand the negative viewBox origin, got {viewBox[0]}."
+        );
     }
 
     [Fact]
@@ -1007,16 +1162,26 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
 
         var svg = XDocument.Parse(result.Svg!);
-        var edge = svg.Descendants().Single(element => element.Name.LocalName == "path"
-                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+
+        var edge = svg.Descendants().Single(
+            element => element.Name.LocalName == "path"
+                && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
+        );
+
         var points = ParsePathCoordinates((string)edge.Attribute("d")!);
 
         Assert.True(points.Count >= 2);
+
         var segments = points.Zip(points.Skip(1)).ToArray();
+
         Assert.DoesNotContain(segments, segment => segment.First.X > segment.Second.X);
         Assert.Contains(segments, segment => segment.Second.X > segment.First.X);
-        Assert.Contains(svg.Descendants().Where(element => element.Name.LocalName == "path"), element =>
-            element.Attribute("id") is null && (string?)element.Attribute("d") is not null);
+
+        Assert.Contains(
+            svg.Descendants().Where(element => element.Name.LocalName == "path"),
+            element =>
+                element.Attribute("id") is null && (string?)element.Attribute("d") is not null
+        );
     }
 
     private static List<(double X, double Y)> ParsePathCoordinates(string path)
@@ -1026,9 +1191,11 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
 
         for (var index = 1; index + 1 < parts.Length; index += 3)
         {
-            coordinates.Add((
-                double.Parse(parts[index], System.Globalization.CultureInfo.InvariantCulture),
-                double.Parse(parts[index + 1], System.Globalization.CultureInfo.InvariantCulture)));
+            coordinates.Add(
+                (
+                    double.Parse(parts[index], System.Globalization.CultureInfo.InvariantCulture),
+                    double.Parse(parts[index + 1], System.Globalization.CultureInfo.InvariantCulture))
+            );
         }
 
         return coordinates;
@@ -1036,9 +1203,16 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
 
     private static void AssertCardHeightContrast(string svg)
     {
-        var cards = XDocument.Parse(svg).Descendants().Where(element => element.Name.LocalName == "rect"
-                && (string?)element.Attribute("stroke") == "#8093A6")
-            .Select(element => double.Parse((string)element.Attribute("height")!, System.Globalization.CultureInfo.InvariantCulture))
+        var cards = XDocument.Parse(svg).Descendants().Where(
+            element => element.Name.LocalName == "rect"
+                && (string?)element.Attribute("stroke") == "#8093A6"
+        )
+            .Select(
+                element => double.Parse(
+                    (string)element.Attribute("height")!,
+                    System.Globalization.CultureInfo.InvariantCulture
+                )
+            )
             .Order().ToArray();
 
         Assert.Equal(2, cards.Length);

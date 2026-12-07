@@ -50,7 +50,10 @@ public sealed class GraphicTheme
 
     public Dictionary<string, Dictionary<string, string>> Defaults { get; init; } = new(StringComparer.Ordinal);
 
-    public Dictionary<string, Dictionary<string, Dictionary<string, string>>> Styles { get; init; } = new(
+    public Dictionary<string, Dictionary<string, Dictionary<string, string>>> Styles
+    {
+        get; init;
+    } = new(
         StringComparer.Ordinal
     );
 
@@ -841,11 +844,12 @@ public sealed class GraphicTheme
             else if (key is "fontRole" && value is not ("sans" or "mono")
                 || key is "fontWeight" && value is not ("normal" or "bold")
                 || key is "fontStyle" && value is not ("normal" or "italic")
-                || key is "textAlign" && value is not (
-                    "left"
-                    or "center"
-                    or "right"
-                ))
+                || key is "textAlign"
+                    && value is not (
+                        "left"
+                        or "center"
+                        or "right"
+                    ))
             {
                 diagnostics.Add(
                     new(
@@ -864,7 +868,9 @@ public sealed class GraphicTheme
                     !double.IsFinite(numeric)
                     || ((key is "fontSize"
                         or "size"
-                        or "height") ? numeric <= 0 : numeric < 0)
+                        or "height")
+                        ? numeric <= 0
+                        : numeric < 0)
                 ))
             {
                 diagnostics.Add(

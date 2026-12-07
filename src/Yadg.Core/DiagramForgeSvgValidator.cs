@@ -69,7 +69,10 @@ public static partial class DiagramForgeSvgValidator
         try
         {
             XmlReaderSettings settings = new()
-            { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            };
 
             using var reader = XmlReader.Create(new StringReader(svg), settings);
 

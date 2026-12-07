@@ -215,7 +215,10 @@ internal static class GraphicParser
             var lineNumber = index;
 
             GraphicNode node = new()
-            { Kind = kind, Line = lineNumber };
+            {
+                Kind = kind,
+                Line = lineNumber
+            };
 
             foreach (var pair in attrs)
             {

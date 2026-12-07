@@ -222,10 +222,10 @@ public static class MarkdownDocumentParser
                 for (var j = i + 1; j < blocks.Count; j++)
                 {
                     if (blocks[j] is YadgHeading next && next.Level <= heading.Level)
-                {
-                    end = j;
-                    break;
-                }
+                    {
+                        end = j;
+                        break;
+                    }
                 }
 
                 AddReference(
@@ -527,7 +527,10 @@ public static class MarkdownDocumentParser
                     diagramMetadata.Groups["caption"].Value,
                     "<generated-diagram.svg>",
                     location
-                ) { GeneratedSvg = parsed.Model.Svg };
+                )
+                {
+                    GeneratedSvg = parsed.Model.Svg
+                };
             }
 
             if (diagramsAutoDetect
@@ -563,7 +566,8 @@ public static class MarkdownDocumentParser
                 {
                     if (id is not null)
                     {
-                        return new YadgFigure(id, caption ?? string.Empty, "<generated-diagram.svg>", location) {
+                        return new YadgFigure(id, caption ?? string.Empty, "<generated-diagram.svg>", location)
+                        {
                             GeneratedSvg = parsed.Model.Svg
                         };
                     }
@@ -647,7 +651,11 @@ public static class MarkdownDocumentParser
                 location,
                 null,
                 forgeSource
-            ) { SourceLine = block.Line + 1, GeneratedSourceType = GeneratedSourceType.DiagramForge };
+            )
+            {
+                SourceLine = block.Line + 1,
+                GeneratedSourceType = GeneratedSourceType.DiagramForge
+            };
         }
 
         if (block is ParagraphBlock paragraph)
@@ -771,7 +779,8 @@ public static class MarkdownDocumentParser
             ).ToArray()
         ).ToArray();
 
-        return new YadgTable(id, legacyHeader, legacyRows, caption) {
+        return new YadgTable(id, legacyHeader, legacyRows, caption)
+        {
             GridHeader = isGridTable ? gridHeader : null,
             GridRows = isGridTable ? dataRows : null,
             IsGridTable = isGridTable
@@ -1141,9 +1150,15 @@ public static class MarkdownDocumentParser
             ? string.Empty
             : string.Concat(
                 inline.Select(
-                    i => i switch { LiteralInline literal => literal.Content.ToString(), EmphasisInline emphasis => InlineText(
-                        emphasis
-                    ), LineBreakInline => " ", _ => string.Empty }
+                    i => i switch
+                    {
+                        LiteralInline literal => literal.Content.ToString(),
+                        EmphasisInline emphasis => InlineText(
+                            emphasis
+                        ),
+                        LineBreakInline => " ",
+                        _ => string.Empty
+                    }
                 )
             );
 
