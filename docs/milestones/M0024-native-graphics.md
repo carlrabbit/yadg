@@ -86,7 +86,7 @@ This explicit amendment supersedes the earlier Workbench-specific statements in 
 
 ## Completion note (2026-12-07)
 
-**State:** implementation complete on the existing PR branch. Code and focused verification checkpoint: `e71a2651a7d8361dfbd36c019d056cf44ef9334b` (milestone-note commit follows). All 13 original obligations were reconciled; no planning authority or DiagramForge pin changed.
+**State:** implementation complete on the existing PR branch. Code and focused verification checkpoint: `e71a2651a7d8361dfbd36c019d056cf44ef9334b`; completion note added in the final PR commits. All 13 original obligations were reconciled; no planning authority or DiagramForge pin changed.
 
 **Validation:** `dotnet autoformat init` migrated the retired managed IDE0004/IDE0005 severity entries in a separate policy commit. `dotnet autoformat normalize` completed at clean agent-owned checkpoints; inspected mechanical diffs and retained M0024 implementation/test formatting separately, leaving the pinned DiagramForge checkout unchanged. Final focused suite passed **19/19**. Final `./eng/validate.ps1` passed: **242/242** integration tests, pinned fixture provenance checks, and repository hygiene. The strict `./eng/pack.ps1 -OutputPath artifacts/M0024/package-final` verifier passed for the isolated `Yadg.1.2.0.nupkg`; an isolated local tool install successfully previewed fixture F, including embedded Heroicons data. Package inspection confirmed the expected DiagramForge, Heroicons and Liberation Fonts notices, no bundled font binaries and no separate DiagramForge dependency.
 
