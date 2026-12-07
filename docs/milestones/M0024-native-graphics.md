@@ -1,7 +1,7 @@
 # Milestone — Native declarative graphics
 
 **ID:** M0024
-**State:** awaiting planner visual review — A3 integrated showcase examples (PR #34; not merged)
+**State:** complete (A3) — owner and planner accepted 2026-12-07; PR #34; not released
 **Type:** feature
 
 ## Goal and target capability
@@ -411,3 +411,11 @@ The workstation was locked during this run. The review bundle therefore contains
 The attributable native Codex session is `codex:01a24f98-92c0-7d53-b590-eb3be5b54edb`. Its sanitized review export contains 1,231 hook-observed events, zero manual events, and 361 paired commands (none reported failed/interrupted). At report time, four command starts lacked ends and two command ends were unmatched; the report also lists six unmatched declared MCP starts, three MCP ends and four file-patch starts. Combined observed coverage was 00:46:42.182, with 03:26:17.440 of unattributed gaps; no session-stop event was observed before report generation. The 728 sensitive command fingerprints were redacted from the JSON export and report; no raw store or unrelated session was transferred. The report identifies no recorder failure. These are observation gaps, not reconstructed failures. The prior accepted absence of the first implementation attempt's historical trace remains unreconstructed.
 
 AC-09, AC-12, AC-13, DOC-02 and DOC-03 are reconciled as done in the ignored local `.execution/M0024.md`; the other original obligations retain their prior evidence and statuses. AC-10 remains done because main integration only combined the existing explicit resource list with the native graphics packaging/notices contract. Installed-package qualification, full release qualification and interactive Office review remain deferred. No merge or publication was performed; planner visual review is the remaining milestone gate.
+
+## Final planner acceptance (2026-12-07)
+
+**Outcome: Accept.** Reviewed integrated PR revision `4fc814a7b477a0f487a7365cd85b23af9d463530`, with implementation validation reported at `ed67f56d14b4695b5505b8ca13686e8e2df10393`. Owner approved the final Word document and authorized merging PR #34. A3's atlas and presentation graphic placement are accepted. The preceding A1, A2 and final marker correction evidence remains accepted; all sixteen effective obligations are reconciled on the basis of the reported local ledger and reviewed deliverables. The ignored local ledger was not directly accessible to the planner.
+
+The reported canonical validation passed 274/274 integration tests; the extracted example strictly checked and built both formats, preserving the 22 DiagramForge atlas kinds, 11 chapters, 16 layout selectors across 17 slides, and proof/template/generator assets. Planner reviewed the actual review bundle, embedded SVGs, generated page/slide evidence and attributable native Codex trace. The implementation and Windows test outcomes were not independently rerun. The historical first-attempt trace absence remains an accepted limitation; later native recording is demonstrated. Real headless Writer/Impress rendering and owner visual approval are accepted for milestone closure despite the unavailable interactive workstation session. Exact integrated installed-package qualification and remaining release-level Office compatibility checks are deferred to release readiness.
+
+No runtime changes are required for closure. Merge is authorized; package publication is not. Preserve the reviewed implementation and all historical completion evidence.
