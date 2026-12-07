@@ -497,7 +497,10 @@ version: 1
         var parsed = MarkdownDocumentParser.Parse(markdown, Path.Combine(artifacts, "review.md"));
 
         Assert.NotNull(parsed.Document);
-        Assert.Equal(body, parsed.Document!.FindFigure("review-graphic")?.GeneratedSource);
+        Assert.Equal(
+            body.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n'),
+            parsed.Document!.FindFigure("review-graphic")?.GeneratedSource
+        );
 
         List<Diagnostic> dispatchDiagnostics = new();
 
