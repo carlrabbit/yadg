@@ -1220,6 +1220,7 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
         Assert.True(circleResult.IsValid, string.Join(Environment.NewLine, circleResult.Diagnostics));
 
         var circleSvg = XDocument.Parse(circleResult.Svg!);
+
         var circles = circleSvg.Descendants()
             .Where(
                 element => element.Name.LocalName == "circle"
@@ -1227,6 +1228,7 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
             .ToArray();
 
         Assert.Equal(2, circles.Length);
+
         Assert.All(
             circles,
             circle => Assert.InRange((double)circle.Attribute("r")!, double.Epsilon, 3.5 - double.Epsilon)
@@ -1236,6 +1238,7 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
             element => element.Name.LocalName == "path"
                 && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
         );
+
         var circleLine = ParsePathCoordinates((string)circleEdge.Attribute("d")!);
 
         Assert.InRange(
@@ -1243,6 +1246,7 @@ connect a.right -> b.left {route=straight start-marker=diamond end-marker=arrow}
             0,
             1e-8
         );
+
         Assert.InRange(
             Math.Abs(circleLine[^1].X - ((double)circles[1].Attribute("cx")! - (double)circles[1].Attribute("r")!)),
             0,

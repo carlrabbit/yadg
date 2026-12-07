@@ -5196,7 +5196,7 @@ public static class GraphicsRenderer
                     );
 
                     var radius = RouteSetting("point-radius", 3);
-                    VisualBounds bounds = new VisualBounds(point.X - radius, point.Y - radius, 2 * radius, 2 * radius);
+                    VisualBounds bounds = new(point.X - radius, point.Y - radius, 2 * radius, 2 * radius);
 
                     IncludeBounds(bounds);
 
@@ -6766,7 +6766,7 @@ public static class GraphicsRenderer
                         )
                     );
 
-                    VisualBounds markBounds = new VisualBounds(
+                    VisualBounds markBounds = new(
                         point.X - radius,
                         point.Y - radius,
                         2 * radius,
@@ -6821,7 +6821,7 @@ public static class GraphicsRenderer
                         )
                     );
 
-                    VisualBounds labelBounds = new VisualBounds(textX, y - height / 2, width, height);
+                    VisualBounds labelBounds = new(textX, y - height / 2, width, height);
 
                     IncludeBounds(labelBounds);
 
@@ -6919,7 +6919,7 @@ public static class GraphicsRenderer
                     )
                 );
 
-                VisualBounds labelBounds = new VisualBounds(textX, cy - height / 2, width, height);
+                VisualBounds labelBounds = new(textX, cy - height / 2, width, height);
 
                 IncludeBounds(labelBounds);
                 return labelBounds;
