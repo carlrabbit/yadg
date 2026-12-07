@@ -134,8 +134,10 @@ try {
         $packagedDll = Join-Path $root 'packaged-yadg.dll'
         [IO.Compression.ZipFileExtensions]::ExtractToFile($packagedYadg, $packagedDll, $true)
         $packagedDllSha = Get-Sha256 $packagedDll
-        $assemblyArchitecture = [Reflection.AssemblyName]::GetAssemblyName($packagedDll).ProcessorArchitecture.ToString()
-        Add-Check 'package-x64-assembly' ($assemblyArchitecture -eq 'Amd64') "Packaged yadg.dll processor architecture is $assemblyArchitecture."
+        $peStream = [IO.File]::OpenRead($packagedDll)
+        try { $peReader = [System.Reflection.PortableExecutable.PEReader]::new($peStream); try { $assemblyArchitecture = $peReader.PEHeaders.CoffHeader.Machine.ToString() } finally { $peReader.Dispose() } }
+        finally { $peStream.Dispose() }
+        Add-Check 'package-x64-assembly' ($assemblyArchitecture -eq 'Amd64') "Packaged yadg.dll PE machine is $assemblyArchitecture."
     } finally { $archive.Dispose() }
     $hostInfo['package'] = [ordered]@{ id = 'Yadg'; version = $version; sha256 = $packageSha; file = [IO.Path]::GetFileName($package); entryCount = $entries.Count }
 
