@@ -253,7 +253,7 @@ M0025 adapts the existing M0015 exact-package consumer smoke, using the current 
 ./eng/test-release-tier4.ps1 -PackagePath artifacts/package/Yadg.1.3.0.nupkg
 ```
 
-Optional -EvidenceRoot (default artifacts/release/evidence/M0025) and -LibreOfficePath (default C:\Program Files\LibreOffice\program\soffice.com) remain. Until implementation lands, existing script is eng/test-m0015-tier4.ps1; M0025 renames/adapts it and documents actual command. Current exact-candidate checks include all three SVG producers, graphics preview, both init forms, actual embedded showcase DOCX/PPTX, real Word/Writer/PowerPoint/Impress, package resources/notices and local-only push. No repeat historical matrices. Record actual SDK/runtime and consumer versions.
+Optional -EvidenceRoot (default artifacts/release/evidence/M0025) and -LibreOfficePath (default C:\Program Files\LibreOffice\program\soffice.com) remain. M0025 renames/adapts the historical eng/test-m0015-tier4.ps1 implementation as eng/test-release-tier4.ps1. Current exact-candidate checks include all three SVG producers, graphics preview, both init forms, actual embedded showcase DOCX/PPTX, real Word/Writer/PowerPoint/Impress, package resources/notices and local-only push. No repeat historical matrices. Record actual SDK/runtime and consumer versions.
 
 ## Help and documentation release surface
 

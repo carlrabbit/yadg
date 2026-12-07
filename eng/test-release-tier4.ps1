@@ -1,13 +1,15 @@
-# M0015 installed-candidate release smoke. It never builds or packs: it installs the exact package supplied and drives the installed shim.
+# M0025 installed-candidate release smoke. It never builds or packs: it installs the exact package supplied and drives the installed shim.
 param(
     [Parameter(Mandatory = $true)][string] $PackagePath,
-    [string] $EvidenceRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/release/evidence/M0015'),
+    [string] $EvidenceRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/release/evidence/M0025'),
     [string] $LibreOfficePath = 'C:\Program Files\LibreOffice\program\soffice.com'
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $sample = Join-Path $repo 'tests/release/m0015-consumer/workspace'
+$showcaseSource = Join-Path $repo 'examples/showcase/workspace'
+$graphicsGuide = Join-Path $repo 'docs/user/NATIVE-GRAPHICS.md'
 $evidence = [IO.Path]::GetFullPath($EvidenceRoot)
 $run = Join-Path $evidence ('run-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $root = Join-Path $run 'work'
@@ -70,10 +72,27 @@ function Read-ZipText($archive, [string] $entryName) {
     try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
+function Get-ZipEntrySha256($entry) {
+    $stream = $entry.Open()
+    $memory = [IO.MemoryStream]::new()
+    try { $stream.CopyTo($memory); [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($memory.ToArray())) }
+    finally { $memory.Dispose(); $stream.Dispose() }
+}
+
 try {
+    # 0. Authorized target locus and central release version.
+    $runtimeInfo = [Runtime.InteropServices.RuntimeInformation]
+    Add-Check 'host-windows-x64' (($runtimeInfo.IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows)) -and ($runtimeInfo.OSArchitecture.ToString() -eq 'X64')) "OS=$($runtimeInfo.OSDescription); architecture=$($runtimeInfo.OSArchitecture)."
+    $hostInfo['platform'] = [ordered]@{ os = $runtimeInfo.OSDescription; osArchitecture = $runtimeInfo.OSArchitecture.ToString(); processArchitecture = $runtimeInfo.ProcessArchitecture.ToString() }
+
     # 1. Package identity and hygiene.
     $props = [xml](Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw)
     $version = [string]$props.Project.PropertyGroup.VersionPrefix
+    $versionSuffix = [string]$props.Project.PropertyGroup.VersionSuffix
+    Add-Check 'central-release-version' (($version -eq '1.3.0') -and [string]::IsNullOrEmpty($versionSuffix)) "VersionPrefix=$version; VersionSuffix='$versionSuffix'."
+    $readmeSource = Get-Content -LiteralPath (Join-Path $repo 'README.md') -Raw
+    $changelogSource = Get-Content -LiteralPath (Join-Path $repo 'CHANGELOG.md') -Raw
+    Add-Check 'release-documentation-version' (($readmeSource -match 'dotnet tool install --global Yadg --version 1\.3\.0') -and ($changelogSource -match '(?m)^### YADG 1\.3\.0$') -and ($changelogSource -notmatch '(?m)^## 1\.3\.0\s+—')) 'README install version and Unreleased 1.3.0 changelog agree; no release date is assigned.'
     $package = [IO.Path]::GetFullPath($PackagePath)
     Add-Check 'package-path' ((Test-Path -LiteralPath $package -PathType Leaf) -and ([IO.Path]::GetFileName($package) -eq "Yadg.$version.nupkg")) "Expected Yadg.$version.nupkg at $package."
     $packageSha = Get-Sha256 $package
@@ -85,21 +104,39 @@ try {
         $reader = [IO.StreamReader]::new($nuspecEntry.Open()); try { [xml] $nuspec = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $meta = $nuspec.package.metadata
         Add-Check 'package-identity' (([string]$meta.id -eq 'Yadg') -and ([string]$meta.version -eq $version)) "Found $($meta.id) $($meta.version)."
+        Add-Check 'package-readme-license-identity' (((Read-ZipText $archive 'README.md') -eq (Get-Content -LiteralPath (Join-Path $repo 'README.md') -Raw)) -and ((Read-ZipText $archive 'LICENSE') -eq (Get-Content -LiteralPath (Join-Path $repo 'LICENSE') -Raw))) 'Packaged README and license match the candidate source files.'
         $packageType = @($meta.packageTypes.packageType | ForEach-Object { $_.name })
         Add-Check 'package-dotnet-tool' ($packageType -contains 'DotnetTool') "Package types: $($packageType -join ', ')."
         $hasYadgDll = @($entries | Where-Object { $_ -match '^tools/.*/yadg\.dll$' }).Count -gt 0
         Add-Check 'package-command' $hasYadgDll 'Tool runtime yadg.dll is present.'
-        Add-Check 'package-license-readme' (($entries -contains 'LICENSE') -and ($entries -contains 'README.md') -and ($entries -contains 'THIRD-PARTY-NOTICES/DiagramForge/LICENSE')) 'README, MIT and bundled DiagramForge notice are present.'
+        Add-Check 'package-license-readme-notices' (($entries -contains 'LICENSE') -and ($entries -contains 'README.md') -and ($entries -contains 'THIRD-PARTY-NOTICES/DiagramForge/LICENSE') -and ($entries -contains 'THIRD-PARTY-NOTICES/Heroicons/LICENSE') -and ($entries -contains 'THIRD-PARTY-NOTICES/LiberationFonts/LICENSE')) 'README, MIT, Heroicons MIT, Liberation Fonts OFL and DiagramForge notices are present.'
+        $noticeChecks = @(
+            @('THIRD-PARTY-NOTICES/DiagramForge/LICENSE', (Join-Path $repo 'third-party/DiagramForge/LICENSE')),
+            @('THIRD-PARTY-NOTICES/Heroicons/LICENSE', (Join-Path $repo 'src/Yadg.Core/Graphics/Resources/Heroicons-LICENSE.txt')),
+            @('THIRD-PARTY-NOTICES/LiberationFonts/LICENSE', (Join-Path $repo 'src/Yadg.Core/Graphics/Resources/LiberationFonts-LICENSE.txt'))
+        )
+        $noticesMatch = $true
+        foreach ($notice in $noticeChecks) { if ((Read-ZipText $archive $notice[0]) -ne (Get-Content -LiteralPath $notice[1] -Raw)) { $noticesMatch = $false } }
+        Add-Check 'package-notice-source-identity' $noticesMatch 'All three packaged notices match their repository originals byte-for-text.'
         $hasDiagramForgeDll = @($entries | Where-Object { $_ -match '^tools/.*/DiagramForge\.dll$' }).Count -gt 0
         Add-Check 'package-bundled-diagramforge' $hasDiagramForgeDll 'DiagramForge runtime is bundled in the tool.'
         $dependencies = @($meta.dependencies.group.dependency + $meta.dependencies.dependency | Where-Object { $_ } | ForEach-Object { [string]$_.id })
         Add-Check 'package-no-separate-diagramforge' (-not ($dependencies -contains 'DiagramForge')) "Dependencies: $($dependencies -join ', ')."
-        $forbidden = @($entries | Where-Object { $_ -match '(^|/)(\.git|\.execution|\.review|artifacts|tests|fixtures|bin|obj)/' -or $_ -match 'Microsoft\.Office\.(Interop|Core)' -or $_ -match '(?i)(\.env|credential|secret)' })
+        $forbidden = @($entries | Where-Object { $_ -match '(^|/)(\.git|\.execution|\.review|artifacts|tests|fixtures|bin|obj)/' -or $_ -match 'Microsoft\.Office\.(Interop|Core)' -or $_ -match '(?i)(\.env|credential|secret)' -or $_ -match '(?i)\.pdb$' })
         Add-Check 'package-hygiene' ($forbidden.Count -eq 0) "Forbidden entries: $($forbidden -join ', ')."
+        $fontBinaries = @($entries | Where-Object { $_ -match '(?i)\.(ttf|otf|woff2?)$' })
+        Add-Check 'package-no-font-binaries' ($fontBinaries.Count -eq 0) 'Package includes no font binaries.'
+        $runtimeEntries = @($entries | Where-Object { $_ -match '^tools/net10\.0/any/' })
+        Add-Check 'package-framework-dependent-runtime' ($runtimeEntries.Count -gt 0 -and @($entries | Where-Object { $_ -match '^tools/.*/yadg\.runtimeconfig\.json$' }).Count -gt 0) 'Tool contains the net10.0 framework-dependent runtime payload.'
+        $toolSettings = $entries | Where-Object { $_ -match '^tools/net10\.0/any/DotnetToolSettings\.xml$' } | Select-Object -First 1
+        $toolSettingsText = if ($toolSettings) { Read-ZipText $archive $toolSettings.FullName } else { '' }
+        Add-Check 'package-yadg-command-entrypoint' (($toolSettingsText -match 'name="yadg"') -and ($toolSettingsText -match 'entryPoint="yadg\.dll"')) 'Tool metadata exposes the yadg command through yadg.dll.'
         $packagedYadg = $archive.Entries | Where-Object { $_.FullName -match '^tools/.*/yadg\.dll$' } | Select-Object -First 1
         $packagedDll = Join-Path $root 'packaged-yadg.dll'
         [IO.Compression.ZipFileExtensions]::ExtractToFile($packagedYadg, $packagedDll, $true)
         $packagedDllSha = Get-Sha256 $packagedDll
+        $assemblyArchitecture = [Reflection.AssemblyName]::GetAssemblyName($packagedDll).ProcessorArchitecture.ToString()
+        Add-Check 'package-x64-assembly' ($assemblyArchitecture -eq 'Amd64') "Packaged yadg.dll processor architecture is $assemblyArchitecture."
     } finally { $archive.Dispose() }
     $hostInfo['package'] = [ordered]@{ id = 'Yadg'; version = $version; sha256 = $packageSha; file = [IO.Path]::GetFileName($package); entryCount = $entries.Count }
 
@@ -142,7 +179,7 @@ try {
         'help-root' = @('--help'); 'help-init' = @('init', '--help'); 'help-check' = @('check', '--help'); 'help-inspect' = @('inspect', '--help')
         'help-inspect-styles' = @('inspect', 'styles', '--help'); 'help-inspect-template' = @('inspect', 'template', '--help'); 'help-build' = @('build', '--help')
         'help-render' = @('render', '--help'); 'help-publish' = @('publish', '--help'); 'help-document' = @('document', '--help')
-        'help-presentation' = @('presentation', '--help'); 'help-debug' = @('debug', '--help'); 'help-debug-cancellation' = @('debug', 'cancellation', '--help')
+        'help-presentation' = @('presentation', '--help'); 'help-graphics-preview' = @('graphics', 'preview', '--help'); 'help-debug' = @('debug', '--help'); 'help-debug-cancellation' = @('debug', 'cancellation', '--help')
     }
     foreach ($name in $helpCommands.Keys) {
         $help = Invoke-Yadg $name $root $helpCommands[$name]
@@ -150,10 +187,16 @@ try {
     }
     $render = Get-Content -LiteralPath (Join-Path $logs 'help-render.txt') -Raw
     Add-Check 'help-renderer-surface' (($render -match 'word') -and ($render -match 'libreoffice') -and ($render -match '--renderer-path')) 'render help names renderer IDs and --renderer-path.'
+    $rootHelp = Get-Content -LiteralPath (Join-Path $logs 'help-root.txt') -Raw
+    Add-Check 'help-root-release-surface' (($rootHelp -match 'graphics') -and ($rootHelp -match 'presentation')) 'Root help exposes graphics preview and presentations.'
+    $initHelp = Get-Content -LiteralPath (Join-Path $logs 'help-init.txt') -Raw
+    Add-Check 'help-init-example-surface' ($initHelp -match '--example') 'init help exposes the packaged example option.'
     $publishHelp = Get-Content -LiteralPath (Join-Path $logs 'help-publish.txt') -Raw
     Add-Check 'help-publish-surface' ($publishHelp -match '--publish-path') 'publish help names --publish-path.'
     $checkHelp = Get-Content -LiteralPath (Join-Path $logs 'help-check.txt') -Raw
     Add-Check 'help-check-surface' (($checkHelp -match '--list') -and ($checkHelp -match '--yolo')) 'check help names --list and --yolo.'
+    $previewHelp = Get-Content -LiteralPath (Join-Path $logs 'help-graphics-preview.txt') -Raw
+    Add-Check 'help-graphics-preview-surface' (($previewHelp -match '--source') -and ($previewHelp -match '--output') -and ($previewHelp -match '--workspace') -and ($previewHelp -match '--config')) 'Installed graphics preview help documents explicit input, config/workspace and output options.'
 
     # 4. Bootstrap: clean init, schema-v1 defaults, no generated output, conflict preserves bytes.
     $bootstrap = Join-Path $root 'bootstrap'
@@ -174,10 +217,169 @@ try {
     Add-Check 'init-conflict-preserves-bytes' ((Get-Tree $bootstrap | ConvertTo-Json -Compress) -eq $bootstrapBefore) 'Second init preserved every byte.'
     $hostInfo['bootstrap'] = [ordered]@{ entries = $bootstrapNames; secondInitExit = $second.ExitCode }
 
+    # 4b. Extract the exact twenty-file packaged example and prove it matches the committed source tree.
+    $exampleWorkspace = Join-Path $root 'example-workspace'
+    $exampleInit = Invoke-Yadg 'init-example' $root @('init', '--example', '--workspace', $exampleWorkspace)
+    Add-Check 'init-example-success' (($exampleInit.ExitCode -eq 0) -and ($exampleInit.Stdout -match '20 files')) "init --example exit $($exampleInit.ExitCode): $($exampleInit.Stderr)"
+    $sourceTree = @(Get-Tree $showcaseSource)
+    $extractedTree = @(Get-Tree $exampleWorkspace)
+    Add-Check 'init-example-20-file-identity' (($sourceTree.Count -eq 20) -and ($extractedTree.Count -eq 20) -and ((ConvertTo-Json -InputObject $sourceTree -Compress) -eq (ConvertTo-Json -InputObject $extractedTree -Compress))) "Source/extracted counts $($sourceTree.Count)/$($extractedTree.Count); every path and SHA-256 compared."
+    Add-Check 'init-example-no-generated-output' (@('YadgPreWords','YadgPresentations','YadgWords','YadgPdfs' | ForEach-Object { Test-Path (Join-Path $exampleWorkspace $_) } | Where-Object { $_ }).Count -eq 0) 'Example extraction creates no generated output directories.'
+    $exampleCheckList = Invoke-Yadg 'example-check-list' $exampleWorkspace @('check', '--list')
+    Add-Check 'example-check-list' ($exampleCheckList.ExitCode -eq 0) "Example check --list exit $($exampleCheckList.ExitCode)."
+    $exampleCheck = Invoke-Yadg 'example-check' $exampleWorkspace @('check')
+    Add-Check 'example-strict-check' (($exampleCheck.ExitCode -eq 0) -and ($exampleCheck.Stdout -match 'check: valid') -and ($exampleCheck.Stderr.Trim() -eq '')) "Example strict check exit $($exampleCheck.ExitCode): $($exampleCheck.Stderr)"
+    $exampleBuild = Invoke-Yadg 'example-build' $exampleWorkspace @('build')
+    Add-Check 'example-strict-build' (($exampleBuild.ExitCode -eq 0) -and ($exampleBuild.Stderr.Trim() -eq '')) "Example strict build exit $($exampleBuild.ExitCode): $($exampleBuild.Stderr)"
+    $exampleDocx = Join-Path $exampleWorkspace 'YadgPreWords/report.docx'
+    $exampleDeck = Join-Path $exampleWorkspace 'YadgPresentations/overview.pptx'
+    Add-Check 'example-authored-output-pairs' ((Test-Path $exampleDocx) -and (Test-Path $exampleDeck)) 'The example build authored the DOCX and PPTX outputs.'
+    $chapterCount = @(Get-ChildItem -LiteralPath (Join-Path $exampleWorkspace 'chapters') -Filter '*.md' -File).Count
+    $slideSource = Get-Content -LiteralPath (Join-Path $exampleWorkspace 'slides/overview.md') -Raw
+    $slideCount = [regex]::Matches($slideSource, '(?m)^#\s+').Count
+    $atlasSource = Get-Content -LiteralPath (Join-Path $exampleWorkspace 'chapters/10-diagram-atlas.md') -Raw
+    $diagramForgeCount = [regex]::Matches($atlasSource, '(?m)^```diagramforge\s+').Count
+    Add-Check 'example-content-inventory' (($chapterCount -eq 11) -and ($slideCount -eq 17) -and ($diagramForgeCount -eq 22)) "Chapters=$chapterCount, slide headings=$slideCount, atlas DiagramForge fences=$diagramForgeCount."
+    $layoutIds = @([regex]::Matches($slideSource, '(?m)^#.*?\{#(?<id>[A-Za-z0-9_-]+)\}') | ForEach-Object { $_.Groups['id'].Value } | Sort-Object -Unique)
+    Add-Check 'example-layout-selector-inventory' ($layoutIds.Count -eq 16) "Distinct slide layout selectors: $($layoutIds.Count); repeated image layout is expected."
+    $hostInfo['example'] = [ordered]@{
+        extractedFiles = $extractedTree
+        chapterCount = $chapterCount
+        slideCount = $slideCount
+        diagramForgeAtlasCount = $diagramForgeCount
+        distinctSlideLayoutSelectors = $layoutIds
+        sourceDocxTemplateSha256 = Get-Sha256 (Join-Path $showcaseSource 'YadgTemplates/report.docx')
+        sourcePptxTemplateSha256 = Get-Sha256 (Join-Path $showcaseSource 'YadgTemplates/overview.pptx')
+        authoredDocxSha256 = if (Test-Path $exampleDocx) { Get-Sha256 $exampleDocx } else { $null }
+        authoredPptxSha256 = if (Test-Path $exampleDeck) { Get-Sha256 $exampleDeck } else { $null }
+    }
+
+    # 4c. Execute all seven complete, displayed graphics examples from the supplied reference.
+    $guideText = Get-Content -LiteralPath $graphicsGuide -Raw
+    $displayBlocks = [regex]::Matches($guideText, '(?ms)^````markdown\s*\r?\n(?<body>.*?)\r?\n````\s*$')
+    $graphicsExamples = New-Object System.Collections.Generic.List[object]
+    foreach ($display in $displayBlocks) {
+        $fenceMatch = [regex]::Match($display.Groups['body'].Value, '(?ms)^```graphic\s+\{#(?<id>[A-Za-z0-9_-]+)[^}]*\}\s*\r?\n(?<body>.*?)^```\s*$')
+        if ($fenceMatch.Success) { $graphicsExamples.Add([ordered]@{ id = $fenceMatch.Groups['id'].Value; text = $fenceMatch.Value; body = $fenceMatch.Groups['body'].Value }) }
+    }
+    Add-Check 'graphics-guide-example-inventory' ($graphicsExamples.Count -eq 7) "Extracted $($graphicsExamples.Count) complete display examples from NATIVE-GRAPHICS.md."
+    $acceptedSources = [ordered]@{
+        'interest-workflow' = 'B-interest-workflow.md'
+        'cashflow-lineage' = 'D-record-lineage.md'
+        'collateral-capacity' = 'E-collateral-capacity.md'
+        'technical-capabilities' = 'F-technical-capabilities.md'
+    }
+    foreach ($exampleId in $acceptedSources.Keys) {
+        $referencePath = Join-Path (Join-Path $repo 'docs/research/native-graphics-references') $acceptedSources[$exampleId]
+        $referenceText = Get-Content -LiteralPath $referencePath -Raw
+        $referenceFence = [regex]::Match($referenceText, '(?ms)^```graphic\s+\{[^}]+\}\s*\r?\n(?<body>.*?)^```\s*$')
+        $guideBody = ($graphicsExamples | Where-Object id -eq $exampleId | Select-Object -First 1).body -replace "`r`n", "`n"
+        $acceptedBody = $referenceFence.Groups['body'].Value -replace "`r`n", "`n"
+        Add-Check "doc-source-identity-$exampleId" ($referenceFence.Success -and ($guideBody.TrimEnd("`n") -ceq $acceptedBody.TrimEnd("`n"))) "Guide example body matches the accepted source $($acceptedSources[$exampleId]) byte-for-byte apart from line endings/final newline."
+    }
+    $docExamples = Join-Path $root 'native-graphics-doc-examples'
+    New-Item -ItemType Directory -Force -Path $docExamples | Out-Null
+    foreach ($example in $graphicsExamples) {
+        $source = Join-Path $docExamples "$($example.id).md"
+        $output = Join-Path $outputs "preview-$($example.id).svg"
+        Set-Content -LiteralPath $source -Encoding utf8 -Value $example.text
+        $preview = Invoke-Yadg "doc-preview-$($example.id)" $root @('graphics', 'preview', '--source', $source, '--id', $example.id, '--output', $output)
+        Add-Check "doc-preview-$($example.id)" (($preview.ExitCode -eq 0) -and (Test-Path $output) -and ((Get-Content -LiteralPath $output -Raw) -match '<svg')) "Preview exit $($preview.ExitCode); SVG=$([bool](Test-Path $output)); diagnostics=$($preview.Stderr.Trim())."
+        if ($example.id -in @('capacity','aligned-cards')) { Add-Check "doc-preview-$($example.id)-no-warning" ($preview.Stderr.Trim() -eq '') "Expected no warning; received '$($preview.Stderr.Trim())'." }
+    }
+    # Exercise default preview from an invalid ambient workspace, then explicit workspace/direct themes.
+    $capacityExample = $graphicsExamples | Where-Object id -eq 'capacity' | Select-Object -First 1
+    Add-Check 'capacity-example-found' ($null -ne $capacityExample) 'Quickstart capacity source is available.'
+    $noAmbient = Join-Path $root 'preview-no-ambient'
+    New-Item -ItemType Directory -Force -Path $noAmbient | Out-Null
+    Set-Content -LiteralPath (Join-Path $noAmbient 'source.md') -Encoding utf8 -Value $capacityExample.text
+    Set-Content -LiteralPath (Join-Path $noAmbient 'YADG.md') -Encoding utf8 -Value 'not: [valid'
+    $ambientPreview = Invoke-Yadg 'preview-ignores-ambient-yadg' $noAmbient @('graphics','preview','--source','source.md','--id','capacity','--output','default-light.svg')
+    Add-Check 'preview-no-ambient-config' (($ambientPreview.ExitCode -eq 0) -and (Test-Path (Join-Path $noAmbient 'default-light.svg'))) "Default preview with malformed ambient YADG.md exit $($ambientPreview.ExitCode)."
+    $workspacePreview = Invoke-Yadg 'preview-explicit-workspace' $root @('graphics','preview','--source',(Join-Path $docExamples 'capacity.md'),'--id','capacity','--workspace',$exampleWorkspace,'--output',(Join-Path $outputs 'preview-capacity-workspace-light.svg'))
+    Add-Check 'preview-explicit-workspace-config' (($workspacePreview.ExitCode -eq 0) -and (Test-Path (Join-Path $outputs 'preview-capacity-workspace-light.svg'))) "Workspace-configured preview exit $($workspacePreview.ExitCode)."
+    $defaultWorkspaceSame = (Get-Sha256 (Join-Path $noAmbient 'default-light.svg')) -eq (Get-Sha256 (Join-Path $outputs 'preview-capacity-workspace-light.svg'))
+    Add-Check 'preview-default-workspace-light-equivalence' $defaultWorkspaceSame 'Default and explicit workspace light theme produce byte-identical preview SVG.'
+    Copy-Item -LiteralPath (Join-Path $noAmbient 'default-light.svg') -Destination (Join-Path $outputs 'preview-capacity-default-light.svg')
+    $yamlBlocks = [regex]::Matches($guideText, '(?ms)^```yaml\s*\r?\n(?<body>.*?)\r?\n```\s*$')
+    $darkConfigBlock = $yamlBlocks | Where-Object { $_.Groups['body'].Value -match '(?m)^\s+theme:\s+dark\s*$' } | Select-Object -First 1
+    $customConfigBlock = $yamlBlocks | Where-Object { $_.Groups['body'].Value -match 'theme:\s+themes/technical\.json' } | Select-Object -First 1
+    $themeJsonBlock = [regex]::Matches($guideText, '(?ms)^```json\s*\r?\n(?<body>.*?)\r?\n```\s*$') | Where-Object { $_.Groups['body'].Value -match 'accentSurface' } | Select-Object -First 1
+    Add-Check 'graphics-guide-theme-snippets' (($null -ne $darkConfigBlock) -and ($null -ne $customConfigBlock) -and ($null -ne $themeJsonBlock)) 'Dark and custom JSON/YAML theme snippets are present in the guide.'
+    $darkConfig = Join-Path $docExamples 'authoring-dark.yaml'
+    Set-Content -LiteralPath $darkConfig -Encoding utf8 -Value $darkConfigBlock.Groups['body'].Value
+    $darkPreview = Invoke-Yadg 'preview-explicit-dark-config' $root @('graphics','preview','--source',(Join-Path $docExamples 'capacity.md'),'--id','capacity','--config',$darkConfig,'--output',(Join-Path $outputs 'preview-capacity-dark.svg'))
+    Add-Check 'preview-explicit-dark-config' (($darkPreview.ExitCode -eq 0) -and (Test-Path (Join-Path $outputs 'preview-capacity-dark.svg'))) "Dark-theme preview exit $($darkPreview.ExitCode): $($darkPreview.Stderr)."
+    $customDir = Join-Path $docExamples 'custom-theme'
+    New-Item -ItemType Directory -Force -Path (Join-Path $customDir 'themes') | Out-Null
+    Set-Content -LiteralPath (Join-Path $customDir 'capacity.md') -Encoding utf8 -Value $capacityExample.text
+    Set-Content -LiteralPath (Join-Path $customDir 'authoring.yaml') -Encoding utf8 -Value $customConfigBlock.Groups['body'].Value
+    Set-Content -LiteralPath (Join-Path $customDir 'themes/technical.json') -Encoding utf8 -Value $themeJsonBlock.Groups['body'].Value
+    $customPreview = Invoke-Yadg 'preview-custom-theme' $root @('graphics','preview','--source',(Join-Path $customDir 'capacity.md'),'--id','capacity','--config',(Join-Path $customDir 'authoring.yaml'),'--output',(Join-Path $outputs 'preview-capacity-custom.svg'))
+    Add-Check 'preview-custom-theme' (($customPreview.ExitCode -eq 0) -and (Test-Path (Join-Path $outputs 'preview-capacity-custom.svg'))) "Custom-theme preview exit $($customPreview.ExitCode): $($customPreview.Stderr)."
+    $darkThemeDistinct = (Get-Sha256 (Join-Path $outputs 'preview-capacity-dark.svg')) -ne (Get-Sha256 (Join-Path $outputs 'preview-capacity-workspace-light.svg'))
+    $customThemeDistinct = (Get-Sha256 (Join-Path $outputs 'preview-capacity-custom.svg')) -ne (Get-Sha256 (Join-Path $outputs 'preview-capacity-workspace-light.svg'))
+    Add-Check 'graphics-theme-selection-changes-svg' ($darkThemeDistinct -and $customThemeDistinct) 'Dark and custom documented theme selection produce distinct SVG bytes from workspace light.'
+    # One fatal identity error must leave an existing preview byte-for-byte unchanged; one accepted G recovery must remain visible.
+    $duplicateSource = Join-Path $docExamples 'duplicate.md'
+    Set-Content -LiteralPath $duplicateSource -Encoding utf8 -Value ($capacityExample.text + "`n" + $capacityExample.text)
+    $protectedPreview = Join-Path $docExamples 'protected.svg'
+    Set-Content -LiteralPath $protectedPreview -Encoding utf8 -Value 'protected prior output'
+    $protectedSha = Get-Sha256 $protectedPreview
+    $duplicate = Invoke-Yadg 'preview-duplicate-identity' $root @('graphics','preview','--source',$duplicateSource,'--id','capacity','--output',$protectedPreview)
+    Add-Check 'preview-duplicate-preserves-output' (($duplicate.ExitCode -ne 0) -and ($duplicate.Stderr -match 'YADG-GRAPHIC-') -and ((Get-Sha256 $protectedPreview) -eq $protectedSha)) "Duplicate preview exit $($duplicate.ExitCode); prior output preserved."
+    $recoverySource = Join-Path $repo 'docs/research/native-graphics-references/G-content-preserving-recovery.md'
+    $recoveryPreview = Join-Path $outputs 'preview-content-recovery.svg'
+    $recovery = Invoke-Yadg 'preview-content-recovery' $root @('graphics','preview','--source',$recoverySource,'--id','content-recovery','--output',$recoveryPreview)
+    Add-Check 'preview-content-recovery' (($recovery.ExitCode -eq 0) -and (Test-Path $recoveryPreview) -and ($recovery.Stderr.Trim().Length -gt 0)) "Recovery fixture exit $($recovery.ExitCode); expected visible warnings: $($recovery.Stderr.Trim())."
+    $hostInfo['nativeGraphicsExamples'] = [ordered]@{
+        examples = @($graphicsExamples | ForEach-Object { [ordered]@{ id = $_.id; inputSha256 = Get-Sha256 (Join-Path $docExamples "$($_.id).md"); outputSha256 = Get-Sha256 (Join-Path $outputs "preview-$($_.id).svg"); diagnostics = (Get-Content -LiteralPath (Join-Path $logs "doc-preview-$($_.id).txt") -Raw) } })
+        defaultNoAmbientOutputSha256 = Get-Sha256 (Join-Path $noAmbient 'default-light.svg')
+        workspaceLightOutputSha256 = Get-Sha256 (Join-Path $outputs 'preview-capacity-workspace-light.svg')
+        darkThemeOutputSha256 = Get-Sha256 (Join-Path $outputs 'preview-capacity-dark.svg')
+        customThemeOutputSha256 = Get-Sha256 (Join-Path $outputs 'preview-capacity-custom.svg')
+        recoveryDiagnostics = $recovery.Stderr
+    }
+
+    # The atlas and slide preview payloads must be the exact SVG byte sequences embedded by the installed authoring path.
+    $atlasPreview = Join-Path $outputs 'preview-atlas-native-graphics.svg'
+    $slidePreview = Join-Path $outputs 'preview-slide-native-graphics.svg'
+    $atlasRender = Invoke-Yadg 'preview-showcase-atlas' $exampleWorkspace @('graphics','preview','--source','chapters/10-diagram-atlas.md','--id','atlas-native-graphics','--workspace',$exampleWorkspace,'--output',$atlasPreview)
+    Add-Check 'preview-showcase-atlas' (($atlasRender.ExitCode -eq 0) -and (Test-Path $atlasPreview)) "Atlas native graphic preview exit $($atlasRender.ExitCode): $($atlasRender.Stderr)."
+    $slideRender = Invoke-Yadg 'preview-showcase-slide' $exampleWorkspace @('graphics','preview','--source','slides/overview.md','--id','slide-native-graphics','--workspace',$exampleWorkspace,'--output',$slidePreview)
+    Add-Check 'preview-showcase-slide' (($slideRender.ExitCode -eq 0) -and (Test-Path $slidePreview)) "Companion slide native graphic preview exit $($slideRender.ExitCode): $($slideRender.Stderr)."
+    $docxArchive = [IO.Compression.ZipFile]::OpenRead($exampleDocx)
+    try {
+        $docxXml = @($docxArchive.Entries | Where-Object { $_.FullName -match '^word/.*\.xml$' } | ForEach-Object { Read-ZipText $docxArchive $_.FullName }) -join "`n"
+        $docxSvgEntries = @($docxArchive.Entries | Where-Object { $_.FullName -match '^word/media/[^/]+\.svg$' })
+        $atlasSha = Get-Sha256 $atlasPreview
+        $docxAtlasMatch = @($docxSvgEntries | Where-Object { (Get-ZipEntrySha256 $_) -eq $atlasSha }).Count -gt 0
+        Add-Check 'showcase-docx-svg-embedding' (($docxSvgEntries.Count -ge 3) -and ($docxXml -match 'svgBlip') -and $docxAtlasMatch) "DOCX SVG count=$($docxSvgEntries.Count); exact atlas SVG embedded=$docxAtlasMatch."
+        Add-Check 'showcase-docx-no-unresolved-tags' ($docxXml -notmatch '\{\{') 'No unresolved template/value controls remain in DOCX XML stories.'
+    } finally { $docxArchive.Dispose() }
+    $deckArchive = [IO.Compression.ZipFile]::OpenRead($exampleDeck)
+    try {
+        $slideEntries = @($deckArchive.Entries | Where-Object { $_.FullName -match '^ppt/slides/slide\d+\.xml$' })
+        $slideXml = @($slideEntries | ForEach-Object { Read-ZipText $deckArchive $_.FullName }) -join "`n"
+        $deckSvgEntries = @($deckArchive.Entries | Where-Object { $_.FullName -match '^ppt/media/[^/]+\.svg$' })
+        $slideSha = Get-Sha256 $slidePreview
+        $deckSlideMatch = @($deckSvgEntries | Where-Object { (Get-ZipEntrySha256 $_) -eq $slideSha }).Count -gt 0
+        Add-Check 'showcase-pptx-17-slides' ($slideEntries.Count -eq 17) "Authored PPTX slide count=$($slideEntries.Count)."
+        Add-Check 'showcase-pptx-native-structure' (($slideXml -match '<p:pic') -and ($slideXml -match 'svgBlip') -and ($slideXml -match '<a:tbl') -and ($slideXml -match 'Three ways to create an SVG figure') -and ($slideXml -notmatch '\{\{')) 'Showcase has editable text/table objects, native pictures and no unresolved controls.'
+        Add-Check 'showcase-pptx-svg-embedding' (($deckSvgEntries.Count -ge 3) -and $deckSlideMatch) "PPTX SVG count=$($deckSvgEntries.Count); exact companion-slide SVG embedded=$deckSlideMatch."
+    } finally { $deckArchive.Dispose() }
+    Copy-Item -LiteralPath $exampleDocx -Destination (Join-Path $outputs 'authored-showcase.docx')
+    Copy-Item -LiteralPath $exampleDeck -Destination (Join-Path $outputs 'authored-showcase.pptx')
+
     # 5. Mixed workspace from the committed consumer sample and committed template fixtures.
     $ws = Join-Path $root 'workspace'
     New-Item -ItemType Directory -Force -Path $ws | Out-Null
     Copy-Item -Path (Join-Path $sample '*') -Destination $ws -Recurse
+    $releaseStoryValue = "Installed YADG $version release candidate"
+    $sampleConfig = Join-Path $ws 'YADG.md'
+    $sampleConfigText = Get-Content -LiteralPath $sampleConfig -Raw
+    $sampleConfigText = [regex]::Replace($sampleConfigText, '(?m)^  story-value:\s*"[^"]*"\s*$', "  story-value: `"$releaseStoryValue`"", 1)
+    Set-Content -LiteralPath $sampleConfig -Encoding utf8 -Value $sampleConfigText
     New-Item -ItemType Directory -Force -Path (Join-Path $ws 'YadgTemplates') | Out-Null
     $wordFixture = Join-Path $repo 'tests/fixtures/m0021/word-origin-captioned.docx'
     $deckFixture = Join-Path $repo 'tests/fixtures/m0018/powerpoint-origin.pptx'
@@ -207,7 +409,7 @@ try {
         $svgText = (@($svgParts | ForEach-Object { $r = [IO.StreamReader]::new($_.Open()); try { $r.ReadToEnd() } finally { $r.Dispose() } })) -join "`n"
         Add-Check 'docx-native-svg' (($svgParts.Count -ge 2) -and ($documentXml -match 'svgBlip')) "SVG parts: $($svgParts.Count)."
         Add-Check 'docx-svg-labels' (($svgText -match 'Service') -and ($svgText -match 'Worker') -and ($svgText -match 'Plan') -and ($svgText -match 'Build') -and ($svgText -match 'Release')) 'Built-in and DiagramForge SVG labels, including separate-edge flow nodes, are present.'
-        Add-Check 'docx-value-and-no-tags' (($documentXml -match 'Installed YADG 1\.2\.0 release candidate') -and ($documentXml -notmatch '\{\{')) 'Workspace value substituted; no unresolved visible tags in body.'
+        Add-Check 'docx-value-and-no-tags' (($documentXml -match [regex]::Escape($releaseStoryValue)) -and ($documentXml -notmatch '\{\{')) 'Workspace value substituted; no unresolved visible tags in body.'
         Add-Check 'docx-caption-references' (($documentXml -match 'Figure') -and ($documentXml -match 'SEQ')) 'Numbered figure caption fields are present.'
     } finally { $docxArchive.Dispose() }
     $deckArchive = [IO.Compression.ZipFile]::OpenRead($authoredDeck)
@@ -223,7 +425,8 @@ try {
     $direct = Join-Path $root 'direct'
     New-Item -ItemType Directory -Force -Path $direct | Out-Null
     $directConfig = Join-Path $direct 'direct.yaml'
-    Set-Content -LiteralPath $directConfig -Encoding utf8 -Value @('yadg:', '  version: 1', 'values:', '  story-value: "Direct installed candidate"', 'diagrams:', '  autoDetect: true')
+    $directStoryValue = "Direct YADG $version release candidate"
+    Set-Content -LiteralPath $directConfig -Encoding utf8 -Value @('yadg:', '  version: 1', 'values:', "  story-value: `"$directStoryValue`"", 'diagrams:', '  autoDetect: true')
     $directDocx = Join-Path $direct 'direct-report.docx'
     $directDoc = Invoke-Yadg 'direct-document-build' $ws @('document', 'build', '--template', (Join-Path $ws 'YadgTemplates/report.docx'), '--source', (Join-Path $ws 'content.md'), '--output', $directDocx, '--config', $directConfig)
     Add-Check 'direct-document-build' ($directDoc.ExitCode -eq 0) "direct document exit $($directDoc.ExitCode): $($directDoc.Stderr)"
@@ -232,7 +435,7 @@ try {
     Add-Check 'direct-presentation-build' ($directPptx.ExitCode -eq 0) "direct deck exit $($directPptx.ExitCode): $($directPptx.Stderr)"
     $directArchive = [IO.Compression.ZipFile]::OpenRead($directDocx)
     try { $directText = Read-ZipText $directArchive 'word/document.xml' } finally { $directArchive.Dispose() }
-    Add-Check 'direct-config-value' ($directText -match 'Direct installed candidate') 'Direct DOCX uses the explicit --config value.'
+    Add-Check 'direct-config-value' ($directText -match [regex]::Escape($directStoryValue)) 'Direct DOCX uses the explicit --config value.'
     # Ambient isolation: a malformed workspace YADG.md must not affect direct mode, but must fail workspace mode.
     $ambient = Join-Path $ws 'YADG.md'
     $ambientBackup = Join-Path $root 'YADG.md.original'
@@ -300,16 +503,18 @@ try {
     $renderConflict = Invoke-Yadg 'render-word-with-renderer-path' $ws @('render', '--renderer', 'word', '--renderer-path', $LibreOfficePath)
     Add-Check 'render-incompatible-options-exit-1' ($renderConflict.ExitCode -eq 1) "exit $($renderConflict.ExitCode)."
 
-    # 8. Real supported consumers through the installed shim, each in a disposable copy of the authored workspace.
+    # 8. Real supported consumers use the installed mixed-format showcase as the single native consumer target.
     $officeWord = Join-Path $root 'office-word'
-    Copy-Item -Path $ws -Destination $officeWord -Recurse
+    Copy-Item -Path $exampleWorkspace -Destination $officeWord -Recurse
+    $authoredDocx = Join-Path $exampleWorkspace 'YadgPreWords/report.docx'
+    $authoredDeck = Join-Path $exampleWorkspace 'YadgPresentations/overview.pptx'
     $word = Invoke-Yadg 'render-word' $officeWord @('render', '--renderer', 'word')
     Add-Check 'word-finalization' ($word.ExitCode -eq 0 -and (Test-Path (Join-Path $officeWord 'YadgWords/report.docx'))) "Word render exit $($word.ExitCode): $($word.Stderr)"
     $wordVersion = if ($word.Stdout -match '\(([0-9.]+)\)') { $Matches[1] } else { 'unknown' }
     $hostInfo['word'] = [ordered]@{ version = $wordVersion }
     Copy-Item -LiteralPath (Join-Path $officeWord 'YadgWords/report.docx') -Destination (Join-Path $outputs 'finalized-word.docx')
     $officeLo = Join-Path $root 'office-libreoffice'
-    Copy-Item -Path $ws -Destination $officeLo -Recurse
+    Copy-Item -Path $exampleWorkspace -Destination $officeLo -Recurse
     $lo = Invoke-Yadg 'render-libreoffice-verbose' $officeLo @('render', '--renderer', 'libreoffice', '--renderer-path', $LibreOfficePath, '--verbose')
     Add-Check 'libreoffice-finalization' ($lo.ExitCode -eq 0 -and (Test-Path (Join-Path $officeLo 'YadgPdfs/report.pdf'))) "LibreOffice render exit $($lo.ExitCode): $($lo.Stderr)"
     $phases = @('runtime/executable resolution', 'version/runtime discovery', 'UNO connect', 'document load', 'DOCX save', 'PDF export')
@@ -337,17 +542,39 @@ try {
             $slideCount = $presentation.Slides.Count
             $slideDir = Join-Path $run 'observations/powerpoint'
             New-Item -ItemType Directory -Force -Path $slideDir | Out-Null
-            foreach ($i in 3, 4) { $presentation.Slides.Item($i).Export((Join-Path $slideDir "slide$i.png"), 'PNG', 1280, 720) }
+            $slideTargets = [ordered]@{
+                'native-graphics' = 'Three ways to create an SVG figure'
+                'text-grid' = 'The source-controlled workspace'
+                'diagramforge' = 'A wireframe is a design sketch'
+                'updated-comparison' = 'Choose the diagram path for the job'
+            }
+            $slidePages = [ordered]@{}
+            for ($i = 1; $i -le $slideCount; $i++) {
+                $slide = $presentation.Slides.Item($i)
+                $text = New-Object System.Collections.Generic.List[string]
+                foreach ($shape in $slide.Shapes) {
+                    if ($shape.HasTextFrame -eq -1 -and $shape.TextFrame.HasText -eq -1) { $text.Add([string]$shape.TextFrame.TextRange.Text) }
+                }
+                $slideText = $text -join "`n"
+                foreach ($targetName in $slideTargets.Keys) {
+                    if (-not $slidePages.Contains($targetName) -and $slideText -match [regex]::Escape($slideTargets[$targetName])) { $slidePages[$targetName] = $i }
+                }
+            }
+            foreach ($targetName in $slideTargets.Keys) {
+                $page = $slidePages[$targetName]
+                Add-Check "powerpoint-target-$targetName" ($null -ne $page) "Located '$($slideTargets[$targetName])' at slide $page from actual slide text."
+                $presentation.Slides.Item([int]$page).Export((Join-Path $slideDir "$targetName.png"), 'PNG', 1280, 720)
+            }
         } finally { $presentation.Close() }
     } finally { $pp.Quit() }
-    Add-Check 'powerpoint-opens-deck' ($slideCount -eq 5) "PowerPoint $ppVersion opened $slideCount slides."
-    $hostInfo['powerPoint'] = [ordered]@{ version = $ppVersion; slides = $slideCount }
+    Add-Check 'powerpoint-opens-showcase' ($slideCount -eq 17) "PowerPoint $ppVersion opened the 17-slide showcase."
+    $hostInfo['powerPoint'] = [ordered]@{ version = $ppVersion; slides = $slideCount; representativeSlides = $slidePages }
     $impressDir = Join-Path $consumer 'impress'
     New-Item -ItemType Directory -Force -Path $impressDir | Out-Null
     Copy-Item -LiteralPath $authoredDeck -Destination (Join-Path $impressDir 'overview.pptx')
     # LibreOffice's first-run profile creation aborts (0xC0000409 in soffice.bin) for long profile paths; observed at about 150+ characters.
     # The Impress profile therefore uses a short disposable directory under the temporary root. The input deck stays in the run folder.
-    $impressProfileRoot = Join-Path ([IO.Path]::GetTempPath()) ('yadg-m0015-impress-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    $impressProfileRoot = Join-Path ([IO.Path]::GetTempPath()) ('yadg-m0025-impress-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $profile = 'file:///' + ($impressProfileRoot -replace '\\', '/')
     $impress = Invoke-Tool $LibreOfficePath @("-env:UserInstallation=$profile", '--headless', '--convert-to', 'pdf', 'overview.pptx', '--outdir', $impressDir) $impressDir
     Save-Log 'impress-convert' $impress
@@ -358,11 +585,12 @@ try {
     $null = Start-Process -FilePath $LibreOfficePath -ArgumentList @('--version') -WorkingDirectory $root -Wait -PassThru -NoNewWindow -RedirectStandardOutput $impressVersionFile
     $impressVersion = (Get-Content -LiteralPath $impressVersionFile -Raw).Trim()
     $hostInfo['impress'] = [ordered]@{ version = $impressVersion; pages = 'converted via isolated profile' }
-    foreach ($page in 3, 4) {
-        $png = Join-Path $run "observations/impress/slide$page.png"
+    foreach ($targetName in $slidePages.Keys) {
+        $page = [int]$slidePages[$targetName]
+        $png = Join-Path $run "observations/impress/$targetName.png"
         $rasterize = Invoke-Tool 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'export-pdf-page.ps1'), '-Pdf', $impressPdf, '-OutFile', $png, '-Page', "$page") $root
-        Save-Log "impress-slide$page-rasterize" $rasterize
-        Add-Check "impress-slide$page-rendered" (($rasterize.ExitCode -eq 0) -and (Test-Path $png)) "Impress slide $page rasterized."
+        Save-Log "impress-$targetName-rasterize" $rasterize
+        Add-Check "impress-$targetName-rendered" (($rasterize.ExitCode -eq 0) -and (Test-Path $png)) "Impress slide $page rasterized for $targetName."
     }
 
     # Downstream-only publication: destination receives the finalized DOCX bytes and keeps unrelated siblings; no build runs.
@@ -387,12 +615,12 @@ try {
     $feed = Join-Path $root 'local-push-feed'
     New-Item -ItemType Directory -Force -Path $feed | Out-Null
     $pushScript = Join-Path $repo 'eng/publish-nuget.ps1'
-    $push = Invoke-Tool 'pwsh' @('-NoProfile', '-NonInteractive', '-File', $pushScript, '-Source', $feed, '-PackagePath', $package) $repo
+    $push = Invoke-Tool 'pwsh' @('-NoProfile', '-NonInteractive', '-File', $pushScript, '-Source', $feed, '-PackagePath', $package) $repo @{ NUGET_API_KEY = '' }
     Save-Log 'local-push' $push
     Add-Check 'local-push-helper' ($push.ExitCode -eq 0) "publish-nuget exit $($push.ExitCode): $($push.Stderr)"
     $pushed = Join-Path $feed "Yadg.$version.nupkg"
     Add-Check 'local-push-identical' ((Test-Path $pushed) -and ((Get-Sha256 $pushed) -eq $packageSha)) 'Local feed copy is byte-identical to the candidate.'
-    $missingSource = Invoke-Tool 'pwsh' @('-NoProfile', '-NonInteractive', '-File', $pushScript, '-PackagePath', $package) $repo
+    $missingSource = Invoke-Tool 'pwsh' @('-NoProfile', '-NonInteractive', '-File', $pushScript, '-PackagePath', $package) $repo @{ NUGET_API_KEY = '' }
     Save-Log 'local-push-missing-source' $missingSource
     Add-Check 'local-push-requires-source' ($missingSource.ExitCode -ne 0) 'publish-nuget refuses to run without an explicit -Source.'
 
@@ -404,20 +632,30 @@ catch {
 }
 finally {
     $revision = (git -C $repo rev-parse HEAD).Trim()
-    $dirty = @(git -C $repo status --porcelain).Count
+    $statusLines = @(git -C $repo status --porcelain --untracked-files=all)
+    $preservedUserUntracked = @($statusLines | Where-Object { $_ -match '^\?\? \.guide-sync/pending/M0018-presentations\.md$' })
+    $candidateChanges = @($statusLines | Where-Object { $_ -notmatch '^\?\? \.guide-sync/pending/M0018-presentations\.md$' })
+    $dirty = $candidateChanges.Count
     $pinned = (Get-Content -LiteralPath (Join-Path $repo 'eng/diagramforge-pin.json') -Raw | ConvertFrom-Json).revision
+    $documentationHashes = @('README.md','CHANGELOG.md','docs/user/NATIVE-GRAPHICS.md','docs/user/MARKDOWN-AUTHORING.md','docs/user/CONFIGURATION.md','docs/engineering/RELEASE.md' | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 (Join-Path $repo $_) } })
     $evidenceRecord = [ordered]@{
-        milestone = 'M0015'
+        milestone = 'M0025'
         status = $status
         failure = $failure
         candidateRevision = $revision
         workingTreeClean = ($dirty -eq 0)
+        preservedPreExistingUntrackedState = $preservedUserUntracked.Count -gt 0
         diagramForgePin = $pinned
         package = $hostInfo['package']
-        host = [ordered]@{ os = [Runtime.InteropServices.RuntimeInformation]::OSDescription; pwsh = $PSVersionTable.PSVersion.ToString(); dotnetSdk = (dotnet --version) ; word = $hostInfo['word']; powerPoint = $hostInfo['powerPoint']; libreOffice = $hostInfo['libreOffice']; impress = $hostInfo['impress'] }
+        host = [ordered]@{ os = [Runtime.InteropServices.RuntimeInformation]::OSDescription; architecture = $hostInfo['platform']; pwsh = $PSVersionTable.PSVersion.ToString(); dotnetSdk = (dotnet --version) ; word = $hostInfo['word']; powerPoint = $hostInfo['powerPoint']; libreOffice = $hostInfo['libreOffice']; impress = $hostInfo['impress'] }
+        installedTool = $hostInfo['installedTool']
+        example = $hostInfo['example']
+        nativeGraphicsExamples = $hostInfo['nativeGraphicsExamples']
         fixtures = $hostInfo['fixtures']
+        candidateDocumentation = $documentationHashes
         checks = $checks
         outputs = @(Get-ChildItem -LiteralPath $outputs -File | ForEach-Object { [ordered]@{ name = $_.Name; sha256 = Get-Sha256 $_.FullName } })
+        nativeObservations = if (Test-Path (Join-Path $run 'observations')) { @(Get-Tree (Join-Path $run 'observations')) } else { @() }
         externalPublication = 'none'
         run = [IO.Path]::GetRelativePath($repo, $run).Replace('\', '/')
     }
