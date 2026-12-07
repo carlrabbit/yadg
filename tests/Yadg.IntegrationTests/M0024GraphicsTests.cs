@@ -477,11 +477,14 @@ connect source.right -> target.left {route=straight end-marker=none}
         const string body = """
 version: 1
 ::: stack
+  ::: card {#base width=100}
+    Base
+  :::
 :::
-junction first {x=100 y=100}
-junction second {x=100 y=100}
-waypoint horizontal {x=110 y=100}
-waypoint vertical {x=110 y=110}
+junction first {x=base.right y=base.right}
+junction second {x=base.right y=base.right}
+waypoint horizontal {x=base.right dx=20 y=base.right}
+waypoint vertical {x=base.right dx=20 y=base.right dy=20}
 connect first -> second {route=straight via="horizontal vertical" end-marker=none}
 """;
 
