@@ -4424,6 +4424,11 @@ public static class GraphicsRenderer
         {
             foreach (var junction in document.Declarations.OfType<GraphicJunction>())
             {
+                if (junction.Attributes.GetValueOrDefault("mark", "dot") == "none")
+                {
+                    continue;
+                }
+
                 if (!TryEndpoint(junction.Id, out var point))
                 {
                     continue;
@@ -4612,6 +4617,15 @@ public static class GraphicsRenderer
             IReadOnlyList<(double X, double Y)> via
         )
         {
+            if (edge.Source != edge.Target && source == target)
+            {
+                Warn(
+                    edge.Line,
+                    "YADG-GRAPHIC-WARN-004",
+                    $"Connection '{edge.Id}' joins distinct endpoint identities at the same coordinates; both identities remain distinct."
+                );
+            }
+
             var sourceNormal = EndpointOutwardNormal(edge.Source);
             var targetNormal = EndpointOutwardNormal(edge.Target);
             var stub = RouteSetting("stub-length", 8);
