@@ -2,7 +2,7 @@
 
 This is the canonical source-authoring guide for YADG.
 
-Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, the DiagramForge theme, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
+Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, the DiagramForge and native graphics themes, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
 
 For template construction, see [DOCX template authoring](DOCX-TEMPLATE-AUTHORING.md).
 
@@ -203,7 +203,7 @@ JPEG/JPG
 
 The image target is relative to the Markdown source file and must remain lexically inside the workspace. Remote URLs and data URIs are unsupported.
 
-Source-file SVG figures are not enabled by text-diagram support. SVG is used only as YADG's internal generated product for built-in text diagrams.
+Arbitrary source-file SVG figures are unsupported. SVG is the internally generated product of the three built-in diagram and graphics producers.
 
 ## Captions and references
 
@@ -268,27 +268,23 @@ Revenue for {{value:period}} was {{value:revenue}}.
 
 Values come from the workspace `values` mapping or an explicitly supplied direct-authoring config. Missing values are errors in strict mode. YOLO retains a valid unresolved token visibly and records a degradation; malformed value tokens remain errors.
 
-Ordinary fenced and indented code blocks are emitted as literal code. Explicit `diagramforge` fences and the supported text-diagram fence forms described below retain their diagram behavior. The retired `mermaid` fence is an error.
+Ordinary fenced and indented code blocks are emitted as literal code. Explicit `diagramforge` and `graphic` fences and the supported text-diagram fence forms described below retain their diagram behavior. The retired `mermaid` fence is an error.
 
 # Diagramming in Markdown
 
-YADG has two intentionally different diagramming paths.
+YADG provides three independent SVG producers.
 
-## Text diagram or DiagramForge?
+## Choose a diagramming path
 
-| Need | Built-in text diagram | DiagramForge (`diagramforge`) |
-|---|---|---|
-| Layout authority | the character grid you type | DiagramForge semantics and automatic layout |
-| External tool required | no | no; embedded in YADG |
-| YADG intermediate image | generated SVG | generated SVG, validated before use |
-| Best for | compact architecture sketches, flows, nested boxes, hand-positioned diagrams | semantic graphs, conceptual diagrams and wireframes with automatic layout |
-| Placement/reference | ordinary semantic figure when identified | ordinary semantic figure |
-| Auto-detection | optional for unlabeled/`text` fences | no |
-| Network required by YADG | no | no |
+| Need | Text grid (`diagram`) | DiagramForge (`diagramforge`) | Native graphics (`graphic`) |
+|---|---|---|---|
+| Layout authority | Typed character geometry | Semantic source and computed layout | Authored composition and relationships |
+| Best for | Compact hand-positioned boxes and arrows | Semantic diagrams, concepts and mockups | Data-rich figures, tables, cards and record links |
+| Automatic detection | Optional for unlabeled or `text` fences | No | No |
+| Configuration | `diagrams.autoDetect` | `diagrams.diagramforgeTheme` | `graphics.theme` |
+| Output | Passive SVG | Passive SVG | Passive SVG |
 
-Choose a text diagram when the plain-text layout itself is useful source and you want exact source-controlled positioning. Choose DiagramForge when the diagram should be described semantically or as a conceptual or wireframe design and laid out by the renderer.
-
-They are not aliases for the same renderer.
+All run in process without an external diagram executable or network requirement. An identified figure uses ordinary DOCX figure placement and captions/references, or one prepared PPTX image region. Its contents are a single vector picture, not editable individual Office elements. Local PNG/JPEG images remain separate.
 
 ## Built-in text-grid diagrams
 
@@ -512,6 +508,19 @@ Rules:
 - Flowcharts (`flowchart` and `graph`) take one edge per line. A chained line such as `A --> B --> C` is rejected with `YADG-DIAGRAMFORGE-003`, the figure ID and the source location, in strict and YOLO mode. Write `A --> B` and `B --> C` on separate lines. Edge-like text inside quoted labels, bracketed node labels and `|edge labels|` is not an edge.
 - Theme: set `diagrams.diagramforgeTheme` in `YADG.md` to a native DiagramForge theme file, or use a native `theme:` line in the diagram's front matter. The native front matter wins. See [Configuration](CONFIGURATION.md#diagrams-and-the-diagramforge-theme).
 
+
+### Supported diagram kinds
+
+The shipped [diagram atlas](../../examples/showcase/workspace/chapters/10-diagram-atlas.md) contains a complete worked source example for each of the 22 DiagramForge kinds supported at the pinned YADG revision. These links open the corresponding source sections at the accepted integration revision. The atlas is also extracted by `yadg init --example`.
+
+| Syntax family | Worked examples |
+|---|---|
+| Mermaid-compatible subset | [Flowchart](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L5-L17), [Mindmap](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L19-L30), [Venn](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L32-L48), [State](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L50-L59), [Block](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L61-L73), [Sequence](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L75-L90), [Timeline](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L92-L102), [Architecture](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L104-L120), [XY chart](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L122-L132), [Class](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L134-L143) |
+| Conceptual DSL | [Chevrons](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L145-L156), [Cycle](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L158-L169), [Funnel](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L171-L181), [Matrix](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L183-L195), [Pillars](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L197-L216), [Pyramid](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L218-L228), [Radial](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L230-L242), [Snake](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L244-L255), [Tablist](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L257-L280), [Target](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L282-L293), [Tree](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L295-L306) |
+| Wireframe DSL | [Wireframe](https://github.com/carlrabbit/yadg/blob/14f41bd8705caf8582e20811e281e80b455c574d/examples/showcase/workspace/chapters/10-diagram-atlas.md#L308-L325) |
+
+For detailed syntax and theme properties, use the [pinned DiagramForge README](https://github.com/carlrabbit/DiagramForge/blob/cbb84ee62df8c9680a6d1b597d388b18c7b6e862/README.md). The atlas demonstrates the integration's supported kinds, not every possible syntax feature. Library-only registration, standalone CLI options and external icon packs are not automatically YADG features. The two other built-in producers use their own independent syntax and settings.
+
 ### Migrating from Mermaid
 
 The `mermaid` fence and the `producers` configuration root were removed. Both are errors in strict and YOLO mode with migration diagnostics (`YADG-MIGRATE-MERMAID-001` and `YADG-MIGRATE-PRODUCERS-001`). YADG does not translate Mermaid automatically:
@@ -523,6 +532,12 @@ The `mermaid` fence and the `producers` configuration root were removed. Both ar
 DiagramForge implements a subset of Mermaid syntax. Unsupported syntax is reported as an error rather than approximated. For the native grammar and theme options, see the [DiagramForge README at the current YADG pin](https://github.com/carlrabbit/DiagramForge/blob/cbb84ee62df8c9680a6d1b597d388b18c7b6e862/README.md). The pin is recorded in [the dependency pin](../../eng/diagramforge-pin.json); do not assume the newest upstream syntax is supported by an older installed tool. CLI-only or external icon features in native docs do not imply YADG support.
 
 At the current pin, long wireframe placeholder labels may not wrap, wide layouts may need shorter labels/fewer columns, and button/header text can disappear if the native theme's text color matches the background. Adjust the native source or theme; these are renderer layout limitations, not Office placement controls. Layout and text metrics are not promised to be identical across operating systems, fonts or Office versions. Inspect representative generated diagrams at their intended size.
+
+## Native graphics
+
+Use an explicit top-level `graphic {#id caption="Caption"}` fence. The literal body begins with `version: 1` and one composition root. The [native graphics reference](NATIVE-GRAPHICS.md) defines all ten directives, layout, Markdown subset, styling, tables, icons, shapes, bars, anchors and connections, with complete previewable examples. Its independent `graphics.theme` setting selects light/dark or custom JSON. No workspace value substitution or outer Markdown policy applies inside the body; normal caption substitution applies outside it. Inner headings and tables do not become document semantic objects.
+
+Recoverable layout/presentation warnings occur even in strict mode. Invalid grammar, ambiguous references or unsafe SVG remain fatal in strict and YOLO. Do not treat explicit failed graphics as missing local images.
 
 ## Strict and YOLO for source authors
 

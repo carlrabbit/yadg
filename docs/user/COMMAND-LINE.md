@@ -15,11 +15,21 @@ yadg init [--workspace <path>] [--example]
 
 Without `--example`, `init` creates the minimal starter (`YADG.md`, `content.md`, `YadgTemplates/`). With `--example`, it extracts the complete embedded example workspace. Either form refuses any existing owned path before writing (exit code `2`) and needs neither Office nor LibreOffice.
 
+## Preview a native graphic
+
+```text
+yadg graphics preview --source <file.md> --output <file.svg> [--id <figure-id>] [--config <file.yaml> | --workspace <path>]
+```
+
+Source and output are explicit local paths relative to the caller. Select one top-level `graphic` fence by its case-sensitive ID; omit ID only for a file with exactly one candidate. Preview renders only the selected graphic body, not its caption or any Office output. Without explicit configuration it uses the built-in light theme and ignores ambient YADG.md. `--workspace` loads only the named workspace configuration; `--config` loads plain direct YAML. These options are mutually exclusive. No `--yolo` is needed or accepted.
+
+Successful output is a passive SVG file; the success summary goes to stdout and warnings to stderr. Invalid invocation, failed operation and cooperative cancellation follow the exit-code contract below. The destination is replaced only after successful validation/render and the safe commit boundary; an invalid source or selection leaves the previous output intact. Preview cannot overwrite protected source/config/theme inputs. See [native graphics](NATIVE-GRAPHICS.md).
+
 ## Standard streams
 
 | Content | Stream |
 |---|---|
-| Successful results (`check`, `build`, `render`, `publish`, `presentation`/`document` results), `check --list`, template inspection, help and version | stdout |
+| Successful results (`check`, `build`, `render`, `publish`, `presentation`/`document` results, `graphics preview`), `check --list`, template inspection, help and version | stdout |
 | Errors, invalid-operation summaries (`check: invalid`, `document build: invalid`, …), warnings, YOLO degradation notices, verbose progress and cancellation notices | stderr |
 
 Stdout never contains an invalid-operation summary or invalid-invocation help. An invalid invocation prints its diagnostics to stderr with a pointer to `yadg --help`.
@@ -30,7 +40,7 @@ Stdout never contains an invalid-operation summary or invalid-invocation help. A
 |---:|---|
 | `0` | The requested operation succeeded. This includes a successful `--yolo` run that reports degradations on stderr, and requested help or version. |
 | `1` | Invalid invocation: unknown command or option, a missing required argument, or an incompatible option combination (for example `--id` with `--template`, or `--renderer-path` with `--renderer word`). |
-| `2` | The operation failed: invalid content or configuration, unreadable or invalid explicit input, a renderer, dependency or Office failure, an explicit DiagramForge failure, or an unexpected application error. |
+| `2` | The operation failed: invalid content or configuration, unreadable or invalid explicit input, a renderer, dependency or Office failure, an explicit diagram or graphic failure, or an unexpected application error. |
 | `130` | An interruption was acknowledged at a safe boundary before the operation completed. |
 
 A failed operation never reports success. A warning or a successful YOLO degradation does not change a successful exit code.
@@ -55,7 +65,7 @@ On Windows, pressing Ctrl+C asks YADG to stop cooperatively. YADG checks for the
 - leaves the output at that point uncommitted; outputs committed earlier in the same invocation (for example, earlier published files) are kept, and everything else is unchanged;
 - removes its own staging files on a best-effort basis, and does not stop unrelated Office processes.
 
-Cancellation is not immediate. A synchronous renderer, Office automation call, DiagramForge render or filesystem copy that is already running finishes before YADG reaches the next checkpoint. Interruption does not reach inside those calls. A second Ctrl+C uses the normal process termination and is not a cooperative cancellation; the shell or operating system then reports the status.
+Cancellation is not immediate. A synchronous renderer, Office automation call, diagram/graphics render or filesystem copy that is already running finishes before YADG reaches the next checkpoint. Interruption does not reach inside those calls. A second Ctrl+C uses the normal process termination and is not a cooperative cancellation; the shell or operating system then reports the status.
 
 ### Developer diagnostic: `yadg debug cancellation`
 

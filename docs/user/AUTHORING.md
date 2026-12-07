@@ -2,8 +2,9 @@
 
 YADG authoring is documented as source authoring, configuration and format-specific template preparation:
 
-- [Markdown authoring](MARKDOWN-AUTHORING.md) — source Markdown, semantic IDs/references, tables/figures, built-in text diagrams, DiagramForge diagrams, and source-facing policy.
+- [Markdown authoring](MARKDOWN-AUTHORING.md) — source Markdown, semantic IDs/references, tables/figures, all three SVG producers, and source-facing policy.
 - [Box diagrams](BOX-DIAGRAMS.md) — character-grid syntax, validation, and DOCX/PPTX behavior.
+- [Native graphics](NATIVE-GRAPHICS.md) — complete declarative graphics syntax, data-bearing layouts, connections, styles and SVG preview.
 - [Configuration](CONFIGURATION.md) — complete workspace and direct config reference.
 - [DOCX template authoring](DOCX-TEMPLATE-AUTHORING.md) — visible template tags, styles, prototypes, prepared tables, captions/references, values, inspection, and Word-owned presentation.
 

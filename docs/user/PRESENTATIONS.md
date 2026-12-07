@@ -64,7 +64,7 @@ Level-2 headings select regions. Their text is only an authoring label and is no
 | `text-table` | `text:text`, `table:table` |
 | `table-text` | `table:table`, `text:text` |
 
-Text regions support paragraphs, composed bold/italic/strikethrough, inline code, supported external hyperlinks, content headings and nested lists. Image regions accept one local PNG/JPEG Markdown image, one identified `diagramforge` fence, or one built-in `diagram` fence. Text-grid diagrams reuse the shared character-grid parser and embed as self-contained SVG vector pictures, contained within the template region. They remain one picture object; component shapes are not generated. See [Box diagrams](BOX-DIAGRAMS.md). Table regions accept one pipe table with a header and at least one body row; its column count must match the prepared native table. Source values are substituted literally in titles, text, lists and table cells.
+Text regions support paragraphs, composed bold/italic/strikethrough, inline code, supported external hyperlinks, content headings and nested lists. Image regions accept one local PNG/JPEG Markdown image, one identified `diagramforge` fence, one qualifying built-in text-grid diagram, or one identified `graphic` fence. All three SVG producers create a single vector picture contained within the template region; component shapes are not generated. See [Box diagrams](BOX-DIAGRAMS.md), [DiagramForge](MARKDOWN-AUTHORING.md#diagramforge-diagrams) and [Native graphics](NATIVE-GRAPHICS.md). Table regions accept one pipe table with a header and at least one body row; its column count must match the prepared native table. Source values are substituted literally in titles, text, lists and table cells.
 
 ## Prepare the template
 
@@ -74,7 +74,7 @@ YADG clones only selected prototypes in Markdown order, removes control markers,
 
 ## Standalone commands
 
-For a one-off deck, use direct commands. They do not read or require `YADG.md`, run DOCX authoring, finalize documents or publish. DiagramForge renders in process using native defaults unless the explicit `--config` supplies a theme (native source overrides still apply).
+For a one-off deck, use direct commands. They do not read or require `YADG.md`, run DOCX authoring, finalize documents or publish. DiagramForge renders in process using native defaults unless explicit `--config` supplies a theme (native source overrides still apply). Native graphics uses its independent light default unless `graphics.theme` is explicitly selected.
 
 ```powershell
 yadg presentation check --template ./templates/corporate.pptx --source ./slides/part1.md --source ./slides/part2.md
@@ -83,7 +83,7 @@ yadg presentation build --template ./templates/corporate.pptx --source ./slides/
 
 Pass one template and one or more ordered sources. `check` does not accept `--output`; `build` requires one. Direct build writes only the named file and preserves an existing output if validation or generation fails.
 
-An optional explicit `--config authoring.yaml` enables schema-v1 authoring settings, values, diagram auto-detection and the native DiagramForge theme. Direct commands do not read an ambient `YADG.md`. See [Configuration](CONFIGURATION.md) for the allowed roots and path behavior. `--yolo` enables only the documented invocation-local recoveries.
+An optional explicit `--config authoring.yaml` enables schema-v1 authoring settings, values, diagram auto-detection, the DiagramForge theme and native graphics theme. Direct commands do not read an ambient `YADG.md`. See [Configuration](CONFIGURATION.md) for the allowed roots and path behavior. `--yolo` enables only the documented invocation-local recoveries.
 
 For a configured workspace, select one declared deck without checking unrelated deck inputs:
 
@@ -112,3 +112,7 @@ The DiagramForge ID must be unique within the deck. Its optional caption is acce
 `check` reports missing/unknown layouts or regions, malformed/duplicate markers, incompatible region content, missing assets, and unrepresentable tables with source/slide/region context where available. Fix the Markdown or prototype and rerun the command.
 
 YADG does not measure rendered text, image or table overflow after generation. Existing AutoFit settings are preserved, but YADG does not assert visual fit or automatically shrink content. Open the generated deck in Impress or PowerPoint and review its layout.
+
+## Native graphics in image regions
+
+The same image-region contract accepts a single identified `graphic` fence. Use the actual prepared prototype's region selector; the [complete native graphics slide example](NATIVE-GRAPHICS.md#7-word-and-powerpoint-placement) uses the shipped image prototype. A deck-scoped outer figure ID is required, and the optional caption supplies accessibility metadata (not visible slide text). The body uses graphics-scoped Markdown and explicit composition; an inner table remains part of the picture, unlike a slide's native table region. The same body and theme can be previewed independently with `yadg graphics preview`. Review the fitted illustration at slide size. Structural errors remain fatal; recoverable presentation warnings do not require YOLO.

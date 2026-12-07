@@ -65,7 +65,7 @@ The grid controls the drawing geometry.
 ```
 ````
 
-One image region accepts one local PNG/JPEG, one identified `diagramforge` fence, or one qualifying built-in diagram fence. YADG contains the SVG within the template region without changing the aspect ratio or template layout. The caption becomes picture accessibility metadata, not visible slide text. PPTX diagram IDs are deck-scoped and do not join the DOCX global figure/reference namespace. Arbitrary `.svg` files are unsupported.
+One image region accepts one local PNG/JPEG, one identified `diagramforge` fence, one qualifying built-in text-grid diagram fence, or one identified `graphic` fence. YADG contains the SVG within the template region without changing the aspect ratio or template layout. The caption becomes picture accessibility metadata, not visible slide text. PPTX diagram IDs are deck-scoped and do not join the DOCX global figure/reference namespace. Arbitrary `.svg` files are unsupported.
 
 In DOCX, identified diagrams remain semantic figures with the existing Word template placement, caption, numbering, and reference rules.
 
@@ -99,3 +99,5 @@ An explicit fence without an ID is invalid:
 Unknown attributes are also invalid. IDs use `[A-Za-z][A-Za-z0-9_-]*`; `caption="..."` is the only optional attribute. Invalid explicit geometry, duplicate IDs, and packaging errors remain fatal under `--yolo`, with output protected by the authoring transaction.
 
 See [Configuration](CONFIGURATION.md) and [Markdown authoring](MARKDOWN-AUTHORING.md) for the full contracts.
+
+For semantic diagrams and mockups use [DiagramForge](MARKDOWN-AUTHORING.md#diagramforge-diagrams); for authored data-bearing illustrations use [Native graphics](NATIVE-GRAPHICS.md). They are independent producers, not variants of the character-grid grammar.

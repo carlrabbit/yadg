@@ -4,7 +4,7 @@
 
 ### YADG 1.2.0
 
-YADG 1.2 adds editable PowerPoint presentations next to DOCX output, built-in diagrams with no external tool, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
+YADG 1.2 adds editable PowerPoint presentations next to DOCX output, three built-in SVG producers with no external diagram tool, a comprehensive optional example workspace, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
 
 Release date is assigned only at explicit publication.
 
@@ -13,9 +13,11 @@ Release date is assigned only at explicit publication.
 - Markdown authoring for paragraphs and inline content, lists, tables, file-backed figures, captions and references, with an explicit Markdown policy for thematic breaks and inline code.
 - Built-in box diagrams: `diagram {#id caption="..."}` fences convert Unicode or ASCII source-grid boxes, arrows and nested boxes into vector SVG embedded in DOCX figures and PPTX image regions. Strong diagram geometry inside unlabeled or `text` fences can be detected by opting in with `diagrams.autoDetect`.
 - Embedded DiagramForge: `diagramforge {#id caption="..."}` fences render native semantic, conceptual and wireframe DiagramForge source in process as validated SVG. `diagrams.diagramforgeTheme` selects an optional native JSON theme. The pinned DiagramForge (MIT) library and its notice are bundled in the package; no separate DiagramForge package, executable or feed is required.
+- Native declarative graphics: `graphic {#id caption="..."}` fences describe cards, layout tracks, rich text, tables, icons, shapes, quantitative bars and explicit connections. `graphics.theme` selects light/dark or custom local JSON independently of DiagramForge. `yadg graphics preview` renders one selected source fence to SVG without Office or implicit workspace discovery. Graphics are embedded vector pictures, not individually editable Office shapes. Recoverable visual warnings preserve authored content; structural/identity and unsafe-output failures remain fatal.
 - Template-based editable PowerPoint presentations: named decks in `YADG.md`, slide prototypes in a prepared PPTX template with sixteen layouts, native text and table structures, and SVG diagram pictures placed in template-owned image regions. Decks can be built from the workspace (`presentation build --id`) or directly from explicit template, source, output and config options.
 - Workspace values and document-wide visible-text value substitution in DOCX, with strict mode by default and invocation-local `--yolo` for truthful best-effort output.
 - `yadg init` creates a self-describing schema-v1 workspace: a documented `YADG.md`, a starter `content.md` and an empty `YadgTemplates/`. It never overwrites an existing owned path and creates no generated output.
+- `yadg init --example` extracts a complete offline mixed-format example with 11 chapters, 17 slides, 16 prototype layouts, prepared templates, four DiagramForge themes, 22 DiagramForge kinds and a native graphics atlas illustration and companion slide. Minimal init remains unchanged.
 - `yadg debug cancellation`, a developer diagnostic that exercises the same Ctrl+C handling as ordinary operations.
 
 #### Changed (breaking for scripts)
@@ -36,15 +38,16 @@ Release date is assigned only at explicit publication.
 2. Remove the `producers` root from `YADG.md`.
 3. Write each DiagramForge flowchart edge on its own line. A chained line such as `A --> B --> C` is rejected with `YADG-DIAGRAMFORGE-003` (strict and YOLO) instead of producing a garbled label.
 4. Run `yadg check` until it reports no migration diagnostics.
-4. Update scripts that read stdout for failure text, that treated any non-zero exit as one failure, or that depended on a relative publish path resolving from the current directory. Read diagnostics from stderr, handle `1`, `2` and `130` separately, and pass workspace-relative destinations to `publish`.
+5. Update scripts that read stdout for failure text, that treated any non-zero exit as one failure, or that depended on a relative publish path resolving from the current directory. Read diagnostics from stderr, handle `1`, `2` and `130` separately, and pass workspace-relative destinations to `publish`.
 
 See the [command-line behavior](docs/user/COMMAND-LINE.md), [Markdown authoring](docs/user/MARKDOWN-AUTHORING.md#migrating-from-mermaid), [box diagrams](docs/user/BOX-DIAGRAMS.md), [PowerPoint presentations](docs/user/PRESENTATIONS.md) and [configuration](docs/user/CONFIGURATION.md) guides for the complete contracts.
 
 #### Compatibility
 
-- Workspace schema remains version 1. Text-diagram auto-detection is off by default.
+- Workspace schema remains version 1. Text-diagram auto-detection is off by default. Native graphics defaults to the light theme.
 - The package is a framework-dependent `net10.0` .NET tool for x64. Windows x64 is the authoritative full-product validation target. Word rendering requires activated desktop Word in an interactive logged-on session; LibreOffice rendering requires Writer.
 - The embedded DiagramForge dependency is the fork's `yadg` integration revision recorded in `eng/diagramforge-pin.json`. It rejects chained flowchart edges explicitly.
+- The pinned Heroicons outline data (MIT) and derived Liberation Fonts metrics (OFL-1.1) are bundled with original notices; no font binaries or runtime icon/font downloads. Native graphics uses conservative static text metrics, not full Unicode shaping.
 - Source-file figures remain PNG or JPEG. Internal SVG generation does not enable arbitrary source SVG figures.
 
 ## 1.1.0 — 2026-09-30

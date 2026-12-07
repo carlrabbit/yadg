@@ -224,6 +224,18 @@ A warning such as `YADG-DIAGRAMFORGE-WARN-001` (for example, an icon pack that i
 
 If a wireframe label is invisible or clipped, check native theme text/background contrast and simplify long labels. See the [native syntax and limitations](MARKDOWN-AUTHORING.md#diagramforge-diagrams).
 
+## Native graphics diagnostics
+
+Preview the selected source figure independently:
+
+```powershell
+yadg graphics preview --source content.md --id capacity --output capacity.svg
+```
+
+Use the same explicit workspace or direct config as the intended build when comparing the output. Check the exact `graphic` fence metadata, version, matching directive indentation and supported attribute/Markdown vocabulary (YADG-GRAPHIC-001/002). Resolve ambiguous or missing IDs, table keys and endpoints (-003) rather than changing them to unrelated targets. Unsafe or unproducible SVG (-004/005) is fatal. Preview selection/output failures use YADG-GRAPHIC-CLI-001.
+
+Presentation recovery warnings do not require YOLO: insufficient space or missing cells (-WARN-001), theme/role fallback (-WARN-002), unknown icon or unsupported text metric (-WARN-003), routing/marker/label/bounds recovery (-WARN-004) and invalid finite bar ratios (-WARN-005). Adjust the authored content or layout and inspect the actual SVG; do not hide warnings by changing the intended relationship or data. Check full-size and fitted Office output for readability and font substitution. The [native graphics reference](NATIVE-GRAPHICS.md#8-troubleshooting-and-practical-limits) explains the recovery boundary and available syntax.
+
 ## Retired Mermaid configuration
 
 `YADG-MIGRATE-MERMAID-001` means a `mermaid` fence is present. `YADG-MIGRATE-PRODUCERS-001` means the `producers` root is present, even if empty. Both are errors in strict and YOLO mode. Replace the fence label with `diagramforge` keeping its ID and caption, remove the `producers` root, run `yadg check`, and adapt unsupported native Mermaid syntax manually. See [Markdown authoring](MARKDOWN-AUTHORING.md#migrating-from-mermaid).
