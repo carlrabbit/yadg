@@ -171,6 +171,58 @@ DiagramForge can describe low-fidelity interfaces. This illustration does not re
 └──────────────────┘
 ```
 
+# Three ways to create an SVG figure {#image}
+
+```graphic {#slide-native-graphics caption="Three source forms, one SVG boundary"}
+version: 1
+
+::: stack {width=960 padding=12 gap=44 font-size=20}
+  ::: row {gap=20}
+    ::: card {#grid-path}
+      ## Character grid
+
+      Typed geometry
+
+      `diagram`
+    :::
+    ::: card {#forge-path}
+      ## DiagramForge
+
+      Native layout
+
+      `diagramforge`
+    :::
+    ::: card {#native-path style=accent}
+      ## Native graphics
+
+      Data and explicit composition
+
+      `graphic`
+    :::
+  :::
+  ::: card {#svg-boundary style=accent}
+    ## Passive SVG
+
+    ::: row {gap=30}
+      ::: text {weight=1}
+        **DOCX figures**
+        Captions and references
+      :::
+      ::: text {weight=1}
+        **PPTX pictures**
+        Native slide regions
+      :::
+    :::
+  :::
+:::
+
+junction combine {x=forge-path.bottom y="forge-path.bottom svg-boundary.top"}
+connect grid-path.bottom -> combine {end-marker=none}
+connect forge-path.bottom -> combine {end-marker=none}
+connect native-path.bottom -> combine {end-marker=none}
+connect combine -> svg-boundary.top {style=accent route=straight}
+```
+
 # Development has expanded in stages {#text-above-image}
 
 ## text {#text}

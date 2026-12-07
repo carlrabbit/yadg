@@ -2,7 +2,7 @@
 
 A PowerPoint template contains tagged prototype slides. The Markdown source chooses a logical layout and supplies the title and region content. The native prototype owns positions, fonts, static artwork and formatting examples.
 
-The sixteen standard layouts combine text regions, image regions and native editable table regions. A section slide contains only a title. A title slide and a content slide have one text region. Multi-region layouts use explicit region selectors. These selectors may repeat on different slides; they are not document reference IDs.
+The sixteen standard layouts combine text regions, image regions and native editable table regions. All sixteen selectors are used across seventeen slides; the reusable image layout appears twice. A section slide contains only a title. A title slide and a content slide have one text region. Multi-region layouts use explicit region selectors. These selectors may repeat on different slides; they are not document reference IDs.
 
 ![Illustrative anatomy of a local example workspace](../images/workspace-anatomy.png){#workspace-illustration}
 
