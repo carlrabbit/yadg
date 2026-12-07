@@ -44,9 +44,9 @@ public static class GraphicsRenderer
         return themeDiagnostics.Count == 0
             ? result
             : result with
-        {
-            Diagnostics = themeDiagnostics.Concat(result.Diagnostics).ToArray()
-        };
+            {
+                Diagnostics = themeDiagnostics.Concat(result.Diagnostics).ToArray()
+            };
     }
 
     public static GraphicsRenderResult RenderResolved(
@@ -939,11 +939,12 @@ public static class GraphicsRenderer
                 Fatal(connection.Line, "Connection route must be orthogonal or straight.");
             }
 
-            if (connection.Attributes.TryGetValue("line", out var line) && line is not (
-                "solid"
-                or "dashed"
-                or "dotted"
-            ))
+            if (connection.Attributes.TryGetValue("line", out var line)
+                && line is not (
+                    "solid"
+                    or "dashed"
+                    or "dotted"
+                ))
             {
                 Warn(
                     connection.Line,
@@ -1572,11 +1573,12 @@ public static class GraphicsRenderer
             if (theme.Styles.TryGetValue(style, out var custom))
             {
                 var customApplies = custom.ContainsKey(node.Kind)
-                    || node.Kind == "table" && custom.Keys.Any(
-                        key => key is "tableHeader"
-                            or "tableCell"
-                            or "tableRow"
-                    );
+                    || node.Kind == "table"
+                        && custom.Keys.Any(
+                            key => key is "tableHeader"
+                                or "tableCell"
+                                or "tableRow"
+                        );
 
                 if (!customApplies)
                 {
@@ -1711,7 +1713,9 @@ public static class GraphicsRenderer
                 "stroke-width",
                 node.Kind is "card"
                     or "table"
-                    or "shape" ? 1 : 0
+                    or "shape"
+                    ? 1
+                    : 0
             );
 
             var textWidth = node.Content.OfType<GraphicMarkdown>().SelectMany(ParseBlocks).SelectMany(
@@ -1828,7 +1832,9 @@ public static class GraphicsRenderer
                 "stroke-width",
                 node.Kind is "card"
                     or "table"
-                    or "shape" ? 1 : 0
+                    or "shape"
+                    ? 1
+                    : 0
             );
 
             var textWidth = node.Content.OfType<GraphicMarkdown>().SelectMany(ParseBlocks)
@@ -1881,9 +1887,13 @@ public static class GraphicsRenderer
                 node.Attributes,
                 "width",
                 square
-                    ? Number(node.Attributes, "size", node.Kind == "icon"
-                        ? 24
-                        : 48)
+                    ? Number(
+                        node.Attributes,
+                        "size",
+                        node.Kind == "icon"
+                            ? 24
+                            : 48
+                    )
                     : 0
             );
 
@@ -2094,9 +2104,13 @@ public static class GraphicsRenderer
                     child.Attributes,
                     "width",
                     fixedSquare
-                        ? Number(child.Attributes, "size", child.Kind == "icon"
-                            ? 24
-                            : 48)
+                        ? Number(
+                            child.Attributes,
+                            "size",
+                            child.Kind == "icon"
+                                ? 24
+                                : 48
+                        )
                         : 0
                 );
 
@@ -2273,7 +2287,9 @@ public static class GraphicsRenderer
                 "stroke-width",
                 node.Kind is "card"
                     or "table"
-                    or "shape" ? 1 : 0
+                    or "shape"
+                    ? 1
+                    : 0
             );
 
             if (node.Attributes.GetValueOrDefault("stroke") == "none")
@@ -2700,7 +2716,8 @@ public static class GraphicsRenderer
                         node.Attributes.GetValueOrDefault("font-style", "normal")
                     )
                         .Select(
-                            (line, index) => line with {
+                            (line, index) => line with
+                            {
                                 Bold = block.Level > 0,
                                 ListMarker = index == 0 ? block.ListMarker : null,
                                 MarkerX = innerX + listIndent
@@ -3493,14 +3510,15 @@ public static class GraphicsRenderer
                 parent.Add(rect);
             }
 
-            if (sw > 0 && node.Kind is (
-                "card"
-                or "stack"
-                or "row"
-                or "grid"
-                or "table"
-                or "shape"
-            ))
+            if (sw > 0
+                && node.Kind is (
+                    "card"
+                    or "stack"
+                    or "row"
+                    or "grid"
+                    or "table"
+                    or "shape"
+                ))
             {
                 minX = Math.Min(minX, box.X - sw / 2);
                 minY = Math.Min(minY, box.Y - sw / 2);
@@ -4963,10 +4981,10 @@ public static class GraphicsRenderer
                 for (var i = 1; i < points.Count; i++)
                 {
                     if (SegmentEnters(points[i - 1], points[i], box))
-                {
-                    collisions.Add(id);
-                    break;
-                }
+                    {
+                        collisions.Add(id);
+                        break;
+                    }
                 }
             }
 
@@ -5259,7 +5277,8 @@ public static class GraphicsRenderer
                 if (boxes.Values.Any(
                     box => box.Node.Kind is "card"
                         or "table"
-                        or "shape" && Intersects(labelBox, box)
+                        or "shape"
+                        && Intersects(labelBox, box)
                 ))
                 {
                     Warn(
@@ -5834,7 +5853,8 @@ public static class GraphicsRenderer
                     case EmphasisInline emphasis:
                         runs.AddRange(
                             ReadInline(emphasis).Select(
-                                run => run with {
+                                run => run with
+                                {
                                     Bold = emphasis.DelimiterCount > 1 || run.Bold,
                                     Italic = emphasis.DelimiterCount == 1 || run.Italic
                                 }

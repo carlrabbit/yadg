@@ -484,17 +484,22 @@ waypoint horizontal {x=110 y=100}
 waypoint vertical {x=110 y=110}
 connect first -> second {route=straight via="horizontal vertical" end-marker=none}
 """;
+
         var result = GraphicsRenderer.Render(body, "coincident-identities");
+
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+
         Assert.Contains(
             result.Diagnostics,
             diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004"
                 && diagnostic.Message.Contains("distinct endpoint identities", StringComparison.Ordinal)
         );
+
         var path = XDocument.Parse(result.Svg!).Descendants().Single(
             element => element.Name.LocalName == "path"
                 && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
         );
+
         Assert.Contains("L 110 110", (string)path.Attribute("d")!, StringComparison.Ordinal);
     }
 
