@@ -75,13 +75,34 @@ def calculate(document):
         document.calculateAll()
 
 
+def shutdown(port):
+    # Graceful stop of this invocation's own isolated Desktop; the caller bounds the wait and cleans up any survivor.
+    context = connect(port)
+    desktop = context.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", context)
+    try:
+        desktop.terminate()
+    except Exception:
+        # The bridge closes as the Desktop goes down; a closed connection is the expected end of a successful terminate.
+        pass
+    print(json.dumps({"type": "result", "ok": True, "phase": "desktop shutdown"}), flush=True)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
-    parser.add_argument("--input", required=True)
-    parser.add_argument("--docx-output", required=True)
-    parser.add_argument("--pdf-output", required=True)
+    parser.add_argument("--shutdown", action="store_true")
+    parser.add_argument("--input")
+    parser.add_argument("--docx-output")
+    parser.add_argument("--pdf-output")
     args = parser.parse_args()
+
+    if args.shutdown:
+        return shutdown(args.port)
+
+    if not (args.input and args.docx_output and args.pdf_output):
+        parser.error("--input, --docx-output and --pdf-output are required unless --shutdown is given")
+
     document = None
     started = time.monotonic()
     current_phase = "UNO connect"

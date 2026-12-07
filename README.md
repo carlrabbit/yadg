@@ -29,6 +29,8 @@ yadg init
 
 `init` creates a documented `YADG.md`, starter `content.md` and an empty `YadgTemplates/`. For DOCX, add a prepared Word template at `YadgTemplates/report.docx` with the visible tag `{{content:introduction}}`, then author Markdown in `content.md`. For PPTX-only or mixed workspaces, follow [the presentation startup walkthrough](docs/user/GETTING-STARTED.md#presentation-only-and-mixed-workspaces). YADG uses visible text tags rather than Word content controls.
 
+For a complete worked example instead, run `yadg init --example --workspace <path>`. It extracts an offline example publication and briefing (DOCX and PPTX templates, chapters, slides, diagrams and themes) that passes `yadg check` and builds with `yadg build`. Finalizing it still needs Word or LibreOffice. See [the example assets](examples/showcase/README.md) for provenance and maintenance.
+
 ```powershell
 yadg check --list
 yadg build

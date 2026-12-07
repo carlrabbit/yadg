@@ -45,7 +45,10 @@ public static class ValueSubstitution
                             $"Workspace value '{id}' is missing; fallback: retain the visible token.",
                             false,
                             location
-                        ) { IsDegradation = true }
+                        )
+                        {
+                            IsDegradation = true
+                        }
                         : new Diagnostic("YADG-VALUE-004", $"Workspace value '{id}' is not defined.", true, location)
                 );
 
@@ -67,13 +70,16 @@ public static class ValueSubstitution
             YadgText text => text with { Value = Resolve(text.Value, values, location, yolo, diagnostics) },
             YadgLiteralText text => text with { Value = Resolve(text.Value, values, location, yolo, diagnostics) },
             YadgCode code => code with { Value = Resolve(code.Value, values, location, yolo, diagnostics) },
-            YadgEmphasis emphasis => emphasis with {
+            YadgEmphasis emphasis => emphasis with
+            {
                 Inlines = emphasis.Inlines.Select(child => Inline(child, location)).ToArray()
             },
-            YadgStrong strong => strong with {
+            YadgStrong strong => strong with
+            {
                 Inlines = strong.Inlines.Select(child => Inline(child, location)).ToArray()
             },
-            YadgStrike strike => strike with {
+            YadgStrike strike => strike with
+            {
                 Inlines = strike.Inlines.Select(child => Inline(child, location)).ToArray()
             },
             YadgLink link => link with { Inlines = link.Inlines.Select(child => Inline(child, location)).ToArray() },
@@ -82,15 +88,19 @@ public static class ValueSubstitution
 
         YadgBlock Block(YadgBlock block) => block switch
         {
-            YadgHeading heading => heading with {
+            YadgHeading heading => heading with
+            {
                 Text = Resolve(heading.Text, values, $"{sourcePath}: heading", yolo, diagnostics)
             },
-            YadgParagraph paragraph => paragraph with {
+            YadgParagraph paragraph => paragraph with
+            {
                 Inlines = paragraph.Inlines.Select(inline => Inline(inline, $"{sourcePath}: paragraph")).ToArray()
             },
-            YadgList list => list with {
+            YadgList list => list with
+            {
                 Items = list.Items.Select(
-                    item => item with {
+                    item => item with
+                    {
                         Inlines = item.Inlines.Select(inline => Inline(inline, $"{sourcePath}: list item")).ToArray(),
                         NestedLists = item.NestedLists?.Select(nested => (YadgList)Block(nested)).ToArray()
                     }
@@ -114,7 +124,8 @@ public static class ValueSubstitution
                     ).ToArray()
                 ).ToArray(),
                 GridHeader = table.GridHeader?.Select(
-                    cell => cell with {
+                    cell => cell with
+                    {
                         Paragraphs = cell.Paragraphs.Select(
                             paragraph => (IReadOnlyList<YadgInline>)paragraph.Select(
                                 inline => Inline(inline, $"{sourcePath}: grid-table cell")
@@ -124,7 +135,8 @@ public static class ValueSubstitution
                 ).ToArray(),
                 GridRows = table.GridRows?.Select(
                     row => (IReadOnlyList<YadgTableCell>)row.Select(
-                        cell => cell with {
+                        cell => cell with
+                        {
                             Paragraphs = cell.Paragraphs.Select(
                                 paragraph => (IReadOnlyList<YadgInline>)paragraph.Select(
                                     inline => Inline(inline, $"{sourcePath}: grid-table cell")
@@ -135,7 +147,8 @@ public static class ValueSubstitution
                 ).ToArray()
             },
             YadgFigure figure => ResolveFigure(figure),
-            YadgCodeBlock code => code with {
+            YadgCodeBlock code => code with
+            {
                 Text = Resolve(code.Text, values, $"{sourcePath}: code block", yolo, diagnostics)
             },
             YadgBlockQuote quote => quote with { Blocks = quote.Blocks.Select(Block).ToArray() },
