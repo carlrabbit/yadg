@@ -52,9 +52,13 @@ public static class OperationCancellation
     public static void Checkpoint(string boundary)
     {
         if (boundary.Length == 0)
+        {
             throw new ArgumentException("Checkpoint boundary must be named.", nameof(boundary));
+        }
 
         if (IsRequested || (ProbeValue.Value?.Invoke(boundary) ?? false))
+        {
             throw new OperationCancelledException(boundary);
+        }
     }
 }

@@ -83,28 +83,39 @@ public static class TextDiagramParser
     public static TextDiagramParseResult Parse(string source)
     {
         if (string.IsNullOrWhiteSpace(source))
+        {
             return new(null, "Diagram source must not be empty.");
+        }
 
         if (source.Length > MaxSourceLength)
+        {
             return new(null, $"Diagram source exceeds {MaxSourceLength} characters.");
+        }
 
         var rows = source.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n');
 
         while (rows.Length > 0 && rows[^1].Length == 0)
+        {
             rows = rows[..^1];
+        }
 
         var width = rows.Length == 0 ? 0 : rows.Max(row => row.Length);
 
         if (width == 0 || rows.Length == 0)
+        {
             return new(null, "Diagram source must not be empty.");
+        }
 
         if (width > MaxDimension || rows.Length > MaxDimension)
+        {
             return new(null, $"Diagram grid dimensions must not exceed {MaxDimension} by {MaxDimension} cells.");
+        }
 
         int[,] raw = new int[rows.Length, width];
         char[,] chars = new char[rows.Length, width];
 
         for (var r = 0; r < rows.Length; r++)
+        {
             for (var c = 0; c < width; c++)
             {
                 var glyph = c < rows[r].Length ? rows[r][c] : ' ';
@@ -112,50 +123,71 @@ public static class TextDiagramParser
                 chars[r, c] = glyph;
 
                 if (UnicodeConnections.TryGetValue(glyph, out var unicode))
+                {
                     raw[r, c] = unicode;
+                }
                 else if (AsciiConnections.TryGetValue(glyph, out var ascii))
+                {
                     raw[r, c] = ascii;
+                }
             }
+        }
 
-        List<DiagramCell> cells = new List<DiagramCell>();
+        List<DiagramCell> cells = new();
 
         for (var r = 0; r < rows.Length; r++)
+        {
             for (var c = 0; c < width; c++)
             {
                 var mask = raw[r, c];
 
                 if (mask == 0)
+                {
                     continue;
+                }
 
                 int connected = 0;
 
                 if ((mask & 1) != 0
                     && r > 0
                     && (raw[r - 1, c] & 4) != 0)
+                {
                     connected |= 1;
+                }
 
                 if ((mask & 2) != 0
                     && c + 1 < width
                     && (raw[r, c + 1] & 8) != 0)
+                {
                     connected |= 2;
+                }
 
                 if ((mask & 4) != 0
                     && r + 1 < rows.Length
                     && (raw[r + 1, c] & 1) != 0)
+                {
                     connected |= 4;
+                }
 
                 if ((mask & 8) != 0
                     && c > 0
                     && (raw[r, c - 1] & 2) != 0)
+                {
                     connected |= 8;
+                }
 
                 // ASCII plus signs participate only in actual connected geometry.
                 if (chars[r, c] == '+' && BitCount(connected) == 0)
+                {
                     continue;
+                }
 
                 if (connected != 0 || IsStandaloneArrow(chars[r, c]))
+                {
                     cells.Add(new(r, c, chars[r, c], connected));
+                }
             }
+        }
 
         var completeRectangles = FindRectangles(chars, rows.Length, width);
 
@@ -205,28 +237,37 @@ public static class TextDiagramParser
         int width
     )
     {
-        List<DiagramRectangle> result = new List<DiagramRectangle>();
+        List<DiagramRectangle> result = new();
 
         for (var top = 0; top < height - 2; top++)
+        {
             for (var left = 0; left < width - 2; left++)
             {
                 if (!IsCorner(grid[top, left], '┌', '+'))
+                {
                     continue;
+                }
 
                 for (var right = left + 2; right < width; right++)
                 {
                     if (!IsCorner(grid[top, right], '┐', '+') || !HorizontalEdge(grid, top, left, right))
+                    {
                         continue;
+                    }
 
                     for (var bottom = top + 2; bottom < height; bottom++)
                     {
                         if (!IsCorner(grid[bottom, left], '└', '+') || !IsCorner(grid[bottom, right], '┘', '+'))
+                        {
                             continue;
+                        }
 
                         if (!HorizontalEdge(grid, bottom, left, right)
                             || !VerticalEdge(grid, left, top, bottom)
                             || !VerticalEdge(grid, right, top, bottom))
+                        {
                             continue;
+                        }
 
                         var contained = result.Any(
                             rect => left > rect.Left
@@ -239,6 +280,7 @@ public static class TextDiagramParser
                     }
                 }
             }
+        }
 
         // Larger containing rectangles are painted first, so nested/occluding shapes sit above them.
         return result.OrderByDescending(rect => (rect.Right - rect.Left) * (rect.Bottom - rect.Top)).ToArray();
@@ -257,20 +299,27 @@ public static class TextDiagramParser
         var result = known.ToList();
 
         for (var top = 0; top < height - 2; top++)
+        {
             for (var left = 0; left < width - 2; left++)
             {
                 if (!IsCorner(grid[top, left], '┌', '+'))
+                {
                     continue;
+                }
 
                 for (var right = left + 2; right < width; right++)
                 {
                     if (!IsCorner(grid[top, right], '┐', '+'))
+                    {
                         continue;
+                    }
 
                     for (var bottom = top + 2; bottom < height; bottom++)
                     {
                         if (!IsCorner(grid[bottom, left], '└', '+'))
+                        {
                             continue;
+                        }
 
                         if (result.Any(
                             rect => rect.Left == left
@@ -278,9 +327,11 @@ public static class TextDiagramParser
                                 && rect.Right == right
                                 && rect.Bottom == bottom
                         ))
+                        {
                             continue;
+                        }
 
-                        List<(int X, int Y)> missing = new List<(int X, int Y)>();
+                        List<(int X, int Y)> missing = new();
 
                         if (!InspectEdge((x, y) => grid[y, x], left + 1, right - 1, top, true, missing)
                             || !InspectEdge(
@@ -307,15 +358,21 @@ public static class TextDiagramParser
                                 false,
                                 missing
                             ))
+                        {
                             continue;
+                        }
 
                         if (!IsCorner(grid[bottom, right], '┘', '+'))
+                        {
                             missing.Add((right, bottom));
+                        }
 
                         if (missing.Count == 0)
+                        {
                             continue;
+                        }
 
-                        HashSet<int> covers = new HashSet<int>();
+                        HashSet<int> covers = new();
                         bool everyGapCoveredExactlyOnce = true;
 
                         foreach (var (x, y) in missing)
@@ -341,6 +398,7 @@ public static class TextDiagramParser
                         }
 
                         if (everyGapCoveredExactlyOnce)
+                        {
                             result.Add(
                                 new(
                                     left,
@@ -352,11 +410,15 @@ public static class TextDiagramParser
                                     covers.Order().Select(index => known[index]).ToArray()
                                 )
                             );
+                        }
                         else if (missing.Count >= 2)
+                        {
                             invalid = true;
+                        }
                     }
                 }
             }
+        }
 
         return result.OrderByDescending(rect => rect.Reconstructed).ThenByDescending(
             rect => (rect.Right - rect.Left) * (rect.Bottom - rect.Top)
@@ -372,8 +434,8 @@ public static class TextDiagramParser
         List<(int X, int Y)> missing
     )
     {
-        List<int> visible = new List<int>();
-        List<int> edgeMissing = new List<int>();
+        List<int> visible = new();
+        List<int> edgeMissing = new();
 
         for (var position = start; position <= end; position++)
         {
@@ -394,20 +456,30 @@ public static class TextDiagramParser
                     or '┼';
 
             if (isEdgeGlyph)
+            {
                 visible.Add(position);
+            }
             else
+            {
                 edgeMissing.Add(position);
+            }
         }
 
         // Missing cells must form a single interior interval with visible fragments on both sides.
         if (edgeMissing.Count == 0)
+        {
             return true;
+        }
 
         if (visible.Count < 2)
+        {
             return false;
+        }
 
         if (edgeMissing.Count != edgeMissing[^1] - edgeMissing[0] + 1)
+        {
             return false;
+        }
 
         missing.AddRange(
             edgeMissing.Select(position => horizontal ? (position, fixedCoordinate) : (fixedCoordinate, position))
@@ -440,13 +512,17 @@ public static class TextDiagramParser
     )
     {
         for (var c = left + 1; c < right; c++)
+        {
             if (grid[row, c] is not '─'
                 and not '-'
                 and not '┬'
                 and not '┴'
                 and not '┼'
                 and not '+')
+            {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -459,13 +535,17 @@ public static class TextDiagramParser
     )
     {
         for (var r = top + 1; r < bottom; r++)
+        {
             if (grid[r, col] is not '│'
                 and not '|'
                 and not '├'
                 and not '┤'
                 and not '┼'
                 and not '+')
+            {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -506,7 +586,7 @@ public static class TextDiagramParser
     {
         var svgWidth = width * CellWidth + CellWidth;
         var svgHeight = rows.Length * CellHeight + 6;
-        StringBuilder output = new StringBuilder();
+        StringBuilder output = new();
 
         output.Append(
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{svgWidth}\" height=\"{svgHeight}\" viewBox=\"0 0 {svgWidth} {svgHeight}\">"
@@ -540,36 +620,52 @@ public static class TextDiagramParser
             var y = (cell.Row + 0.5) * CellHeight;
 
             if ((cell.Connections & 2) != 0)
+            {
                 output.Append($"<line x1=\"{F(x)}\" y1=\"{F(y)}\" x2=\"{F(x + CellWidth / 2.0)}\" y2=\"{F(y)}\"/>");
+            }
 
             if ((cell.Connections & 4) != 0)
+            {
                 output.Append($"<line x1=\"{F(x)}\" y1=\"{F(y)}\" x2=\"{F(x)}\" y2=\"{F(y + CellHeight / 2.0)}\"/>");
+            }
 
             if ((cell.Connections & 8) != 0)
+            {
                 output.Append($"<line x1=\"{F(x)}\" y1=\"{F(y)}\" x2=\"{F(x - CellWidth / 2.0)}\" y2=\"{F(y)}\"/>");
+            }
 
             if ((cell.Connections & 1) != 0)
+            {
                 output.Append($"<line x1=\"{F(x)}\" y1=\"{F(y)}\" x2=\"{F(x)}\" y2=\"{F(y - CellHeight / 2.0)}\"/>");
+            }
 
             if (cell.Glyph is '→'
                 or '►'
                 or '>')
+            {
                 output.Append($"<path d=\"M {F(x + 4)} {F(y - 4)} L {F(x + 8)} {F(y)} L {F(x + 4)} {F(y + 4)}\"/>");
+            }
 
             if (cell.Glyph is '←'
                 or '◄'
                 or '<')
+            {
                 output.Append($"<path d=\"M {F(x - 4)} {F(y - 4)} L {F(x - 8)} {F(y)} L {F(x - 4)} {F(y + 4)}\"/>");
+            }
 
             if (cell.Glyph is '↑'
                 or '▲'
                 or '^')
+            {
                 output.Append($"<path d=\"M {F(x - 4)} {F(y - 4)} L {F(x)} {F(y - 8)} L {F(x + 4)} {F(y - 4)}\"/>");
+            }
 
             if (cell.Glyph is '↓'
                 or '▼'
                 or 'v')
+            {
                 output.Append($"<path d=\"M {F(x - 4)} {F(y + 4)} L {F(x)} {F(y + 8)} L {F(x + 4)} {F(y + 4)}\"/>");
+            }
         }
 
         output.Append("</g>");
@@ -598,12 +694,16 @@ public static class TextDiagramParser
                 var start = c;
 
                 while (c < rows[r].Length && !structural.ContainsKey((r, c)))
+                {
                     c++;
+                }
 
                 var value = rows[r][start..c];
 
                 if (string.IsNullOrWhiteSpace(value))
+                {
                     continue;
+                }
 
                 output.Append(
                     $"<text x=\"{start * CellWidth + CellWidth / 2}\" y=\"{F(r * CellHeight + CellHeight * 0.72)}\" font-family=\"Arial, sans-serif\" font-size=\"14\" fill=\"#202124\">{WebUtility.HtmlEncode(

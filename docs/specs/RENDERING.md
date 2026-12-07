@@ -75,6 +75,12 @@ for every current top-level PreWord.
 
 No stale finalized DOCX/PDF from an earlier render remains after successful completion.
 
+#### LibreOffice executable selection and version probe
+
+On Windows, an explicit `--renderer-path` naming `soffice.exe` resolves to the `soffice.com` console launcher in the same installation directory when that sibling exists. The same preference applies to a `soffice.exe` discovered on `PATH`. The sibling is used for the version probe and the isolated Office start, and the bundled Python is resolved relative to it. The requested path must exist (`YADG-RENDER-004` otherwise); no other installation is searched to replace it. Direct `soffice.com`, custom launcher names, a `soffice.exe` without a sibling, and non-Windows hosts keep the requested path. `--verbose` names the executable actually selected, and the render result reports it.
+
+The version probe is bounded. Process exit and both redirected output streams together have a 10-second deadline, followed by at most about one second of cleanup. On deadline YADG reports `YADG-RENDER-017` and produces no output. It terminates only the probe's own process tree, never attaches to or terminates other Office instances, and cannot guarantee cleanup of a descendant it cannot safely identify. Other probe failures report `YADG-RENDER-018`. Documented invocations should prefer `soffice.com` on Windows.
+
 ### Actual Microsoft Word renderer
 
 A successful invocation produces the complete current set:
@@ -135,6 +141,8 @@ LibreOffice retains:
 - bounded startup/operation;
 - concrete runtime/OS provenance;
 - real-runtime validation.
+
+Lifecycle of one isolated LibreOffice invocation (M0022 correction): after the last document, and on failure or cancellation, YADG asks that invocation's own isolated UNO Desktop to terminate through a bounded sidecar request. It then waits for the owned launcher up to a bounded interval, and kills the launcher tree if it is still alive. It next sweeps for processes whose command line carries this session's unique identity (the per-render session id in the isolated profile path). A process is owned only when its executable lives in the known LibreOffice program directory that started the invocation and its command line carries this invocation's profile argument and unique session folder. The sweep never terminates processes by executable name, never terminates a process whose start time differs from the one observed by the query (a reused process id), and never touches other Office instances or user sessions. The owned-process query must exit with code 0 and complete its output contract; a failed, timed-out or malformed query is reported as `YADG-RENDER-019` at each pass and is never read as an empty set. Both redirected output streams are drained within a bounded interval and closed if a surviving holder keeps them open. The output commit happens only after this stop is verified. If owned cleanup cannot be verified, the render reports `YADG-RENDER-019`, commits no outputs, and does not claim success. The orphan sweep is Windows-only and is not run on other hosts. There the launcher is still asked to terminate, and its exit and the redirected pipes are still verified, but descendants that outlive the launcher are not detected, and the render does not claim they are gone. Profile and staging cleanup is attempted after the stop, even on failure.
 
 ## Microsoft Word specialization
 

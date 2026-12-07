@@ -6,4 +6,5 @@
   <Project Path="src/Yadg.Renderer/Yadg.Renderer.csproj" />
   <Project Path="src/Yadg.WordRenderer/Yadg.WordRenderer.csproj" />
   <Project Path="tests/Yadg.IntegrationTests/Yadg.IntegrationTests.csproj" />
+  <Project Path="tools/Yadg.ExampleGenerator/Yadg.ExampleGenerator.csproj" />
 </Solution>

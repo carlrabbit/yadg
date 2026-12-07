@@ -25,15 +25,18 @@ public static class Publisher
         string? configuredPath
     )
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var root = Path.GetFullPath(workspaceRoot);
 
         if (!Directory.Exists(root))
+        {
             diagnostics.Add(new("YADG-PUBLISH-010", $"Workspace directory does not exist: '{root}'.", true, root));
+        }
 
         var configured = string.IsNullOrWhiteSpace(cliPath) ? configuredPath : cliPath;
 
         if (string.IsNullOrWhiteSpace(configured))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PUBLISH-001",
@@ -42,6 +45,7 @@ public static class Publisher
                     root
                 )
             );
+        }
 
         var destination = configured is null
             ? null
@@ -52,6 +56,7 @@ public static class Publisher
             );
 
         if (destination is not null && IsReserved(destination, root))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PUBLISH-002",
@@ -60,13 +65,16 @@ public static class Publisher
                     destination
                 )
             );
+        }
 
         var source = Path.Combine(root, "YadgWords");
 
         if (!Directory.Exists(source))
+        {
             diagnostics.Add(
                 new("YADG-PUBLISH-003", $"Finalized DOCX directory does not exist: '{source}'.", true, source)
             );
+        }
 
         var inputs = Directory.Exists(source)
             ? Directory.EnumerateFiles(source, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(
@@ -76,17 +84,24 @@ public static class Publisher
             : Array.Empty<string>();
 
         if (inputs.Length == 0)
+        {
             diagnostics.Add(
                 new("YADG-PUBLISH-004", $"No top-level finalized DOCX files were found in '{source}'.", true, source)
             );
+        }
 
         foreach (var input in inputs)
+        {
             if ((File.GetAttributes(input) & FileAttributes.Directory) != 0)
+            {
                 diagnostics.Add(
                     new("YADG-PUBLISH-005", $"Publish input is not a regular file: '{input}'.", true, input)
                 );
+            }
+        }
 
         if (destination is not null && File.Exists(destination))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PUBLISH-006",
@@ -95,9 +110,12 @@ public static class Publisher
                     destination
                 )
             );
+        }
 
         if (diagnostics.Any(d => d.IsError))
+        {
             return new(false, diagnostics, destination);
+        }
 
         try
         {
@@ -135,7 +153,9 @@ public static class Publisher
                     try
                     {
                         if (File.Exists(temp))
+                        {
                             File.Delete(temp);
+                        }
                     }
                     catch
                     {
@@ -170,7 +190,9 @@ public static class Publisher
 
             if (string.Equals(full, reserved, StringComparison.OrdinalIgnoreCase)
                 || full.StartsWith(reserved + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
                 return true;
+            }
         }
 
         return false;

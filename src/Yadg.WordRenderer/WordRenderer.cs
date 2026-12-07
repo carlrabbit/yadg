@@ -12,23 +12,29 @@ public sealed class WordRenderer
 
     public RenderResult Render(string workspaceRoot)
     {
-        List<RendererDiagnostic> diagnostics = new List<RendererDiagnostic>();
+        List<RendererDiagnostic> diagnostics = new();
 
         if (!OperatingSystem.IsWindows())
+        {
             return Fail(
                 diagnostics,
                 "YADG-WORD-000",
                 "Microsoft Word rendering is available only on Windows. Use LibreOffice or run this command on Windows."
             );
+        }
 
         var root = Path.GetFullPath(workspaceRoot);
         var preWords = Path.Combine(root, "YadgPreWords");
 
         if (!Directory.Exists(root))
+        {
             return Fail(diagnostics, "YADG-WORD-001", $"Workspace directory does not exist: '{root}'.");
+        }
 
         if (!Directory.Exists(preWords))
+        {
             return Fail(diagnostics, "YADG-WORD-002", $"Missing authored-input directory '{preWords}'.");
+        }
 
         var inputs = Directory.EnumerateFiles(preWords, "*.docx", SearchOption.TopDirectoryOnly).OrderBy(
             p => p,
@@ -36,7 +42,9 @@ public sealed class WordRenderer
         ).ToArray();
 
         if (inputs.Length == 0)
+        {
             return Fail(diagnostics, "YADG-WORD-003", $"No top-level DOCX inputs were found in '{preWords}'.");
+        }
 
         var session = Path.Combine(Path.GetTempPath(), "yadg-word-" + Guid.NewGuid().ToString("N"));
         var stage = Path.Combine(session, "stage");
@@ -47,7 +55,7 @@ public sealed class WordRenderer
         // Cancellation is acknowledged on the STA worker after its owned Word cleanup and is relayed here, never left unhandled on the worker.
         OperationCancelledException? cancelled = null;
 
-        Thread thread = new Thread(
+        Thread thread = new(
             () =>
             {
                 try
@@ -83,14 +91,18 @@ public sealed class WordRenderer
         try
         {
             if (Directory.Exists(session))
+            {
                 Directory.Delete(session, true);
+            }
         }
         catch
         {
         }
 
         if (cancelled is not null)
+        {
             throw cancelled;
+        }
 
         return result;
     }
@@ -170,6 +182,7 @@ public sealed class WordRenderer
                 finally
                 {
                     if (document is not null)
+                    {
                         try
                         {
                             ((dynamic)document).Close(0);
@@ -177,17 +190,20 @@ public sealed class WordRenderer
                         catch
                         {
                         }
+                    }
 
                     Release(document);
                 }
 
                 if (!File.Exists(stagedOutput) || new FileInfo(stagedOutput).Length == 0)
+                {
                     return Fail(
                         diagnostics,
                         "YADG-WORD-012",
                         $"Word did not produce a finalized DOCX for '{input}'.",
                         version
                     );
+                }
             }
 
             var output = Path.Combine(stage, "YadgWords");
@@ -195,7 +211,9 @@ public sealed class WordRenderer
             Directory.CreateDirectory(output);
 
             foreach (var input in inputs)
+            {
                 File.Move(Path.Combine(stage, Path.GetFileName(input)), Path.Combine(output, Path.GetFileName(input)));
+            }
 
             FinalizedOutputCommit.Commit(root, output, null);
             return new(true, diagnostics, version, ActualRenderer: "word");
@@ -224,6 +242,7 @@ public sealed class WordRenderer
         finally
         {
             if (app is not null)
+            {
                 try
                 {
                     ((dynamic)app).Quit(0);
@@ -231,6 +250,7 @@ public sealed class WordRenderer
                 catch
                 {
                 }
+            }
 
             Release(app);
         }
@@ -243,23 +263,37 @@ public sealed class WordRenderer
         doc.Repaginate();
 
         foreach (dynamic field in doc.Fields)
+        {
             field.Update();
+        }
 
         foreach (dynamic toc in doc.TablesOfContents)
+        {
             toc.Update();
+        }
 
         foreach (dynamic tof in doc.TablesOfFigures)
+        {
             tof.Update();
+        }
 
         foreach (dynamic section in doc.Sections)
         {
             foreach (dynamic header in section.Headers)
+            {
                 foreach (dynamic field in header.Range.Fields)
+                {
                     field.Update();
+                }
+            }
 
             foreach (dynamic footer in section.Footers)
+            {
                 foreach (dynamic field in footer.Range.Fields)
+                {
                     field.Update();
+                }
+            }
         }
 
         doc.Repaginate();
@@ -268,6 +302,7 @@ public sealed class WordRenderer
     private static void Release(object? value)
     {
         if (value is not null && Marshal.IsComObject(value))
+        {
             try
             {
                 Marshal.FinalReleaseComObject(value);
@@ -275,6 +310,7 @@ public sealed class WordRenderer
             catch
             {
             }
+        }
     }
 
     private static RenderResult Fail(

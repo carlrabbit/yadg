@@ -12,7 +12,9 @@ public sealed class M0015RendererDiagnosticsTests
         var python = Path.Combine(Path.GetDirectoryName(libreOffice)!, "python.exe");
 
         if (!File.Exists(python))
+        {
             return; // The real Tier-4 workstation supplies LibreOffice's bundled UNO Python.
+        }
 
         var sidecar = Path.Combine(Path.GetTempPath(), "yadg-m0015-timeout-" + Guid.NewGuid().ToString("N") + ".py");
 
@@ -27,7 +29,7 @@ public sealed class M0015RendererDiagnosticsTests
                     "time.sleep(30)\n"
             );
 
-            List<RendererDiagnostic> diagnostics = new List<RendererDiagnostic>();
+            List<RendererDiagnostic> diagnostics = new();
             var clock = System.Diagnostics.Stopwatch.StartNew();
 
             var success = LibreOfficeRenderer.RunSidecar(

@@ -130,7 +130,9 @@ public sealed class M0014FocusedTests
         Assert.True(junctions.Success, junctions.Error);
 
         foreach (var glyph in "─│┌┐└┘├┤┬┴┼")
+        {
             Assert.Contains(junctions.Model!.Cells, cell => cell.Glyph == glyph);
+        }
 
         var unicodeArrow = TextDiagramParser.Parse("───→");
 
@@ -188,7 +190,7 @@ public sealed class M0014FocusedTests
             "---\nyadg:\n  version: 1\ndiagrams:\n  other: true\n---"
         })
         {
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
+            List<Diagnostic> diagnostics = new();
 
             WorkspaceValuesParser.Parse(invalidConfig, "YADG.md", diagnostics);
             Assert.Contains(diagnostics, diagnostic => diagnostic.IsError);
@@ -313,7 +315,7 @@ public sealed class M0014FocusedTests
             "# Architecture {#architecture}\n\n```diagram {#broken}\nplain text\n```\n"
         );
 
-        StringWriter error = new StringWriter();
+        StringWriter error = new();
         var previous = Console.Error;
 
         try
@@ -355,7 +357,7 @@ public sealed class M0014FocusedTests
 
         var svgPart = document.MainDocumentPart.ImageParts.Single(part => part.ContentType == "image/svg+xml");
         using var svgStream = svgPart.GetStream();
-        using StreamReader reader = new StreamReader(svgStream);
+        using StreamReader reader = new(svgStream);
 
         Assert.Contains("Outer", reader.ReadToEnd(), StringComparison.Ordinal);
 
@@ -363,16 +365,16 @@ public sealed class M0014FocusedTests
 
         File.WriteAllText(sourceSvg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"/>");
 
-        YadgFigure fileFigure = new YadgFigure("source", "", "source.svg", Path.Combine(fixture.Root, "content.md"));
+        YadgFigure fileFigure = new("source", "", "source.svg", Path.Combine(fixture.Root, "content.md"));
 
-        YadgDocument imageDocument = new YadgDocument(
+        YadgDocument imageDocument = new(
             new YadgBlock[] { fileFigure },
             new Dictionary<string, YadgSection>(),
             new Dictionary<string, YadgTable>(),
             new Dictionary<string, YadgFigure> { ["source"] = fileFigure }
         );
 
-        List<Diagnostic> imageDiagnostics = new List<Diagnostic>();
+        List<Diagnostic> imageDiagnostics = new();
 
         AssetValidation.AttachAndValidate(imageDocument, fixture.Root, imageDiagnostics);
         Assert.Contains(imageDiagnostics, diagnostic => diagnostic.Code == "YADG-FIGURE-006");
@@ -463,7 +465,7 @@ public sealed class M0014FocusedTests
             var template = Path.Combine(root, "template.docx");
             using var document = WordprocessingDocument.Create(template, WordprocessingDocumentType.Document);
             var main = document.AddMainDocumentPart();
-            Styles styles = new Styles(new Style { Type = StyleValues.Paragraph, StyleId = "Caption" });
+            Styles styles = new(new Style { Type = StyleValues.Paragraph, StyleId = "Caption" });
 
             styles.Append(
                 Enumerable.Range(1, 9).Select(

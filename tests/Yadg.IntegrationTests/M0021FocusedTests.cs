@@ -6,7 +6,6 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using Yadg.Core;
 using Yadg.Presentation;
-using Yadg.Word;
 using OpenXmlPresentationDocument = DocumentFormat.OpenXml.Packaging.PresentationDocument;
 using P = DocumentFormat.OpenXml.Presentation;
 
@@ -166,7 +165,7 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Theme_configuration_is_validated_eagerly_and_resolved_under_the_config_directory()
     {
-        using TemporaryDirectory directory = new TemporaryDirectory();
+        using TemporaryDirectory directory = new();
 
         File.WriteAllText(Path.Combine(directory.Path, "brand.json"), Theme.Default.ToJson());
         File.WriteAllText(Path.Combine(directory.Path, "broken.json"), "{ not json");
@@ -175,7 +174,7 @@ public sealed class M0021FocusedTests
 
         File.WriteAllText(yadg, "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: brand.json\n---\n");
 
-        List<Diagnostic> ok = new List<Diagnostic>();
+        List<Diagnostic> ok = new();
         var valid = WorkspaceValuesParser.Parse(yadg, ok);
 
         Assert.DoesNotContain(ok, d => d.IsError);
@@ -194,7 +193,7 @@ public sealed class M0021FocusedTests
                 $"---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: \"{path}\"\n---\nNo diagram uses the theme."
             );
 
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
+            List<Diagnostic> diagnostics = new();
             var values = WorkspaceValuesParser.Parse(yadg, diagnostics);
 
             Assert.Null(values.DiagramForgeThemeJson);
@@ -205,7 +204,7 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Theme_files_with_misspelled_or_wrongly_cased_properties_are_fatal_not_silently_defaulted()
     {
-        using TemporaryDirectory directory = new TemporaryDirectory();
+        using TemporaryDirectory directory = new();
         var yadg = Path.Combine(directory.Path, "YADG.md");
 
         File.WriteAllText(Path.Combine(directory.Path, "pascal.json"), "{ \"NodeFillColor\": \"#123456\" }");
@@ -216,7 +215,7 @@ public sealed class M0021FocusedTests
         {
             File.WriteAllText(yadg, $"---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: {name}\n---\n");
 
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
+            List<Diagnostic> diagnostics = new();
             var values = WorkspaceValuesParser.Parse(yadg, diagnostics);
 
             Assert.Null(values.DiagramForgeThemeJson);
@@ -231,7 +230,7 @@ public sealed class M0021FocusedTests
 
         File.WriteAllText(yadg, "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: camel.json\n---\n");
 
-        List<Diagnostic> valid = new List<Diagnostic>();
+        List<Diagnostic> valid = new();
 
         Assert.NotNull(WorkspaceValuesParser.Parse(yadg, valid).DiagramForgeThemeJson);
         Assert.DoesNotContain(valid, d => d.IsError);
@@ -240,7 +239,7 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Retired_producers_root_and_mermaid_fences_produce_explicit_migration_errors()
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         WorkspaceValuesParser.Parse(
             "---\nyadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: mmdc\n    arguments: []\n---\n",
@@ -298,7 +297,7 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Docx_workspace_embeds_identified_vector_figure_and_check_leaves_outputs_untouched()
     {
-        using WorkspaceFixture workspace = new WorkspaceFixture();
+        using WorkspaceFixture workspace = new();
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "content.md"),
@@ -335,7 +334,7 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Failed_diagramforge_build_preserves_previous_output_in_strict_and_yolo()
     {
-        using WorkspaceFixture workspace = new WorkspaceFixture();
+        using WorkspaceFixture workspace = new();
         var content = Path.Combine(workspace.Root, "content.md");
 
         File.WriteAllText(content, "# Architecture {#architecture}\n\n```diagramforge {#flow}\n" + Semantic + "\n```\n");
@@ -363,9 +362,9 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Presentation_diagramforge_region_packages_native_svg_with_accessible_label_and_deck_identity()
     {
-        using PresentationTemplate template = new PresentationTemplate();
+        using PresentationTemplate template = new();
 
-        PresentationSource source = new PresentationSource(
+        PresentationSource source = new(
             "slides.md",
             "# Diagram {#text-image}\n\n## Notes {#text}\n\nDiagram follows.\n\n## Picture {#image}\n\n```diagramforge {#architecture}\n" + Semantic + "\n```"
         );
@@ -411,9 +410,9 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Presentation_invalid_diagramforge_source_is_fatal_in_strict_and_yolo_without_output()
     {
-        using PresentationTemplate template = new PresentationTemplate();
+        using PresentationTemplate template = new();
 
-        PresentationSource source = new PresentationSource(
+        PresentationSource source = new(
             "slides.md",
             "# Diagram {#text-image}\n\n## Notes {#text}\n\nBroken follows.\n\n## Picture {#image}\n\n```diagramforge {#broken}\nnot native DiagramForge source\n```"
         );
@@ -455,7 +454,7 @@ public sealed class M0021FocusedTests
     [Fact]
     public void Selected_and_direct_presentation_paths_apply_the_same_diagramforge_theme_rules()
     {
-        using WorkspaceFixture workspace = new WorkspaceFixture();
+        using WorkspaceFixture workspace = new();
         var templateDirectory = Path.Combine(workspace.Root, "YadgTemplates");
 
         Directory.CreateDirectory(templateDirectory);
@@ -530,14 +529,14 @@ public sealed class M0021FocusedTests
     private static string ReadSvgParts(string pptxPath)
     {
         using var archive = System.IO.Compression.ZipFile.OpenRead(pptxPath);
-        StringBuilder builder = new StringBuilder();
+        StringBuilder builder = new();
 
         foreach (var entry in archive.Entries.Where(
             entry => entry.FullName.StartsWith("ppt/media/", StringComparison.Ordinal)
                 && entry.FullName.EndsWith(".svg", StringComparison.Ordinal)
         ))
         {
-            using StreamReader reader = new StreamReader(entry.Open());
+            using StreamReader reader = new(entry.Open());
 
             builder.Append(reader.ReadToEnd());
         }
@@ -553,7 +552,7 @@ public sealed class M0021FocusedTests
         var main = document.AddMainDocumentPart();
         var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
-        Styles styles = new Styles(
+        Styles styles = new(
             new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" },
             new Style { Type = StyleValues.Paragraph, StyleId = "Caption" },
             new Style { Type = StyleValues.Table, StyleId = "TableGrid" }
@@ -591,7 +590,7 @@ public sealed class M0021FocusedTests
     private static CliResult Run(string workingDirectory, params string[] args)
     {
         // A child process keeps console redirection out of the shared test host, which runs other CLI tests in parallel.
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
@@ -600,14 +599,12 @@ public sealed class M0021FocusedTests
         };
 
         foreach (var argument in args)
+        {
             info.ArgumentList.Add(argument);
+        }
 
-        using var process = Process.Start(info)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-
-        process.WaitForExit();
-        return new(process.ExitCode, output + error.Result);
+        var (exitCode, output, error) = BoundedProcess.Run(info);
+        return new(exitCode, output + error);
     }
 
     private static string FindRepositoryRoot()
@@ -615,7 +612,9 @@ public sealed class M0021FocusedTests
         var current = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx")))
+        {
             current = current.Parent;
+        }
 
         return current?.FullName ?? throw new InvalidOperationException("Cannot locate repository root.");
     }

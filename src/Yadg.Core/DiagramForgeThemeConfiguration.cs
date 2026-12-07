@@ -141,7 +141,9 @@ public static class DiagramForgeThemeConfiguration
         }
 
         if (text.Length > 0 && text[0] == '﻿')
+        {
             text = text[1..];
+        }
 
         try
         {
@@ -153,7 +155,9 @@ public static class DiagramForgeThemeConfiguration
             using var document = JsonDocument.Parse(text);
 
             if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
                 throw new ArgumentException("the theme must be a JSON object");
+            }
 
             foreach (var property in document.RootElement.EnumerateObject())
             {

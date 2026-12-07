@@ -41,7 +41,7 @@ public sealed class M0006IntegrationTests
             inline => inline is YadgText text && text.Value.Contains("workspace", StringComparison.Ordinal)
         );
 
-        List<Diagnostic> noteOnlyDiagnostics = new List<Diagnostic>();
+        List<Diagnostic> noteOnlyDiagnostics = new();
         var noteOnly = WorkspaceValuesParser.Parse("Human-only notes.", "YADG.md", noteOnlyDiagnostics);
 
         Assert.Empty(noteOnlyDiagnostics);
@@ -64,7 +64,7 @@ public sealed class M0006IntegrationTests
 
         foreach (var source in invalid)
         {
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
+            List<Diagnostic> diagnostics = new();
 
             WorkspaceValuesParser.Parse(source, "YADG.md", diagnostics);
             Assert.Contains(diagnostics, diagnostic => diagnostic.IsError);
@@ -152,7 +152,7 @@ public sealed class M0006IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -162,10 +162,8 @@ public sealed class M0006IntegrationTests
 
         info.ArgumentList.Add(command);
 
-        using var process = Process.Start(info)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(info);
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);
@@ -204,7 +202,7 @@ public sealed class M0006IntegrationTests
         using var document = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
         var main = document.AddMainDocumentPart();
 
-        Body body = new Body(
+        Body body = new(
             new Paragraph(
                 new Run(new Text("Version ")),
                 new Run(new RunProperties(new Bold()), new Text("{{va")),

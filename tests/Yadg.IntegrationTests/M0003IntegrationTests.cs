@@ -144,7 +144,7 @@ public sealed class M0003IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -154,10 +154,8 @@ public sealed class M0003IntegrationTests
 
         info.ArgumentList.Add(command);
 
-        var process = Process.Start(info)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(info);
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);
@@ -215,7 +213,7 @@ public sealed class M0003IntegrationTests
         var main = document.AddMainDocumentPart();
         var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
-        Styles styles = new Styles(
+        Styles styles = new(
             new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" },
             new Style { Type = StyleValues.Paragraph, StyleId = "Caption" },
             new Style { Type = StyleValues.Table, StyleId = "TableGrid" }
@@ -279,7 +277,7 @@ public sealed class M0003IntegrationTests
 
         numberingPart.Numbering.Save();
 
-        Body body = new Body(
+        Body body = new(
             new Paragraph(
                 new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
                 new Run(new Text("Prepared template"))

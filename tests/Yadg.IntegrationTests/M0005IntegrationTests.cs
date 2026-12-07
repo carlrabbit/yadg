@@ -19,7 +19,9 @@ public sealed class M0005IntegrationTests
         var lo = Environment.GetEnvironmentVariable("YADG_LIBREOFFICE_PATH") ?? @"C:\Program Files\LibreOffice\program\soffice.com";
 
         if (!File.Exists(lo))
+        {
             return; // Portable Tier 0-2 remains valid where the real Tier 3 runtime is absent.
+        }
 
         using var workspace = RenderWorkspace.Create();
         var evidenceRoot = Environment.GetEnvironmentVariable("YADG_REVIEW_EVIDENCE_ROOT");
@@ -133,18 +135,18 @@ public sealed class M0005IntegrationTests
         string workingDirectory
     )
     {
-        using var process = Process.Start(
+        var (_, stdout, stderr) = BoundedProcess.Run(
             new ProcessStartInfo(executable, arguments)
             {
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
-            }
-        )!;
+            },
+            TimeSpan.FromSeconds(30)
+        );
 
-        process.WaitForExit(30000);
-        return process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        return stdout + stderr;
     }
 
     private static ProcessResult RunCli(
@@ -153,7 +155,7 @@ public sealed class M0005IntegrationTests
         params string[] arguments
     )
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -164,12 +166,12 @@ public sealed class M0005IntegrationTests
         info.ArgumentList.Add(command);
 
         foreach (var argument in arguments)
+        {
             info.ArgumentList.Add(argument);
+        }
 
-        using var process = Process.Start(info)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(info, TimeSpan.FromMinutes(5));
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);
@@ -234,7 +236,7 @@ public sealed class M0005IntegrationTests
 
         numberingPart.Numbering.Save();
 
-        Body body = new Body(
+        Body body = new(
             new Paragraph(
                 new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
                 new BookmarkStart { Id = "12", Name = "yadg_section" },
@@ -328,7 +330,9 @@ public sealed class M0005IntegrationTests
                 "iVBORw0KGgoAAAANSUhEUgAAAHgAAABGCAIAAACIdsdYAAAAtklEQVR4nO3SQQ0AIAADMUAJwpCEaFRwr9bAksvmPnfw3wo2ELrj0RGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCR4SOCB0ROiJ0ROiI0BGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCR4SOCB0ROiJ0ROiI0BGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCj8YDMT0BlKR9idUAAAAASUVORK5CYII="
             )
         ))
+        {
             image.FeedData(stream);
+        }
 
         var rel = main.GetIdOfPart(image);
 
@@ -383,7 +387,9 @@ public sealed class M0005IntegrationTests
 
         using (var input = source.Open())
         using (var output = target.Open())
+        {
             input.CopyTo(output);
+        }
 
         var relationships = archive.GetEntry("word/_rels/document.xml.rels")!;
         string xml;
@@ -400,7 +406,9 @@ public sealed class M0005IntegrationTests
         var replacement = archive.CreateEntry("word/_rels/document.xml.rels");
 
         using (var writer = new StreamWriter(replacement.Open()))
+        {
             writer.Write(xml.Replace("/media/image.png", "media/image.png", StringComparison.Ordinal));
+        }
 
         var contentTypes = archive.GetEntry("[Content_Types].xml")!;
         string types;
@@ -425,7 +433,9 @@ public sealed class M0005IntegrationTests
         var typeReplacement = archive.CreateEntry("[Content_Types].xml");
 
         using (var writer = new StreamWriter(typeReplacement.Open()))
+        {
             writer.Write(types);
+        }
 
         var documentXml = archive.GetEntry("word/document.xml")!;
         string document;
@@ -442,6 +452,7 @@ public sealed class M0005IntegrationTests
         var documentReplacement = archive.CreateEntry("word/document.xml");
 
         using (var writer = new StreamWriter(documentReplacement.Open()))
+        {
             writer.Write(
                 document.Replace(
                     "<w:document ",
@@ -449,6 +460,7 @@ public sealed class M0005IntegrationTests
                     StringComparison.Ordinal
                 )
             );
+        }
 
         var packageRelationships = archive.GetEntry("_rels/.rels")!;
         string packageXml;
@@ -465,6 +477,7 @@ public sealed class M0005IntegrationTests
         var packageReplacement = archive.CreateEntry("_rels/.rels");
 
         using (var writer = new StreamWriter(packageReplacement.Open()))
+        {
             writer.Write(
                 packageXml.Replace(
                     "Target=\"/word/document.xml\"",
@@ -472,6 +485,7 @@ public sealed class M0005IntegrationTests
                     StringComparison.Ordinal
                 )
             );
+        }
 
         source.Delete();
     }

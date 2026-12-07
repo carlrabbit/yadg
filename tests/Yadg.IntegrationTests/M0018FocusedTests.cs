@@ -22,7 +22,7 @@ public sealed class M0018FocusedTests
     [Fact]
     public void M0020_presentation_diagrams_reuse_shared_parser_for_explicit_and_opt_in_fences()
     {
-        PresentationSource explicitSource = new PresentationSource(
+        PresentationSource explicitSource = new(
             "diagram.md",
             $"# Map {{#image}}\n\n```diagram {{#map caption=\"System map\"}}\n{M0020Diagram}\n```"
         );
@@ -118,7 +118,7 @@ public sealed class M0018FocusedTests
 
         foreach (var yolo in new[] { false, true })
         {
-            PresentationSource source = new PresentationSource("weak.md", $"# Weak path {{#image}}\n\n{fence}");
+            PresentationSource source = new("weak.md", $"# Weak path {{#image}}\n\n{fence}");
             var pptx = PresentationMarkdownParser.Parse(new[] { source }, yolo: yolo);
 
             Assert.True(pptx.IsValid, $"YOLO={yolo}: {string.Join(Environment.NewLine, pptx.Diagnostics)}");
@@ -133,7 +133,7 @@ public sealed class M0018FocusedTests
             Assert.DoesNotContain(pptx.Diagnostics, diagnostic => diagnostic.IsDegradation);
         }
 
-        PresentationSource weakAutoSource = new PresentationSource(
+        PresentationSource weakAutoSource = new(
             "weak-auto.md",
             $"# Weak path {{#image}}\n\n```text\n{M0020WeakConnectedDiagram}\n```"
         );
@@ -181,7 +181,7 @@ public sealed class M0018FocusedTests
 
         Assert.Equal("image/svg+xml", svgPart.ContentType);
 
-        using StreamReader reader = new StreamReader(svgPart.GetStream());
+        using StreamReader reader = new(svgPart.GetStream());
         var svg = reader.ReadToEnd();
 
         Assert.Contains("Outer", svg, StringComparison.Ordinal);
@@ -222,12 +222,14 @@ public sealed class M0018FocusedTests
         };
 
         foreach (var yolo in new[] { false, true })
+        {
             foreach (var source in invalidSources)
             {
                 var invalid = PresentationMarkdownParser.Parse(new[] { source }, yolo: yolo);
 
                 Assert.Contains(invalid.Diagnostics, diagnostic => diagnostic.IsError);
             }
+        }
 
         var duplicated = PresentationMarkdownParser.Parse(
             new[]
@@ -278,7 +280,7 @@ public sealed class M0018FocusedTests
 
         Assert.True(yaml.Success, "Configuration guide must contain an executable complete workspace example.");
 
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var values = WorkspaceValuesParser.Parse(yaml.Groups["body"].Value, "CONFIGURATION.md", diagnostics);
 
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
@@ -409,7 +411,7 @@ public sealed class M0018FocusedTests
     public void Workspace_presentations_are_an_ordered_sequence_and_allow_cross_deck_sharing()
     {
         string source = "---\nyadg:\n  version: 1\npresentations:\n  - id: overview\n    template: YadgTemplates/main.pptx\n    sources:\n      - slides/a.md\n      - slides/b.md\n    output: overview.pptx\n  - id: details\n    template: YadgTemplates/main.pptx\n    sources:\n      - slides/a.md\n    output: details.pptx\n---\n";
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         var values = WorkspaceValuesParser.Parse(source, "YADG.md", diagnostics);
 
@@ -422,7 +424,7 @@ public sealed class M0018FocusedTests
     [Fact]
     public void Workspace_presentation_configuration_rejects_singular_duplicate_and_invalid_output_declarations()
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\npresentation:\n  id: old\n---\n", "YADG.md", diagnostics);
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-PRESENTATION-CONFIG-001");
@@ -537,12 +539,14 @@ public sealed class M0018FocusedTests
         );
 
         foreach (var layout in expected)
+        {
             Assert.Equal(
                 layout.Regions,
                 PresentationLayouts.All[layout.Id].Regions.Select(pair => (pair.Key, pair.Value))
             );
+        }
 
-        System.Text.StringBuilder markdown = new System.Text.StringBuilder();
+        System.Text.StringBuilder markdown = new();
 
         foreach (var layout in expected)
         {
@@ -576,10 +580,12 @@ public sealed class M0018FocusedTests
         Assert.Equal(expected.Length, parsed.Slides.Count);
 
         for (var index = 0; index < expected.Length; index++)
+        {
             Assert.Equal(
                 expected[index].Regions,
                 parsed.Slides[index].Regions.Select(region => (region.Id, region.Type))
             );
+        }
     }
 
     [Fact]
@@ -902,6 +908,117 @@ public sealed class M0018FocusedTests
                 text => text.Text.Contains("{{", StringComparison.Ordinal)
             )
         );
+    }
+
+    [Fact]
+    public void Presentation_list_levels_use_matching_native_bullet_examples_with_single_exemplar_fallback()
+    {
+        using (var fixture = PresentationFixture.CreateRich())
+        {
+            ReplaceBulletExamples(fixture.Template, new[] { BulletExample(0, 457200), BulletExample(1, 1016000) });
+
+            var levels = BuildListParagraphs(fixture);
+
+            Assert.Equal((0, 457200), (levels.Parent.Level ?? -1, levels.Parent.Margin ?? -1));
+            Assert.Equal((1, 1016000), (levels.Child.Level ?? -1, levels.Child.Margin ?? -1));
+        }
+
+        using (var fixture = PresentationFixture.CreateRich())
+        {
+            ReplaceBulletExamples(fixture.Template, new[] { BulletExample(0, 457200) });
+
+            var levels = BuildListParagraphs(fixture);
+
+            Assert.Equal((0, 457200), (levels.Parent.Level ?? 0, levels.Parent.Margin ?? -1));
+            Assert.Equal((1, 457200), (levels.Child.Level ?? -1, levels.Child.Margin ?? -1));
+        }
+    }
+
+    private static void ReplaceBulletExamples(string template, IEnumerable<A.Paragraph> examples)
+    {
+        using var document = OpenXmlPresentationDocument.Open(template, true);
+
+        var slide = document.PresentationPart!.SlideParts.Single(
+            part => part.Slide.InnerText.Contains("{{slide:text-image}}", StringComparison.Ordinal)
+        );
+
+        var text = slide.Slide.Descendants<P.Shape>().Single(
+            shape => shape.NonVisualShapeProperties?.NonVisualDrawingProperties?.Name == "text"
+        ).TextBody!;
+
+        var bullet = text.Elements<A.Paragraph>().Single(paragraph => paragraph.InnerText == "bullet example");
+
+        foreach (var example in examples)
+        {
+            bullet.InsertBeforeSelf(example);
+        }
+
+        bullet.Remove();
+        slide.Slide.Save();
+        document.PresentationPart.Presentation.Save();
+    }
+
+    private static A.Paragraph BulletExample(int level, int leftMargin) => new(
+        new A.ParagraphProperties(new A.CharacterBullet { Char = "•" })
+        {
+            Level = level,
+            LeftMargin = leftMargin,
+            Indent = -228600
+        },
+        new A.Run(new A.RunProperties { FontSize = 1800 }, new A.Text($"bullet example level {level}"))
+    );
+
+    private static ((int? Level, int? Margin) Parent, (int? Level, int? Margin) Child) BuildListParagraphs(PresentationFixture fixture)
+    {
+        var imageDirectory = Path.Combine(fixture.Root, "images");
+
+        Directory.CreateDirectory(imageDirectory);
+
+        File.WriteAllBytes(
+            Path.Combine(imageDirectory, "pixel.png"),
+            Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            )
+        );
+
+        var source = Path.Combine(fixture.Root, "lists.md");
+
+        File.WriteAllText(
+            source,
+            "# Lists {#text-image}\n\n## Copy {#text}\n\n- Parent item\n  - Child item\n\n## Picture {#image}\n\n![Pixel](images/pixel.png)"
+        );
+
+        var output = Path.Combine(fixture.Root, "lists.pptx");
+
+        var diagnostics = PresentationAuthoring.Build(
+            fixture.Template,
+            new[] { new PresentationSource(source, File.ReadAllText(source)) },
+            fixture.Root,
+            output,
+            values: new Dictionary<string, string>(StringComparer.Ordinal)
+        );
+
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
+
+        using var document = OpenXmlPresentationDocument.Open(output, false);
+
+        var slide = (SlidePart)document.PresentationPart!.GetPartById(
+            document.PresentationPart.Presentation.SlideIdList!.Elements<P.SlideId>().First().RelationshipId!.Value!
+        );
+
+        var paragraphs = slide.Slide.Descendants<A.Paragraph>().ToArray();
+
+        (int?, int?) Read(string text)
+        {
+            var properties = Assert.Single(paragraphs, paragraph => paragraph.InnerText == text).ParagraphProperties;
+
+            return (properties?.Level?.Value, properties?.LeftMargin?.Value);
+        }
+
+        var parent = Read("Parent item");
+        var child = Read("Child item");
+
+        return ((parent.Item1, parent.Item2), (child.Item1, child.Item2));
     }
 
     [Fact]
@@ -1237,7 +1354,9 @@ public sealed class M0018FocusedTests
         Assert.Equal(0, build.ExitCode);
 
         using (var builtPresentation = OpenXmlPresentationDocument.Open(output, false))
+        {
             Assert.Equal(2, builtPresentation.PresentationPart!.Presentation.SlideIdList!.Elements<P.SlideId>().Count());
+        }
 
         var originalOutput = File.ReadAllBytes(output);
         var originalStale = File.ReadAllBytes(stale);
@@ -1333,10 +1452,12 @@ public sealed class M0018FocusedTests
         byte[] previous = File.ReadAllBytes(output);
 
         using (var authored = WordprocessingDocument.Open(output, false))
+        {
             Assert.Contains(
                 authored.MainDocumentPart!.Document.Body!.Descendants<W.Text>(),
                 text => text.Text.Contains("Hello Ada.", StringComparison.Ordinal)
             );
+        }
 
         File.WriteAllText(source, "# Document {#document}\n\n![missing](missing.png){#figure}");
 
@@ -1575,7 +1696,9 @@ public sealed class M0018FocusedTests
         );
 
         foreach (var name in before.Keys)
+        {
             Assert.Equal(before[name], after[name]);
+        }
     }
 
     [Fact]
@@ -1658,10 +1781,12 @@ public sealed class M0018FocusedTests
         Assert.NotEqual(0, result.ExitCode);
 
         using (var authored = WordprocessingDocument.Open(docxOutput, false))
+        {
             Assert.Contains(
                 authored.MainDocumentPart!.Document.Body!.Descendants<W.Text>(),
                 text => text.Text == "Fresh DOCX output."
             );
+        }
 
         Assert.Single(
             Directory.EnumerateFiles(Path.GetDirectoryName(docxOutput)!, "*.docx", SearchOption.TopDirectoryOnly)
@@ -1714,7 +1839,7 @@ public sealed class M0018FocusedTests
 
     private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string workingDirectory, params string[] arguments)
     {
-        ProcessStartInfo start = new ProcessStartInfo("dotnet")
+        ProcessStartInfo start = new("dotnet")
         {
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
@@ -1725,14 +1850,11 @@ public sealed class M0018FocusedTests
         start.ArgumentList.Add(typeof(Yadg.Cli.Program).Assembly.Location);
 
         foreach (var argument in arguments)
+        {
             start.ArgumentList.Add(argument);
+        }
 
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-
-        process.WaitForExit();
-        return (process.ExitCode, stdout, stderr);
+        return BoundedProcess.Run(start);
     }
 
     private sealed class PresentationFixture : IDisposable
@@ -1896,7 +2018,9 @@ public sealed class M0018FocusedTests
             var tree = CreateShapeTree();
 
             foreach (var shape in content)
+            {
                 tree.Append(shape);
+            }
 
             slide.Slide = new P.Slide(new P.CommonSlideData(tree), new P.ColorMapOverride(new A.MasterColorMapping()));
             slide.Slide.Save();
@@ -1932,7 +2056,7 @@ public sealed class M0018FocusedTests
                 Height = 200000
             };
 
-            A.Table table = new A.Table(
+            A.Table table = new(
                 new A.TableProperties(),
                 new A.TableGrid(new A.GridColumn { Width = 3000000 }, new A.GridColumn { Width = 3000000 }),
                 Row("{{table}}", "header example"),
@@ -1998,10 +2122,12 @@ public sealed class M0018FocusedTests
 
         private static P.TextBody CreateTextBody(IEnumerable<A.Paragraph> paragraphs)
         {
-            P.TextBody body = new P.TextBody(new A.BodyProperties(), new A.ListStyle());
+            P.TextBody body = new(new A.BodyProperties(), new A.ListStyle());
 
             foreach (var paragraph in paragraphs)
+            {
                 body.Append(paragraph);
+            }
 
             return body;
         }
@@ -2011,7 +2137,9 @@ public sealed class M0018FocusedTests
             try
             {
                 if (Directory.Exists(Root))
+                {
                     Directory.Delete(Root, true);
+                }
             }
             catch
             {
@@ -2041,7 +2169,9 @@ public sealed class M0018FocusedTests
             try
             {
                 if (Directory.Exists(Root))
+                {
                     Directory.Delete(Root, true);
+                }
             }
             catch
             {
@@ -2052,8 +2182,12 @@ public sealed class M0018FocusedTests
     private static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
             if (File.Exists(Path.Combine(directory.FullName, "Yadg.slnx")))
+            {
                 return directory.FullName;
+            }
+        }
 
         throw new DirectoryNotFoundException(
             "Could not find the YADG repository root from the integration-test output directory."

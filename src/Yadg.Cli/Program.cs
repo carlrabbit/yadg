@@ -2524,10 +2524,23 @@ public static class Program
 
         command.Add(workspace);
 
+        Option<bool> example = new("--example")
+        {
+            Description = "Create the complete embedded example workspace instead of the minimal starter."
+        };
+
+        command.Add(example);
+
         command.SetAction(
             result =>
             {
                 var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
+
+                if (result.GetValue(example))
+                {
+                    ExampleWorkspace.Initialize(root, fail);
+                    return;
+                }
 
                 var owned = new[] { "YADG.md", "content.md", "YadgTemplates" }.Select(name => Path.Combine(root, name)).Where(
                     path => File.Exists(path) || Directory.Exists(path)

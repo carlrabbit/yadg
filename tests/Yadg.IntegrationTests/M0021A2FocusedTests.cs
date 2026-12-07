@@ -79,7 +79,7 @@ public sealed class M0021A2FocusedTests
         string markdown = "# Architecture {#architecture}\n\nIntro paragraph.\n\n```diagramforge {#flow}\nnot native DiagramForge source\n```\n";
         var fenceLine = FenceLine(markdown);
         var parsed = MarkdownDocumentParser.Parse(markdown, "content.md");
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var document = MarkdownDocumentParser.Merge(new[] { ("content.md", parsed) }, diagnostics);
         var rendered = DiagramForgeAdapter.RenderFigures(document, null, diagnostics);
 
@@ -98,7 +98,7 @@ public sealed class M0021A2FocusedTests
     {
         string markdown = "# Architecture {#architecture}\n\nIntro paragraph.\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
         var fenceLine = FenceLine(markdown);
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         var document = MarkdownDocumentParser.Merge(
             new[] { ("content.md", MarkdownDocumentParser.Parse(markdown, "content.md")) },
@@ -121,7 +121,7 @@ public sealed class M0021A2FocusedTests
     {
         string text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#flow}\nnot native DiagramForge source\n```\n";
         var fenceLine = FenceLine(text);
-        using TemporaryDirectory directory = new TemporaryDirectory();
+        using TemporaryDirectory directory = new();
 
         var analysis = PresentationAuthoring.Analyze(
             FixturePath("m0018", "powerpoint-origin.pptx"),
@@ -140,7 +140,7 @@ public sealed class M0021A2FocusedTests
     public void Pptx_valid_native_source_on_a_later_line_still_resolves_to_a_contained_picture()
     {
         var text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#flow}\n" + Semantic + "\n```\n";
-        using TemporaryDirectory directory = new TemporaryDirectory();
+        using TemporaryDirectory directory = new();
 
         var analysis = PresentationAuthoring.Analyze(
             FixturePath("m0018", "powerpoint-origin.pptx"),
@@ -156,7 +156,7 @@ public sealed class M0021A2FocusedTests
     {
         string text = "# Release flow {#text-image}\n\n## Notes {#text}\n\nSemantic flow.\n\n## Picture {#image}\n\n```diagramforge {#icons}\nflowchart LR\n  A[icon:heroicons:server-stack Server] --> B\n```\n";
         var fenceLine = FenceLine(text);
-        using TemporaryDirectory directory = new TemporaryDirectory();
+        using TemporaryDirectory directory = new();
 
         var analysis = PresentationAuthoring.Analyze(
             FixturePath("m0018", "powerpoint-origin.pptx"),
@@ -175,14 +175,16 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Result_set_commit_with_pdfs_cancelled_before_replacement_keeps_previous_docx_and_pdf_bytes()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var words = Path.Combine(workspace.Path, "YadgWords");
         var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
         var stagedWords = Path.Combine(workspace.Path, "staged-words");
         var stagedPdfs = Path.Combine(workspace.Path, "staged-pdfs");
 
         foreach (var directory in new[] { words, pdfs, stagedWords, stagedPdfs })
+        {
             Directory.CreateDirectory(directory);
+        }
 
         File.WriteAllText(Path.Combine(words, "previous.docx"), "previous-docx");
         File.WriteAllText(Path.Combine(pdfs, "previous.pdf"), "previous-pdf");
@@ -228,7 +230,9 @@ public sealed class M0021A2FocusedTests
         var current = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx")))
+        {
             current = current.Parent;
+        }
 
         return current?.FullName ?? throw new InvalidOperationException("Cannot locate repository root.");
     }
@@ -236,7 +240,7 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Result_set_commit_cancelled_before_replacement_keeps_the_previous_outputs()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var words = Path.Combine(workspace.Path, "YadgWords");
         var stagedWords = Path.Combine(workspace.Path, "staged-words");
 
@@ -268,7 +272,7 @@ public sealed class M0021A2FocusedTests
     [Fact]
     public void Publication_cancelled_after_staging_and_before_replacement_keeps_destination_and_leaves_no_temp()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var words = Path.Combine(workspace.Path, "YadgWords");
 
         Directory.CreateDirectory(words);

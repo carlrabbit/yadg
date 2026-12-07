@@ -34,7 +34,9 @@ public static class FinalizedOutputCommit
             Directory.CreateDirectory(nextPdfs);
 
             if (stagedPdfs is not null)
+            {
                 CopyFiles(stagedPdfs, nextPdfs);
+            }
 
             if (Directory.Exists(words))
             {
@@ -56,16 +58,24 @@ public static class FinalizedOutputCommit
         catch
         {
             if (installedWords && Directory.Exists(words))
+            {
                 Directory.Delete(words, true);
+            }
 
             if (installedPdfs && Directory.Exists(pdfs))
+            {
                 Directory.Delete(pdfs, true);
+            }
 
             if (movedOldWords && Directory.Exists(oldWords))
+            {
                 Directory.Move(oldWords, words);
+            }
 
             if (movedOldPdfs && Directory.Exists(oldPdfs))
+            {
                 Directory.Move(oldPdfs, pdfs);
+            }
 
             throw;
         }
@@ -74,7 +84,9 @@ public static class FinalizedOutputCommit
             try
             {
                 if (Directory.Exists(transaction))
+                {
                     Directory.Delete(transaction, true);
+                }
             }
             catch
             {
@@ -85,9 +97,13 @@ public static class FinalizedOutputCommit
     private static void CopyFiles(string source, string destination)
     {
         if (!Directory.Exists(source))
+        {
             return;
+        }
 
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.TopDirectoryOnly))
+        {
             File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true);
+        }
     }
 }

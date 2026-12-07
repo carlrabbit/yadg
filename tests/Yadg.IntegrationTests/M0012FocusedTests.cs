@@ -50,7 +50,7 @@ public sealed class M0012FocusedTests
     [Fact]
     public void Workspace_markdown_policy_keys_are_validated_and_inline_code_defaults_to_style()
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var defaults = WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\n---\n", "YADG.md", diagnostics);
 
         Assert.Equal("error", defaults.ThematicBreakPolicy);
@@ -108,7 +108,7 @@ public sealed class M0012FocusedTests
             Assert.Contains("# presentations:", starter, StringComparison.Ordinal);
             Assert.Contains("PPTX-only", starter, StringComparison.Ordinal);
 
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
+            List<Diagnostic> diagnostics = new();
             var values = WorkspaceValuesParser.Parse(marker, diagnostics);
 
             Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
@@ -146,7 +146,9 @@ public sealed class M0012FocusedTests
         finally
         {
             if (Directory.Exists(root))
+            {
                 Directory.Delete(root, true);
+            }
         }
     }
 
@@ -165,7 +167,7 @@ public sealed class M0012FocusedTests
         );
 
         var original = Console.Out;
-        using StringWriter writer = new StringWriter();
+        using StringWriter writer = new();
 
         try
         {
@@ -264,10 +266,14 @@ public sealed class M0012FocusedTests
         finally
         {
             if (Directory.Exists(link))
+            {
                 Directory.Delete(link);
+            }
 
             if (Directory.Exists(external))
+            {
                 Directory.Delete(external, true);
+            }
         }
     }
 
@@ -301,8 +307,8 @@ public sealed class M0012FocusedTests
         var destination = Path.Combine(fixture.Root, "Published");
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        using StringWriter stdout = new StringWriter();
-        using StringWriter stderr = new StringWriter();
+        using StringWriter stdout = new();
+        using StringWriter stderr = new();
 
         try
         {
@@ -330,8 +336,8 @@ public sealed class M0012FocusedTests
 
         var configuredOut = Console.Out;
         var configuredError = Console.Error;
-        using StringWriter configuredStdout = new StringWriter();
-        using StringWriter configuredStderr = new StringWriter();
+        using StringWriter configuredStdout = new();
+        using StringWriter configuredStderr = new();
 
         try
         {
@@ -807,7 +813,7 @@ public sealed class M0012FocusedTests
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
 
         var original = Console.Out;
-        using StringWriter stdout = new StringWriter();
+        using StringWriter stdout = new();
 
         try
         {
@@ -834,7 +840,7 @@ public sealed class M0012FocusedTests
 
         Assert.Contains(parsed.Diagnostics, d => d.Code == "YADG-REF-002" && d.IsError);
 
-        List<Diagnostic> valuesDiagnostics = new List<Diagnostic>();
+        List<Diagnostic> valuesDiagnostics = new();
 
         WorkspaceValuesParser.Parse("---\nyadg:\n  version: 9\n---\n", "YADG.md", valuesDiagnostics);
         Assert.Contains(valuesDiagnostics, d => d.IsError);
@@ -849,8 +855,8 @@ public sealed class M0012FocusedTests
 
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        using StringWriter stdout = new StringWriter();
-        using StringWriter stderr = new StringWriter();
+        using StringWriter stdout = new();
+        using StringWriter stderr = new();
 
         try
         {
@@ -903,8 +909,8 @@ public sealed class M0012FocusedTests
 
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        using StringWriter stdout = new StringWriter();
-        using StringWriter stderr = new StringWriter();
+        using StringWriter stdout = new();
+        using StringWriter stderr = new();
 
         try
         {
@@ -930,7 +936,7 @@ public sealed class M0012FocusedTests
         );
 
         var model = Parse("![Escape](../outside.png){#escape}");
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var result = AssetValidation.AttachAndValidate(model, fixture.Root, diagnostics, yolo: true);
 
         Assert.Contains(diagnostics, d => d.IsError && d.Code == "YADG-FIGURE-004");
@@ -941,7 +947,7 @@ public sealed class M0012FocusedTests
             ("![Data](data:image/png;base64,AAAA){#data}", "data")
         })
         {
-            List<Diagnostic> remoteDiagnostics = new List<Diagnostic>();
+            List<Diagnostic> remoteDiagnostics = new();
             var remoteModel = Parse(source);
 
             AssetValidation.AttachAndValidate(remoteModel, fixture.Root, remoteDiagnostics, yolo: true);
@@ -972,7 +978,7 @@ public sealed class M0012FocusedTests
                 Assert.True(linkedParse.IsValid, string.Join(Environment.NewLine, linkedParse.Diagnostics));
 
                 var linkedModel = linkedParse.Document!;
-                List<Diagnostic> linkedDiagnostics = new List<Diagnostic>();
+                List<Diagnostic> linkedDiagnostics = new();
 
                 var linkedResult = AssetValidation.AttachAndValidate(
                     linkedModel,
@@ -994,24 +1000,28 @@ public sealed class M0012FocusedTests
         finally
         {
             if (File.Exists(link))
+            {
                 File.Delete(link);
+            }
 
             if (File.Exists(outside))
+            {
                 File.Delete(outside);
+            }
         }
     }
 
     [Fact]
     public void Renderer_result_exposes_actual_renderer_identity()
     {
-        Yadg.Renderer.RenderResult word = new Yadg.Renderer.RenderResult(
+        Yadg.Renderer.RenderResult word = new(
             true,
             Array.Empty<Yadg.Renderer.RendererDiagnostic>(),
             RuntimeVersion: "16.0",
             ActualRenderer: "word"
         );
 
-        Yadg.Renderer.RenderResult libreOffice = new Yadg.Renderer.RenderResult(
+        Yadg.Renderer.RenderResult libreOffice = new(
             true,
             Array.Empty<Yadg.Renderer.RendererDiagnostic>(),
             RuntimeVersion: "26.8",
@@ -1043,8 +1053,8 @@ public sealed class M0012FocusedTests
 
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        using StringWriter stdout = new StringWriter();
-        using StringWriter stderr = new StringWriter();
+        using StringWriter stdout = new();
+        using StringWriter stderr = new();
 
         try
         {
@@ -1069,7 +1079,7 @@ public sealed class M0012FocusedTests
     [Fact]
     public void Structured_docx_location_keeps_path_story_context_ordinal_and_excerpt_separate()
     {
-        DocxLocation location = new DocxLocation(
+        DocxLocation location = new(
             "C:/workspace/YadgTemplates/report.docx",
             "footer",
             new[] { "Risk Model" },
@@ -1128,7 +1138,9 @@ public sealed class M0012FocusedTests
 
         while (root is not null
             && !File.Exists(Path.Combine(root.FullName, "tests", "fixtures", "m0010", "word-origin.docx")))
+        {
             root = root.Parent;
+        }
 
         Assert.NotNull(root);
 
@@ -1167,8 +1179,8 @@ public sealed class M0012FocusedTests
 
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        using StringWriter stdout = new StringWriter();
-        using StringWriter stderr = new StringWriter();
+        using StringWriter stdout = new();
+        using StringWriter stderr = new();
 
         try
         {
@@ -1316,7 +1328,7 @@ public sealed class M0012FocusedTests
 
             var main = document.AddMainDocumentPart();
 
-            Styles styles = new Styles(
+            Styles styles = new(
                 new Style
                 {
                     Type = StyleValues.Paragraph,
@@ -1353,10 +1365,12 @@ public sealed class M0012FocusedTests
             main.AddNewPart<StyleDefinitionsPart>().Styles = styles;
             main.StyleDefinitionsPart!.Styles!.Save();
 
-            Body body = new Body(new Paragraph(new Run(new Text(first))));
+            Body body = new(new Paragraph(new Run(new Text(first))));
 
             foreach (var value in paragraphs)
+            {
                 body.Append(new Paragraph(new Run(new Text(value))));
+            }
 
             main.Document = new Document(body);
             main.Document.Save();

@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using Yadg.Core;
 using Yadg.Presentation;
 
@@ -9,7 +8,7 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Presentation_thematic_break_error_and_ignore_are_explicit_and_preserve_adjacent_content()
     {
-        PresentationSource source = new PresentationSource("slides.md", "# Slide\n\nBefore.\n\n---\n\nAfter.");
+        PresentationSource source = new("slides.md", "# Slide\n\nBefore.\n\n---\n\nAfter.");
 
         var strict = PresentationMarkdownParser.Parse(new[] { source }, thematicBreakPolicy: "error");
 
@@ -39,7 +38,7 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Presentation_inline_parser_retains_composed_emphasis_strike_and_supported_links()
     {
-        PresentationSource source = new PresentationSource(
+        PresentationSource source = new(
             "slides.md",
             "# Slide\n\n**bold *italic* ~~removed~~ [link](https://example.test/path)**"
         );
@@ -67,7 +66,7 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Presentation_inline_code_obeys_error_ignore_and_style_policies()
     {
-        PresentationSource source = new PresentationSource("slides.md", "# Slide\n\nA `literal` span.");
+        PresentationSource source = new("slides.md", "# Slide\n\nA `literal` span.");
         var strict = PresentationMarkdownParser.Parse(new[] { source }, inlineCodePolicy: "error");
 
         Assert.Contains(strict.Diagnostics, diagnostic => diagnostic.Code == "YADG-PPT-MD-020" && diagnostic.IsError);
@@ -94,9 +93,9 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Source_value_substitution_is_literal_nonrecursive_and_missing_values_follow_mode()
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
-        Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal)
+        Dictionary<string, string> values = new(StringComparer.Ordinal)
         {
             ["name"] = "{{value:missing}}"
         };
@@ -133,9 +132,9 @@ public sealed class M0019FocusedTests
 
         Assert.DoesNotContain(parsed.Diagnostics, diagnostic => diagnostic.IsError);
 
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
-        Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal)
+        Dictionary<string, string> values = new(StringComparer.Ordinal)
         {
             ["caption"] = "Q4 {{value:later}}"
         };
@@ -174,7 +173,7 @@ public sealed class M0019FocusedTests
 
         Assert.DoesNotContain(parsed.Diagnostics, diagnostic => diagnostic.IsError);
 
-        List<Diagnostic> strictDiagnostics = new List<Diagnostic>();
+        List<Diagnostic> strictDiagnostics = new();
 
         var strict = ValueSubstitution.ApplyToDocument(
             parsed.Document!,
@@ -193,7 +192,7 @@ public sealed class M0019FocusedTests
                 && diagnostic.Location!.Contains("figure caption", StringComparison.Ordinal)
         );
 
-        List<Diagnostic> yoloDiagnostics = new List<Diagnostic>();
+        List<Diagnostic> yoloDiagnostics = new();
 
         var yolo = ValueSubstitution.ApplyToDocument(
             parsed.Document!,
@@ -216,7 +215,7 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Presentation_diagramforge_image_regions_require_stable_deck_unique_ids()
     {
-        PresentationSource source = new PresentationSource(
+        PresentationSource source = new(
             "slides.md",
             "# Diagram {#image}\n\n```diagramforge {#architecture caption=\"Architecture\"}\nflowchart LR\n  A --> B\n```"
         );
@@ -250,7 +249,7 @@ public sealed class M0019FocusedTests
     [Fact]
     public void Direct_config_accepts_only_the_shared_authoring_schema()
     {
-        using TemporaryDirectory directory = new TemporaryDirectory();
+        using TemporaryDirectory directory = new();
         var valid = Path.Combine(directory.Path, "authoring.yaml");
 
         File.WriteAllText(
@@ -258,7 +257,7 @@ public sealed class M0019FocusedTests
             "yadg:\n  version: 1\nmarkdown:\n  thematicBreak: ignore\n  codeInline: style\nvalues:\n  greeting: \"hello\"\nreferences:\n  figures: number\n"
         );
 
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var parsed = WorkspaceValuesParser.ParseDirectConfig(valid, diagnostics);
 
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
@@ -278,7 +277,9 @@ public sealed class M0019FocusedTests
         var current = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx")))
+        {
             current = current.Parent;
+        }
 
         return current?.FullName ?? throw new InvalidOperationException("Cannot locate repository root.");
     }

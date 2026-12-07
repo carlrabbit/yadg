@@ -9,7 +9,7 @@ public static class AssetValidation
         bool yolo = false
     )
     {
-        Dictionary<string, YadgFigure> figures = new Dictionary<string, YadgFigure>(StringComparer.Ordinal);
+        Dictionary<string, YadgFigure> figures = new(StringComparer.Ordinal);
 
         foreach (var figure in document.Figures.Values)
         {
@@ -38,10 +38,12 @@ public static class AssetValidation
                 figures[figure.Id] = figure;
             }
             else
+            {
                 figures[figure.Id] = figure with
                 {
                     Asset = result.Asset
                 };
+            }
         }
 
         YadgBlock Map(YadgBlock block) => block switch
@@ -70,44 +72,52 @@ public static class AssetValidation
     {
         if (figure.AssetPath.Contains("://", StringComparison.Ordinal)
             || figure.AssetPath.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
             return (null, new(
                 "YADG-FIGURE-003",
                 $"Remote and data URI assets are unsupported: '{figure.AssetPath}'.",
                 true,
                 figure.SourcePath
             ));
+        }
 
         var sourceDirectory = Path.GetDirectoryName(figure.SourcePath) ?? workspaceRoot;
         var fullPath = Path.GetFullPath(Path.Combine(sourceDirectory, figure.AssetPath));
         var relative = Path.GetRelativePath(workspaceRoot, fullPath);
 
         if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+        {
             return (null, new(
                 "YADG-FIGURE-004",
                 $"Figure asset must remain within the workspace: '{figure.AssetPath}'.",
                 true,
                 figure.SourcePath
             ));
+        }
 
         if (!File.Exists(fullPath))
+        {
             return (null, new(
                 "YADG-FIGURE-005",
                 $"Figure asset must be an existing file: '{figure.AssetPath}'.",
                 true,
                 figure.SourcePath
             ));
+        }
 
         var extension = Path.GetExtension(fullPath).ToLowerInvariant();
 
         if (extension is not ".png"
             and not ".jpg"
             and not ".jpeg")
+        {
             return (null, new(
                 "YADG-FIGURE-006",
                 $"Unsupported figure image format '{extension}'. Only PNG and JPEG are supported.",
                 true,
                 figure.SourcePath
             ));
+        }
 
         try
         {
@@ -115,12 +125,14 @@ public static class AssetValidation
             var dimensions = extension == ".png" ? ReadPng(bytes) : ReadJpeg(bytes);
 
             if (dimensions is null)
+            {
                 return (null, new(
                     "YADG-FIGURE-007",
                     $"Image is not a decodable {extension} asset: '{figure.AssetPath}'.",
                     true,
                     figure.SourcePath
                 ));
+            }
 
             return (new ImageAsset(
                 fullPath,
@@ -142,7 +154,9 @@ public static class AssetValidation
             || bytes[1] != 80
             || bytes[2] != 78
             || bytes[3] != 71)
+        {
             return null;
+        }
 
         return (ReadInt32(bytes, 16), ReadInt32(bytes, 20));
     }
@@ -152,7 +166,9 @@ public static class AssetValidation
         if (bytes.Length < 4
             || bytes[0] != 0xff
             || bytes[1] != 0xd8)
+        {
             return null;
+        }
 
         int i = 2;
 
@@ -169,21 +185,29 @@ public static class AssetValidation
             i += 2;
 
             if (marker is 0xd8 or 0xd9)
+            {
                 continue;
+            }
 
             if (i + 2 > bytes.Length)
+            {
                 return null;
+            }
 
             var length = (bytes[i] << 8) | bytes[i + 1];
 
             if (length < 2 || i + length > bytes.Length)
+            {
                 return null;
+            }
 
             if ((marker >= 0xc0 && marker <= 0xc3)
                 || (marker >= 0xc5 && marker <= 0xc7)
                 || (marker >= 0xc9 && marker <= 0xcb)
                 || (marker >= 0xcd && marker <= 0xcf))
+            {
                 return ((bytes[i + 5] << 8) | bytes[i + 6], (bytes[i + 3] << 8) | bytes[i + 4]);
+            }
 
             i += length;
         }

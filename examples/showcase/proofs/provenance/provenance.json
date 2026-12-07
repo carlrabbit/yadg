@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "generator": "tools/Yadg.ExampleGenerator",
+  "repositoryRevision": "477739bda5f8375d94bad4a07dbca4ece713380a",
+  "diagramForgePin": "cbb84ee62df8c9680a6d1b597d388b18c7b6e862",
+  "dotnetSdk": "10.0.403",
+  "wordVersion": "16.0",
+  "wordPages": 28,
+  "powerPointVersion": "16.0",
+  "powerPointSlides": 16,
+  "derivations": [
+    {
+      "proof": "proofs/report.docx",
+      "proofSha256": "5FE77D90E142CAFBF86B3D24E19D9BD3C31A3D543BE31A6A2A8B7F861A6F7D9C",
+      "derived": "workspace/YadgTemplates/report.docx",
+      "derivedSha256": "3AC36A65C8C645BB58E0C44EE53832499AD03BF58AD5806E05A2BD5552091234",
+      "method": "Word COM: read-only proof opened, copy edited (markers, front matter, prototype samples)"
+    },
+    {
+      "proof": "proofs/overview.pptx",
+      "proofSha256": "535A5704A54E2F04A5E2E5767F90F15A9F542DC8CAEBC001B4592DA28433851C",
+      "derived": "workspace/YadgTemplates/overview.pptx",
+      "derivedSha256": "7BE0C264BB2EBF2BAC44300F723DD1600255D690C882C792DC1BB00C8813684B",
+      "method": "PowerPoint COM: copy opened and edited (layout markers, region samples, image and table markers); image regions autosize disabled and verified at their recipe rectangles before save (re-derived from the unchanged proof, see templateRederivation)"
+    }
+  ],
+  "generatedUtc": "2026-12-05T17:42:14.8304835\u002B00:00",
+  "inputs": {
+    "wordRecipeSha256": "3AC191EBE185A6BB8916FEDC73FEA5F3028757BDF2BB37CFFE7772E4FB62CD42",
+    "powerPointRecipeSha256": "AC98A8A1AD66D6EFB5691A0C2691DADDF3E99DB475DC00739075D6737A30AD10"
+  },
+  "templateRederivation": {
+    "reason": "M0022 correction: the five image regions (slides 5, 9, 10, 11, 12) were derived as shape-to-fit textboxes, saving them at 24.234 pt height. Re-derived with autosize disabled and the recipe rectangles restored.",
+    "repositoryRevision": "680c9d4d6b2939ee4c5f3a6d46682a71f3856d1f",
+    "proofSha256": "535A5704A54E2F04A5E2E5767F90F15A9F542DC8CAEBC001B4592DA28433851C",
+    "previousDerivedSha256": "CE1C8A7F27111BBFD8F65F9FDF0C34AC115EFFC11F4189C030177BAB771E33BD",
+    "derivedSha256": "7BE0C264BB2EBF2BAC44300F723DD1600255D690C882C792DC1BB00C8813684B",
+    "generatedUtc": "2026-12-06T22:27:19Z",
+    "mode": "rederive-powerpoint-template"
+  },
+  "note": "Native proofs are created in desktop Word and PowerPoint. Derived templates are edited copies; the proofs are not modified (hashes verified after derivation)."
+}

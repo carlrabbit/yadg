@@ -68,6 +68,7 @@ Direct source and template paths resolve from the caller's working directory. Im
 - Absolute paths, paths that leave the configuration directory, wildcards, URLs, missing files, unreadable files and malformed theme JSON are errors, even when no diagram uses the theme. Diagnostics: `YADG-DIAGRAMFORGE-THEME-001` (path or file) and `YADG-DIAGRAMFORGE-THEME-002` (invalid theme).
 - Theme JSON must be an object using native camelCase property names; unknown or incorrectly cased properties are errors (`YADG-DIAGRAMFORGE-THEME-002`). For example, a file with `{"nodeFillColor":"#123456"}` overrides the native default for that property.
 - Without this key, DiagramForge's default theme is used.
+- To switch the workspace theme, edit the path, for example from `themes/corporate.json` to `themes/dark.json`, then run `yadg check` and `yadg build` again. The example workspace ships `corporate.json` (default), `monochrome.json`, `dark.json` and `presentation.json`. `dark.json` is intended for diagrams on a dark canvas, not every diagram family.
 - Native source front matter (for example `theme: forest`) and native per-source options take precedence over the configured theme. YADG adds no theme schema.
 
 ```yaml

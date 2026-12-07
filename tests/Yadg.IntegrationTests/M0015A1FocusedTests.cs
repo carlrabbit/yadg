@@ -42,13 +42,15 @@ public sealed class M0015A1FocusedTests
         Assert.NotNull(result.Svg);
 
         foreach (var label in new[] { "Plan", "Build", "Release" })
+        {
             Assert.Contains(label, result.Svg, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
     public void Docx_build_rejects_chained_edges_in_strict_and_yolo_and_preserves_previous_output()
     {
-        using Workspace workspace = new Workspace();
+        using Workspace workspace = new();
         var content = Path.Combine(workspace.Root, "content.md");
 
         File.WriteAllText(content, Section(Separate));
@@ -77,7 +79,7 @@ public sealed class M0015A1FocusedTests
     [Fact]
     public void Docx_build_with_separate_edges_embeds_svg_with_all_semantic_labels()
     {
-        using Workspace workspace = new Workspace();
+        using Workspace workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Root, "content.md"), Section(Separate));
 
@@ -94,19 +96,21 @@ public sealed class M0015A1FocusedTests
 
         Assert.Single(svg);
 
-        using StreamReader reader = new StreamReader(svg[0].GetStream());
+        using StreamReader reader = new(svg[0].GetStream());
         var text = reader.ReadToEnd();
 
         foreach (var label in new[] { "Plan", "Build", "Release" })
+        {
             Assert.Contains(label, text, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
     public void Presentation_rejects_chained_edges_in_strict_and_yolo_without_output()
     {
-        using DeckTemplate template = new DeckTemplate();
+        using DeckTemplate template = new();
 
-        PresentationSource source = new PresentationSource(
+        PresentationSource source = new(
             "slides.md",
             "# Flow {#text-image}\n\n## Notes {#text}\n\nChained follows.\n\n## Picture {#image}\n\n```diagramforge {#chain}\n" + Chained + "\n```"
         );
@@ -131,9 +135,9 @@ public sealed class M0015A1FocusedTests
     [Fact]
     public void Presentation_renders_separate_edges_with_all_semantic_labels()
     {
-        using DeckTemplate template = new DeckTemplate();
+        using DeckTemplate template = new();
 
-        PresentationSource source = new PresentationSource(
+        PresentationSource source = new(
             "slides.md",
             "# Flow {#text-image}\n\n## Notes {#text}\n\nSeparate follows.\n\n## Picture {#image}\n\n```diagramforge {#flow}\n" + Separate + "\n```"
         );
@@ -157,11 +161,13 @@ public sealed class M0015A1FocusedTests
             part => part.ContentType == "image/svg+xml"
         );
 
-        using StreamReader reader = new StreamReader(svgPart.GetStream());
+        using StreamReader reader = new(svgPart.GetStream());
         var text = reader.ReadToEnd();
 
         foreach (var label in new[] { "Plan", "Build", "Release" })
+        {
             Assert.Contains(label, text, StringComparison.Ordinal);
+        }
     }
 
     private static string Section(string diagramforge) =>
@@ -175,7 +181,7 @@ public sealed class M0015A1FocusedTests
         var main = document.AddMainDocumentPart();
         var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
-        Styles styles = new Styles(
+        Styles styles = new(
             new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" },
             new Style { Type = StyleValues.Paragraph, StyleId = "Caption" },
             new Style { Type = StyleValues.Table, StyleId = "TableGrid" }
@@ -211,7 +217,7 @@ public sealed class M0015A1FocusedTests
     private static CliResult Run(string workingDirectory, params string[] args)
     {
         // A child process keeps console redirection out of the shared test host.
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
@@ -220,14 +226,12 @@ public sealed class M0015A1FocusedTests
         };
 
         foreach (var argument in args)
+        {
             info.ArgumentList.Add(argument);
+        }
 
-        using var process = Process.Start(info)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-
-        process.WaitForExit();
-        return new(process.ExitCode, output + error.Result);
+        var (exitCode, output, error) = BoundedProcess.Run(info);
+        return new(exitCode, output + error);
     }
 
     private static string FindRepositoryRoot()
@@ -235,7 +239,9 @@ public sealed class M0015A1FocusedTests
         var current = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx")))
+        {
             current = current.Parent;
+        }
 
         return current?.FullName ?? throw new InvalidOperationException("Cannot locate repository root.");
     }

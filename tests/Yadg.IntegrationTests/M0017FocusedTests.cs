@@ -101,7 +101,7 @@ public sealed class M0017FocusedTests
 
         rows[1].Remove(rows[1].OfType<Markdig.Extensions.Tables.TableCell>().Last());
 
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         var converted = MarkdownDocumentParser.ConvertTable(
             table,

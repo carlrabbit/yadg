@@ -3,8 +3,6 @@ using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
-using Markdig;
-using Markdig.Extensions.Tables;
 using Yadg.Core;
 using Yadg.Core.Graphics;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -1239,7 +1237,17 @@ public static class PresentationAuthoring
                         continue;
                     }
 
-                    FlattenList(list, 0, generated, bullet, diagnostics, slidePart, codeSample);
+                    FlattenList(
+                        list,
+                        0,
+                        generated,
+                        samples.Where(IsBulletParagraph).ToArray(),
+                        bullet,
+                        diagnostics,
+                        slidePart,
+                        codeSample
+                    );
+
                     break;
             }
         }
@@ -1282,7 +1290,8 @@ public static class PresentationAuthoring
         PresentationList list,
         int level,
         List<A.Paragraph> output,
-        A.Paragraph exemplar,
+        IReadOnlyList<A.Paragraph> bulletExamples,
+        A.Paragraph fallbackExemplar,
         List<Diagnostic> diagnostics,
         SlidePart slidePart,
         A.RunProperties? codeProperties
@@ -1294,11 +1303,28 @@ public static class PresentationAuthoring
             {
                 if (block is PresentationParagraph paragraph)
                 {
-                    output.Add(NewParagraph(exemplar, paragraph.Inlines, level, slidePart, codeProperties));
+                    output.Add(
+                        NewParagraph(
+                            ListExemplarForLevel(bulletExamples, fallbackExemplar, level),
+                            paragraph.Inlines,
+                            level,
+                            slidePart,
+                            codeProperties
+                        )
+                    );
                 }
                 else if (block is PresentationList nested)
                 {
-                    FlattenList(nested, level + 1, output, exemplar, diagnostics, slidePart, codeProperties);
+                    FlattenList(
+                        nested,
+                        level + 1,
+                        output,
+                        bulletExamples,
+                        fallbackExemplar,
+                        diagnostics,
+                        slidePart,
+                        codeProperties
+                    );
                 }
                 else
                 {
@@ -1306,6 +1332,19 @@ public static class PresentationAuthoring
                 }
             }
         }
+    }
+
+    // A bullet example whose explicit a:pPr/@lvl matches the item's effective level (omitted means 0) supplies that level's native
+    // margins and formatting; otherwise the first bullet example is used, preserving the single-exemplar behavior.
+    private static A.Paragraph ListExemplarForLevel(
+        IReadOnlyList<A.Paragraph> bulletExamples,
+        A.Paragraph fallbackExemplar,
+        int level
+    )
+    {
+        var target = Math.Clamp(level, 0, 8);
+
+        return bulletExamples.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target) ?? fallbackExemplar;
     }
 
     private static A.Paragraph NewParagraph(
@@ -1656,7 +1695,7 @@ public static class PresentationAuthoring
     }
 
     private static int ParagraphFontSize(A.Paragraph paragraph) => paragraph.Descendants<A.RunProperties>().Select(
-        properties => (int?)properties.FontSize?.Value
+        properties => (properties.FontSize?.Value)
     ).Max() ?? 0;
 
     private static void InsertPicture(
@@ -1739,7 +1778,7 @@ public static class PresentationAuthoring
 
             var sourceWidth = dimensions.Width;
             var sourceHeight = dimensions.Height;
-            var scale = Math.Min((double)extents.Cx!.Value / sourceWidth, (double)extents.Cy!.Value / sourceHeight);
+            var scale = Math.Min(extents.Cx!.Value / sourceWidth, extents.Cy!.Value / sourceHeight);
             var width = (long)Math.Round(sourceWidth * scale);
             var height = (long)Math.Round(sourceHeight * scale);
             var x = offset.X!.Value + (extents.Cx.Value - width) / 2;

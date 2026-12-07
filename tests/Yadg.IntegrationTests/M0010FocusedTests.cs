@@ -81,7 +81,9 @@ public sealed class M0010FocusedTests
         fixture = Path.GetFullPath(fixture);
 
         if (!File.Exists(fixture))
+        {
             return;
+        }
 
         var root = Path.Combine(Path.GetTempPath(), "yadg-m0010-values-" + Guid.NewGuid().ToString("N"));
 
@@ -106,7 +108,7 @@ public sealed class M0010FocusedTests
                 archive.Entries.Where(e => e.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)).Select(
                     e =>
                     {
-                        using StreamReader reader = new StreamReader(e.Open(), Encoding.UTF8);
+                        using StreamReader reader = new(e.Open(), Encoding.UTF8);
 
                         return reader.ReadToEnd();
                     }
@@ -161,7 +163,7 @@ public sealed class M0010FocusedTests
             var template = Path.Combine(root, "template.docx");
             using var document = WordprocessingDocument.Create(template, WordprocessingDocumentType.Document);
             var main = document.AddMainDocumentPart();
-            Styles styles = new Styles(new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" });
+            Styles styles = new(new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" });
 
             styles.Append(
                 Enumerable.Range(1, 9).Select(i => new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{i}" })
@@ -170,7 +172,7 @@ public sealed class M0010FocusedTests
             main.AddNewPart<StyleDefinitionsPart>().Styles = styles;
             main.StyleDefinitionsPart!.Styles!.Save();
 
-            Body body = new Body(
+            Body body = new(
                 new Paragraph(
                     new ParagraphProperties(
                         new ParagraphStyleId { Val = "Heading4" },

@@ -192,7 +192,7 @@ public sealed class M0002IntegrationTests
     {
         var executable = Path.Combine(AppContext.BaseDirectory, "yadg.exe");
 
-        ProcessStartInfo startInfo = new ProcessStartInfo(executable)
+        ProcessStartInfo startInfo = new(executable)
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -203,12 +203,12 @@ public sealed class M0002IntegrationTests
         startInfo.ArgumentList.Add(command);
 
         foreach (var argument in extraArguments)
+        {
             startInfo.ArgumentList.Add(argument);
+        }
 
-        var process = Process.Start(startInfo)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(startInfo);
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);

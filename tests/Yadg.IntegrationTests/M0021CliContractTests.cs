@@ -28,7 +28,7 @@ public sealed class M0021CliContractTests
     [InlineData("presentation build --help")]
     public void Help_is_a_successful_stdout_surface_that_loads_no_workspace(string arguments)
     {
-        using TemporaryDirectory empty = new TemporaryDirectory();
+        using TemporaryDirectory empty = new();
         var result = RunCli(empty.Path, arguments.Split(' '));
 
         Assert.Equal(0, result.ExitCode);
@@ -43,7 +43,7 @@ public sealed class M0021CliContractTests
     [InlineData("check --nope")]
     public void Invalid_invocations_exit_one_and_keep_help_off_stdout(string arguments)
     {
-        using TemporaryDirectory empty = new TemporaryDirectory();
+        using TemporaryDirectory empty = new();
         var result = RunCli(empty.Path, arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
         Assert.Equal(1, result.ExitCode);
@@ -54,7 +54,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Operation_failure_reports_on_stderr_without_a_success_or_invalid_summary_on_stdout()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg: [broken\n---\n");
 
@@ -68,7 +68,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Successful_yolo_recovery_exits_zero_and_reports_its_degradation_on_stderr()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
 
@@ -90,7 +90,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Fatal_explicit_diagramforge_failure_in_yolo_exits_two_without_a_placeholder()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
 
@@ -112,7 +112,7 @@ public sealed class M0021CliContractTests
     [InlineData("render --renderer word --renderer-path soffice.exe")]
     public void Forbidden_option_combinations_are_invalid_invocations(string arguments)
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var result = RunCli(workspace.Path, arguments.Split(' '));
 
         Assert.Equal(1, result.ExitCode);
@@ -123,7 +123,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Direct_config_is_the_only_configuration_beside_a_malformed_ambient_workspace_marker()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg: [broken\n---\n");
         File.WriteAllText(Path.Combine(workspace.Path, "authoring.yaml"), "yadg:\n  version: 1\n");
@@ -166,7 +166,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Explicit_publish_destination_overrides_configuration_and_stays_independent_of_malformed_authoring_config()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(
             Path.Combine(workspace.Path, "YADG.md"),
@@ -194,7 +194,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Cancellation_at_a_docx_commit_boundary_exits_130_and_preserves_previous_outputs()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
 
@@ -228,7 +228,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Cancellation_stops_before_later_units_and_keeps_committed_publish_siblings()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
 
@@ -246,7 +246,9 @@ public sealed class M0021CliContractTests
             name =>
             {
                 if (name != "publish-unit")
+                {
                     return false;
+                }
 
                 seen++;
                 return seen == 2;
@@ -267,7 +269,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Cancellation_before_a_selected_deck_commit_keeps_the_previous_deck_bytes()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var templateDirectory = Path.Combine(workspace.Path, "YadgTemplates");
 
         Directory.CreateDirectory(templateDirectory);
@@ -301,7 +303,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Workspace_check_cancellation_exits_130_and_a_later_in_process_invocation_is_not_cancelled()
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
         File.WriteAllText(Path.Combine(workspace.Path, "content.md"), "# Architecture {#architecture}\n\nHello.");
@@ -317,12 +319,16 @@ public sealed class M0021CliContractTests
                 name =>
                 {
                     if (name != "check-template")
+                    {
                         return false;
+                    }
 
                     checks++;
 
                     if (checks == 1)
+                    {
                         OperationCancellation.Request();
+                    }
 
                     return false;
                 },
@@ -350,7 +356,7 @@ public sealed class M0021CliContractTests
     [InlineData("word", "result-set-commit")]
     public void Strict_render_cancellation_at_a_safe_boundary_exits_130_and_keeps_previous_outputs(string renderer, string boundary)
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var words = Path.Combine(workspace.Path, "YadgWords");
         var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
 
@@ -372,9 +378,14 @@ public sealed class M0021CliContractTests
                 workspace.Path
             };
 
-        var exit = RunInProcess(name => name == boundary, arguments);
+        var exit = RunInProcessCaptured(name => name == boundary, out var output, arguments);
 
-        Assert.Equal(130, exit);
+        // The actual CLI output is part of the failure message, so an unexpected exit names its renderer diagnostic.
+        Assert.True(
+            exit == 130,
+            $"Expected exit 130 at boundary '{boundary}', got {exit}. CLI output:{Environment.NewLine}{output}"
+        );
+
         // Previous DOCX and PDF result sets are byte-identical and no new result set was committed.
         Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
         Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
@@ -387,7 +398,7 @@ public sealed class M0021CliContractTests
     [InlineData("result-set-commit")]
     public void Yolo_render_cancellation_exits_130_without_fallback_and_keeps_previous_outputs(string boundary)
     {
-        using TemporaryDirectory workspace = new TemporaryDirectory();
+        using TemporaryDirectory workspace = new();
         var words = Path.Combine(workspace.Path, "YadgWords");
         var pdfs = Path.Combine(workspace.Path, "YadgPdfs");
 
@@ -398,14 +409,16 @@ public sealed class M0021CliContractTests
         CopyRenderInputs(workspace.Path);
 
         int seen = 0;
-        List<string> boundaries = new List<string>();
+        List<string> boundaries = new();
 
         var exit = RunInProcess(name =>
         {
             boundaries.Add(name);
 
             if (name != boundary)
+            {
                 return false;
+            }
 
             // Acknowledge at the second occurrence: the second document, or the second commit (the isolated staging commit is first, the real-workspace replacement second).
             seen++;
@@ -434,7 +447,7 @@ public sealed class M0021CliContractTests
     [Fact]
     public void Debug_cancellation_help_is_a_successful_stdout_surface_that_waits_for_nothing()
     {
-        using TemporaryDirectory empty = new TemporaryDirectory();
+        using TemporaryDirectory empty = new();
         var root = RunCli(empty.Path, "debug", "--help");
         var leaf = RunCli(empty.Path, "debug", "cancellation", "--help");
 
@@ -466,6 +479,34 @@ public sealed class M0021CliContractTests
     /// Runs the CLI in this process. The probe is scoped to the current execution context, so other tests are not affected.
     /// No working directory is changed; every in-process invocation passes an absolute workspace.
     /// </summary>
+    // Captures the console output of an in-process run and restores the previous writers. Used where the output is evidence.
+    private static int RunInProcessCaptured(
+        Func<string, bool>? probe,
+        out string output,
+        params string[] args
+    )
+    {
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        using StringWriter captured = new();
+
+        try
+        {
+            Console.SetOut(captured);
+            Console.SetError(captured);
+
+            var exit = RunInProcess(probe, args);
+
+            output = captured.ToString();
+            return exit;
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+
     private static int RunInProcess(Func<string, bool>? probe, params string[] args)
     {
         var previousProbe = OperationCancellation.TestProbe;
@@ -483,7 +524,7 @@ public sealed class M0021CliContractTests
 
     private static CliResult RunCli(string workingDirectory, params string[] args)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
@@ -492,14 +533,12 @@ public sealed class M0021CliContractTests
         };
 
         foreach (var argument in args)
+        {
             info.ArgumentList.Add(argument);
+        }
 
-        using var process = Process.Start(info)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-
-        process.WaitForExit();
-        return new(process.ExitCode, output, error.Result);
+        var (exitCode, output, error) = BoundedProcess.Run(info);
+        return new(exitCode, output, error);
     }
 
     private static string FixturePath(params string[] parts) =>
@@ -510,7 +549,9 @@ public sealed class M0021CliContractTests
         var current = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (current is not null && !File.Exists(Path.Combine(current.FullName, "Yadg.slnx")))
+        {
             current = current.Parent;
+        }
 
         return current?.FullName ?? throw new InvalidOperationException("Cannot locate repository root.");
     }
@@ -527,7 +568,7 @@ public sealed class M0021CliContractTests
         var main = document.AddMainDocumentPart();
         var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
-        Styles styles = new Styles(
+        Styles styles = new(
             new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" },
             new Style { Type = StyleValues.Paragraph, StyleId = "Caption" },
             new Style { Type = StyleValues.Table, StyleId = "TableGrid" }

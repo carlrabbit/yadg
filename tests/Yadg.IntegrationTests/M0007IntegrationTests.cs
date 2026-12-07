@@ -137,7 +137,7 @@ public sealed class M0007IntegrationTests
 
     private static ProcessResult RunCli(string root, string command)
     {
-        ProcessStartInfo info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
+        ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -147,10 +147,8 @@ public sealed class M0007IntegrationTests
 
         info.ArgumentList.Add(command);
 
-        using var process = Process.Start(info)!;
-
-        process.WaitForExit();
-        return new(process.ExitCode, process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
+        var (exitCode, stdout, stderr) = BoundedProcess.Run(info);
+        return new(exitCode, stdout + stderr);
     }
 
     private sealed record ProcessResult(int ExitCode, string Output);
@@ -204,21 +202,21 @@ public sealed class M0007IntegrationTests
         using var document = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
         var main = document.AddMainDocumentPart();
 
-        Styles styles = new Styles(
+        Styles styles = new(
             new Style { Type = StyleValues.Table, StyleId = "TableGrid" },
             new Style { Type = StyleValues.Paragraph, StyleId = "Caption" }
         );
 
         main.AddNewPart<StyleDefinitionsPart>().Styles = styles;
 
-        TableRow header = new TableRow(
+        TableRow header = new(
             new TableCell(new Paragraph(new Run(new Text("Name")))),
             new TableCell(new Paragraph(new Run(new Text("Detail"))))
         );
 
-        TableRow marker = new TableRow(new TableCell(new Paragraph(new Run(new Text("{{table-rows:matrix}}")))));
+        TableRow marker = new(new TableCell(new Paragraph(new Run(new Text("{{table-rows:matrix}}")))));
 
-        TableCell prototypeCell1 = new TableCell(
+        TableCell prototypeCell1 = new(
             new Paragraph(
                 new Run(new RunProperties(new Color { Val = "FF0000" }), new Text("[")),
                 new Run(new RunProperties(new Italic()), new Text("{{ce")),
@@ -266,16 +264,16 @@ public sealed class M0007IntegrationTests
                 _ => new TableCell(new Paragraph(new Run(new RunProperties(new Bold()), new Text("{{cell}}"))))
             };
 
-        TableRow prototype = new TableRow(prototypeCell1, prototypeCell2);
+        TableRow prototype = new(prototypeCell1, prototypeCell2);
 
-        TableRow following = new TableRow(
+        TableRow following = new(
             new TableCell(
                 new Paragraph(new Run(new Text("Following"))),
                 new TableCell(new Paragraph(new Run(new Text("row"))))
             )
         );
 
-        Table prepared = new Table(
+        Table prepared = new(
             new TableProperties(new TableStyle { Val = "TableGrid" }),
             new TableGrid(new GridColumn(), new GridColumn()),
             header,
@@ -284,7 +282,7 @@ public sealed class M0007IntegrationTests
             following
         );
 
-        Body body = new Body(prepared);
+        Body body = new(prepared);
 
         if (duplicateBinding)
         {
@@ -300,7 +298,9 @@ public sealed class M0007IntegrationTests
         }
 
         if (includeGeneratedPlacement)
+        {
             body.Append(new Paragraph(new Run(new Text("{{table:matrix}}"))));
+        }
 
         body.Append(new SectionProperties());
         main.Document = new Document(body);

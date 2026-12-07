@@ -55,7 +55,7 @@ public sealed class M0016FocusedTests
     [Fact]
     public void Workspace_reference_modes_default_to_numbers_and_reject_unknown_or_invalid_options()
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var defaults = WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\n---\n", "YADG.md", diagnostics);
 
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
@@ -507,7 +507,9 @@ public sealed class M0016FocusedTests
         public void Dispose()
         {
             if (Directory.Exists(Root))
+            {
                 Directory.Delete(Root, true);
+            }
         }
 
         public void AppendBodyText(params string[] values)
@@ -516,7 +518,9 @@ public sealed class M0016FocusedTests
             var body = document.MainDocumentPart!.Document.Body!;
 
             foreach (var value in values)
+            {
                 body.Append(new Paragraph(new Run(new Text(value))));
+            }
 
             document.MainDocumentPart.Document.Save();
         }
@@ -549,7 +553,7 @@ public sealed class M0016FocusedTests
             var main = document.AddMainDocumentPart();
             var stylesPart = main.AddNewPart<StyleDefinitionsPart>();
 
-            Style heading = new Style
+            Style heading = new()
             {
                 Type = StyleValues.Paragraph,
                 StyleId = "Heading1",
@@ -567,7 +571,11 @@ public sealed class M0016FocusedTests
             stylesPart.Styles.Save();
 
             var numberingPart = main.AddNewPart<NumberingDefinitionsPart>();
-            Level level = new Level { LevelIndex = 0 };
+
+            Level level = new()
+            {
+                LevelIndex = 0
+            };
 
             level.Append(
                 new StartNumberingValue { Val = 1 },
@@ -582,7 +590,7 @@ public sealed class M0016FocusedTests
 
             numberingPart.Numbering.Save();
 
-            Body body = new Body();
+            Body body = new();
 
             AppendText(
                 body,
@@ -625,7 +633,9 @@ public sealed class M0016FocusedTests
         private static void AppendText(Body body, params string[] values)
         {
             foreach (var value in values)
+            {
                 body.Append(new Paragraph(new Run(new Text(value))));
+            }
         }
     }
 }

@@ -27,6 +27,29 @@
     <PackageReference Include="System.CommandLine" Version="2.0.0" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Explicit finite example workspace (M0022 AC-01): exact committed files only. -->
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\YADG.md" LogicalName="yadg-example/YADG.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\YadgTemplates\overview.pptx" LogicalName="yadg-example/YadgTemplates/overview.pptx" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\YadgTemplates\report.docx" LogicalName="yadg-example/YadgTemplates/report.docx" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\00-cover.md" LogicalName="yadg-example/chapters/00-cover.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\01-motivation.md" LogicalName="yadg-example/chapters/01-motivation.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\02-history.md" LogicalName="yadg-example/chapters/02-history.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\03-design.md" LogicalName="yadg-example/chapters/03-design.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\04-architecture.md" LogicalName="yadg-example/chapters/04-architecture.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\05-templates.md" LogicalName="yadg-example/chapters/05-templates.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\06-presentations.md" LogicalName="yadg-example/chapters/06-presentations.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\07-diagrams.md" LogicalName="yadg-example/chapters/07-diagrams.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\08-workflow.md" LogicalName="yadg-example/chapters/08-workflow.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\09-limitations.md" LogicalName="yadg-example/chapters/09-limitations.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\chapters\10-diagram-atlas.md" LogicalName="yadg-example/chapters/10-diagram-atlas.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\images\workspace-anatomy.png" LogicalName="yadg-example/images/workspace-anatomy.png" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\slides\overview.md" LogicalName="yadg-example/slides/overview.md" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\themes\corporate.json" LogicalName="yadg-example/themes/corporate.json" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\themes\dark.json" LogicalName="yadg-example/themes/dark.json" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\themes\monochrome.json" LogicalName="yadg-example/themes/monochrome.json" />
+    <EmbeddedResource Include="..\..\examples\showcase\workspace\themes\presentation.json" LogicalName="yadg-example/themes/presentation.json" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="$(MSBuildProjectDirectory)\..\..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="$(MSBuildProjectDirectory)\..\..\LICENSE" Pack="true" PackagePath="\" />
     <!-- Embedded DiagramForge (MIT) notice; the library itself is bundled in the tool package. -->

@@ -194,7 +194,9 @@ public static class WordAuthoring
         var styles = document.MainDocumentPart?.StyleDefinitionsPart?.Styles;
 
         if (styles is null)
+        {
             return ["No concrete styles are serialized."];
+        }
 
         var numbering = document.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
 
@@ -217,19 +219,27 @@ public static class WordAuthoring
                 var id = style.StyleId?.Value ?? "(no-id)";
                 var name = style.StyleName?.Val?.Value ?? id;
                 var aliases = style.Aliases?.Val?.Value ?? "-";
-                List<string> visibility = new List<string>();
+                List<string> visibility = new();
 
                 if (style.GetFirstChild<Hidden>() is not null)
+                {
                     visibility.Add("hidden");
+                }
 
                 if (style.GetFirstChild<SemiHidden>() is not null)
+                {
                     visibility.Add("semiHidden");
+                }
 
                 if (style.GetFirstChild<UnhideWhenUsed>() is not null)
+                {
                     visibility.Add("unhideWhenUsed");
+                }
 
                 if (style.GetFirstChild<PrimaryStyle>() is not null)
+                {
                     visibility.Add("quickFormat");
+                }
 
                 var number = type == "paragraph"
                     ? (ResolveNumberingId(styles, id, numbering) is int n
@@ -253,7 +263,7 @@ public static class WordAuthoring
             "DOCX has no main document body."
         );
 
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
         var metadata = ReadMetadata(body, templatePath, diagnostics);
         var styles = document.MainDocumentPart!.StyleDefinitionsPart?.Styles;
         var numbering = document.MainDocumentPart.NumberingDefinitionsPart?.Numbering;
@@ -263,11 +273,13 @@ public static class WordAuthoring
             $"frontmatter: {(metadata.Version == 1 ? "present (version 1)" : "absent; compatibility defaults")}"
         ];
 
-        Dictionary<Paragraph, int> ordinals = new Dictionary<Paragraph, int>();
+        Dictionary<Paragraph, int> ordinals = new();
         var paragraphs = document.MainDocumentPart.Document.Body!.Descendants<Paragraph>().ToArray();
 
         for (var i = 0; i < paragraphs.Length; i++)
+        {
             ordinals[paragraphs[i]] = i + 1;
+        }
 
         foreach (var paragraph in paragraphs)
         {
@@ -299,7 +311,9 @@ public static class WordAuthoring
                 );
 
                 if (!marker.Success)
+                {
                     continue;
+                }
 
                 var markerParagraph = rows[rowIndex].Descendants<Paragraph>().FirstOrDefault();
 
@@ -381,7 +395,9 @@ public static class WordAuthoring
         }
 
         foreach (var diagnostic in diagnostics.Concat(presentation.Diagnostics))
+        {
             lines.Add($"warning {diagnostic.Code}: {diagnostic.Message}");
+        }
 
         return lines;
     }
@@ -416,24 +432,28 @@ public static class WordAuthoring
         bool yolo = false
     )
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
-        List<TemplatePlacement> placements = new List<TemplatePlacement>();
-        List<PreparedTableBinding> prepared = new List<PreparedTableBinding>();
+        List<Diagnostic> diagnostics = new();
+        List<TemplatePlacement> placements = new();
+        List<PreparedTableBinding> prepared = new();
         var main = document.MainDocumentPart;
 
         if (main?.Document.Body is null)
+        {
             return new(
                 placements,
                 new[] { new Diagnostic("YADG-WORD-001", "DOCX has no main document body.", true, templatePath) },
                 TemplateMetadata.Defaults
             );
+        }
 
         var metadata = supplied ?? ReadMetadata(main.Document.Body, templatePath, diagnostics);
         var styles = main.StyleDefinitionsPart?.Styles;
         var numbering = main.NumberingDefinitionsPart?.Numbering;
 
         if (yolo)
+        {
             metadata = RecoverListPrototypes(metadata, styles, numbering, diagnostics, templatePath);
+        }
 
         var deferredBlockStyles = metadata.Styles.Where(pair => IsDeferredBlockRole(pair.Key)).ToDictionary(
             pair => pair.Key,
@@ -456,7 +476,7 @@ public static class WordAuthoring
             yolo
         );
 
-        Dictionary<string, PresentationResolution> resolvedPresentationRoles = new Dictionary<string, PresentationResolution>(
+        Dictionary<string, PresentationResolution> resolvedPresentationRoles = new(
             presentation.Roles,
             StringComparer.Ordinal
         );
@@ -464,6 +484,7 @@ public static class WordAuthoring
         metadata = presentation.Metadata;
 
         if (deferredBlockStyles.Count > 0)
+        {
             metadata = metadata with
             {
                 Styles = new Dictionary<string, string>(
@@ -471,6 +492,7 @@ public static class WordAuthoring
                     StringComparer.Ordinal
                 )
             };
+        }
 
         diagnostics.AddRange(presentation.Diagnostics);
         AnalyzePreparedTables(main.Document.Body, templatePath, model, prepared, diagnostics);
@@ -493,6 +515,7 @@ public static class WordAuthoring
         );
 
         foreach (var header in main.HeaderParts)
+        {
             AnalyzeParagraphs(
                 header.Header.Descendants<Paragraph>(),
                 templatePath,
@@ -509,8 +532,10 @@ public static class WordAuthoring
                 null,
                 yolo
             );
+        }
 
         foreach (var footer in main.FooterParts)
+        {
             AnalyzeParagraphs(
                 footer.Footer.Descendants<Paragraph>(),
                 templatePath,
@@ -527,8 +552,10 @@ public static class WordAuthoring
                 null,
                 yolo
             );
+        }
 
         if (main.FootnotesPart?.Footnotes is not null)
+        {
             AnalyzeParagraphs(
                 main.FootnotesPart.Footnotes.Descendants<Paragraph>(),
                 templatePath,
@@ -545,8 +572,10 @@ public static class WordAuthoring
                 null,
                 yolo
             );
+        }
 
         if (main.EndnotesPart?.Endnotes is not null)
+        {
             AnalyzeParagraphs(
                 main.EndnotesPart.Endnotes.Descendants<Paragraph>(),
                 templatePath,
@@ -563,8 +592,10 @@ public static class WordAuthoring
                 null,
                 yolo
             );
+        }
 
         if (main.WordprocessingCommentsPart?.Comments is not null)
+        {
             AnalyzeParagraphs(
                 main.WordprocessingCommentsPart.Comments.Descendants<Paragraph>(),
                 templatePath,
@@ -581,6 +612,7 @@ public static class WordAuthoring
                 null,
                 yolo
             );
+        }
 
         metadata = ResolveUsedBlockPresentation(
             metadata,
@@ -623,6 +655,7 @@ public static class WordAuthoring
         ).Where(
             g => g.Count() > 1
         ))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PLACEMENT-002",
@@ -631,8 +664,10 @@ public static class WordAuthoring
                     templatePath
                 )
             );
+        }
 
         foreach (var duplicate in prepared.GroupBy(p => p.Id).Where(g => g.Count() > 1))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PLACEMENT-002",
@@ -641,11 +676,13 @@ public static class WordAuthoring
                     templatePath
                 )
             );
+        }
 
         foreach (var conflict in prepared.Select(p => p.Id).Intersect(
             placements.Where(p => p.Kind == PlacementKind.Table).Select(p => p.Id),
             StringComparer.Ordinal
         ))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PLACEMENT-003",
@@ -654,6 +691,7 @@ public static class WordAuthoring
                     templatePath
                 )
             );
+        }
 
         ValidateReferences(document, templatePath, model, metadata, placements, prepared, diagnostics);
 
@@ -668,6 +706,7 @@ public static class WordAuthoring
                     or "YADG-REF-004"
                     or "YADG-REF-005"
                     or "YADG-REF-006")
+                {
                     diagnostics[i] = d with
                     {
                         Code = "YADG-YOLO-UNRESOLVED-001",
@@ -675,9 +714,11 @@ public static class WordAuthoring
                         IsDegradation = true,
                         Message = d.Message + "; fallback: preserve the unresolved source token visibly."
                     };
+                }
                 else if (d.Code is "YADG-LINK-001"
                     or "YADG-LINK-002"
                     or "YADG-LINK-003")
+                {
                     diagnostics[i] = d with
                     {
                         Code = "YADG-YOLO-UNRESOLVED-001",
@@ -685,9 +726,11 @@ public static class WordAuthoring
                         IsDegradation = true,
                         Message = d.Message + "; fallback: preserve authored link text without asserting a clickable target."
                     };
+                }
                 else if (d.Code is "YADG-PROT-005"
                     or "YADG-PROT-003"
                     or "YADG-PROT-006")
+                {
                     diagnostics[i] = d with
                     {
                         Code = "YADG-YOLO-PROTOTYPE-001",
@@ -695,9 +738,10 @@ public static class WordAuthoring
                         IsDegradation = true,
                         Message = d.Message + "; fallback: resolve presentation through a compatible resource or built-in example."
                     };
+                }
             }
 
-            HashSet<string> usedRoles = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> usedRoles = new(StringComparer.Ordinal);
 
             foreach (var placement in placements)
             {
@@ -710,6 +754,7 @@ public static class WordAuthoring
                 foreach (var block in blocks)
                 {
                     if (block is YadgHeading h)
+                    {
                         usedRoles.Add(
                             $"heading{EffectiveHeadingLevel(
                                 h.Level,
@@ -718,23 +763,32 @@ public static class WordAuthoring
                                 placement.RootLevel
                             )}"
                         );
+                    }
 
                     if (block is YadgList l)
+                    {
                         usedRoles.Add(l.Ordered ? "ordered" : "unordered");
+                    }
 
                     if (block is YadgTable t)
                     {
                         usedRoles.Add("generatedTable");
 
                         if (!string.IsNullOrWhiteSpace(t.Caption))
+                        {
                             usedRoles.Add("caption");
+                        }
                     }
 
                     if (block is YadgFigure f && !string.IsNullOrWhiteSpace(f.AltText))
+                    {
                         usedRoles.Add("caption");
+                    }
 
                     if (HasInlineCode(block))
+                    {
                         usedRoles.Add("codeInline");
+                    }
 
                     CollectBlockRoles(block, usedRoles);
                 }
@@ -745,18 +799,21 @@ public static class WordAuthoring
                 usedRoles.Add("generatedTable");
 
                 if (prepared.Any(p => !string.IsNullOrWhiteSpace(model.FindTable(p.Id)?.Caption)))
+                {
                     usedRoles.Add("caption");
+                }
             }
 
             diagnostics.RemoveAll(d => d.IsDegradation && !IsUsedRoleDegradation(d, usedRoles));
         }
 
-        Dictionary<string, PresentationResolution> presentations = new Dictionary<string, PresentationResolution>(
+        Dictionary<string, PresentationResolution> presentations = new(
             resolvedPresentationRoles,
             StringComparer.Ordinal
         );
 
         foreach (var placement in placements.Where(item => item.Kind == PlacementKind.Section))
+        {
             presentations[$"contextualParagraph:{placement.Id}:{placement.SectionReference?.Selection}"] = new(
                 $"contextualParagraph:{placement.Id}",
                 true,
@@ -769,8 +826,10 @@ public static class WordAuthoring
                 null,
                 Array.Empty<Diagnostic>()
             );
+        }
 
         foreach (var binding in prepared)
+        {
             presentations[$"preparedTableRow:{binding.Id}"] = new(
                 $"preparedTableRow:{binding.Id}",
                 true,
@@ -783,12 +842,14 @@ public static class WordAuthoring
                 null,
                 Array.Empty<Diagnostic>()
             );
+        }
 
         if (main.Document.Body.Descendants<Paragraph>().Any(
             paragraph => TagLike.Matches(ParagraphText(paragraph)).Cast<Match>().Any(
                 match => match.Value.StartsWith("{{value:", StringComparison.Ordinal)
             )
         ))
+        {
             presentations["valueReplacement"] = new(
                 "valueReplacement",
                 true,
@@ -801,6 +862,7 @@ public static class WordAuthoring
                 null,
                 Array.Empty<Diagnostic>()
             );
+        }
 
         return new(placements, diagnostics, metadata, prepared)
         {
@@ -822,7 +884,7 @@ public static class WordAuthoring
         IDictionary<string, PresentationResolution> resolutions
     )
     {
-        HashSet<string> required = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> required = new(StringComparer.Ordinal);
 
         foreach (var placement in placements)
         {
@@ -833,10 +895,12 @@ public static class WordAuthoring
                     : new YadgBlock[] { model.FindFigure(placement.Id)! };
 
             foreach (var block in blocks)
+            {
                 CollectBlockRoles(block, required);
+            }
         }
 
-        Dictionary<string, string> stylesToResolve = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> stylesToResolve = new(StringComparer.Ordinal);
 
         foreach (var role in required)
         {
@@ -846,7 +910,9 @@ public static class WordAuthoring
         }
 
         if (stylesToResolve.Count == 0)
+        {
             return metadata;
+        }
 
         var result = ResolvePresentation(
             metadata with
@@ -862,12 +928,16 @@ public static class WordAuthoring
         diagnostics.AddRange(result.Diagnostics);
 
         foreach (var pair in result.Roles)
+        {
             resolutions[pair.Key] = pair.Value;
+        }
 
-        Dictionary<string, string> combined = new Dictionary<string, string>(metadata.Styles, StringComparer.Ordinal);
+        Dictionary<string, string> combined = new(metadata.Styles, StringComparer.Ordinal);
 
         foreach (var role in required)
+        {
             combined[role] = result.Metadata.Styles.GetValueOrDefault(role, stylesToResolve[role]);
+        }
 
         return metadata with
         {
@@ -886,13 +956,19 @@ public static class WordAuthoring
                 roles.Add("blockquote");
 
                 foreach (var child in quote.Blocks)
+                {
                     CollectBlockRoles(child, roles);
+                }
 
                 break;
             case YadgList list:
                 foreach (var item in list.Items)
+                {
                     foreach (var nested in item.NestedLists ?? Array.Empty<YadgList>())
+                    {
                         CollectBlockRoles(nested, roles);
+                    }
+                }
 
                 break;
         }
@@ -926,32 +1002,42 @@ public static class WordAuthoring
         if (diagnostic.Code is "YADG-YOLO-LIST-001"
             or "YADG-YOLO-LIST-002"
             or "YADG-YOLO-LIST-003")
+        {
             return used.Contains(
                 diagnostic.Message.Contains("unordered", StringComparison.OrdinalIgnoreCase) ? "unordered" : "ordered"
             );
+        }
 
         if (diagnostic.Code == "YADG-YOLO-STYLE-001")
         {
             var role = Regex.Match(diagnostic.Message, @"role '([^']+)'");
 
             if (!role.Success)
+            {
                 role = Regex.Match(diagnostic.Message, @"role '?(heading[1-9])'?");
+            }
 
             return role.Success ? used.Contains(role.Groups[1].Value) : true;
         }
 
         if (diagnostic.Code == "YADG-YOLO-TABLE-001")
+        {
             return used.Contains("generatedTable");
+        }
 
         if (diagnostic.Code == "YADG-YOLO-CAPTION-001")
+        {
             return used.Contains("caption");
+        }
 
         if (diagnostic.Code == "YADG-YOLO-PROTOTYPE-001")
+        {
             return diagnostic.Message.Contains("unordered", StringComparison.OrdinalIgnoreCase)
                 ? used.Contains("unordered")
                 : diagnostic.Message.Contains("ordered", StringComparison.OrdinalIgnoreCase)
                     ? used.Contains("ordered")
                     : true;
+        }
 
         return true;
     }
@@ -964,25 +1050,16 @@ public static class WordAuthoring
         string location
     )
     {
-        Dictionary<string, string> bindings = new Dictionary<string, string>(
-            metadata.PrototypeBindings,
-            StringComparer.Ordinal
-        );
-
-        Dictionary<string, CaptionPrototype> prototypes = new Dictionary<string, CaptionPrototype>(
-            metadata.ListItemPrototypes,
-            StringComparer.Ordinal
-        );
-
-        Dictionary<string, CaptionPrototype> allPrototypes = new Dictionary<string, CaptionPrototype>(
-            metadata.Prototypes,
-            StringComparer.Ordinal
-        );
+        Dictionary<string, string> bindings = new(metadata.PrototypeBindings, StringComparer.Ordinal);
+        Dictionary<string, CaptionPrototype> prototypes = new(metadata.ListItemPrototypes, StringComparer.Ordinal);
+        Dictionary<string, CaptionPrototype> allPrototypes = new(metadata.Prototypes, StringComparer.Ordinal);
 
         foreach (var role in new[] { "unorderedListItem", "orderedListItem" })
         {
             if (!bindings.TryGetValue(role, out var id))
+            {
                 continue;
+            }
 
             var valid = prototypes.TryGetValue(id, out var prototype)
                 && Regex.Matches(ParagraphText(prototype!.Paragraph), Regex.Escape("{{item}}")).Count == 1
@@ -990,7 +1067,9 @@ public static class WordAuthoring
                 && numbering?.Elements<NumberingInstance>().Any(n => n.NumberID?.Value == numId) == true;
 
             if (valid)
+            {
                 continue;
+            }
 
             bindings.Remove(role);
             prototypes.Remove(id);
@@ -1011,12 +1090,16 @@ public static class WordAuthoring
         foreach (var role in new[] { "figureCaption", "tableCaption" })
         {
             if (!bindings.TryGetValue(role, out var id))
+            {
                 continue;
+            }
 
             if (allPrototypes.TryGetValue(id, out var prototype)
                 && prototype.SequenceFields == 1
                 && prototype.CaptionPlaceholders == 1)
+            {
                 continue;
+            }
 
             bindings.Remove(role);
             allPrototypes.Remove(id);
@@ -1057,13 +1140,15 @@ public static class WordAuthoring
             var analysis = AnalyzeOpen(analysisDocument, templatePath, model, values, yolo: yolo);
 
             if (!analysis.IsValid)
+            {
                 throw new WordAuthoringException(analysis.Diagnostics.First(d => d.IsError));
+            }
         }
 
         File.Copy(templatePath, outputPath, true);
 
         using var document = WordprocessingDocument.Open(outputPath, true);
-        List<Diagnostic> outputDiagnostics = new List<Diagnostic>();
+        List<Diagnostic> outputDiagnostics = new();
         var metadata = ReadMetadata(document.MainDocumentPart!.Document.Body!, outputPath, outputDiagnostics);
 
         RemoveControlRegion(metadata);
@@ -1072,7 +1157,9 @@ public static class WordAuthoring
         var analysisOutput = AnalyzeOpen(document, outputPath, model, values, metadata, yolo);
 
         if (!analysisOutput.IsValid)
+        {
             throw new WordAuthoringException(analysisOutput.Diagnostics.First(d => d.IsError));
+        }
 
         metadata = analysisOutput.Metadata;
 
@@ -1086,7 +1173,9 @@ public static class WordAuthoring
         ).ToHashSet();
 
         foreach (var binding in analysisOutput.PreparedBindings ?? Array.Empty<PreparedTableBinding>())
+        {
             direct.Add((PlacementKind.Table, binding.Id));
+        }
 
         var targetMap = BuildTargets(model, analysisOutput, document, outputPath);
 
@@ -1097,12 +1186,16 @@ public static class WordAuthoring
             PopulatePreparedTable(binding, table, targetMap, metadata);
 
             if (!targetMap.ContainsKey($"number:{table.Id}") && targetMap.TryGetValue(table.Id, out var tableAnchor))
+            {
                 WrapTableAnchor(binding.Table, StripSectionPrefix(tableAnchor));
+            }
 
             if (!string.IsNullOrWhiteSpace(table.Caption))
+            {
                 binding.Table.InsertAfterSelf(
                     CreateCaption(table.Id, table.Caption!, "tableCaption", metadata, targetMap)
                 );
+            }
         }
 
         foreach (var placement in analysisOutput.Placements.Reverse())
@@ -1118,19 +1211,23 @@ public static class WordAuthoring
                         : model.FindFigure(placement.Id)!
                 };
 
-            List<OpenXmlElement> elements = new List<OpenXmlElement>();
+            List<OpenXmlElement> elements = new();
 
             foreach (var block in blocks)
             {
                 if (placement.Kind == PlacementKind.Section
                     && block is YadgTable table
                     && direct.Contains((PlacementKind.Table, table.Id)))
+                {
                     continue;
+                }
 
                 if (placement.Kind == PlacementKind.Section
                     && block is YadgFigure figure
                     && direct.Contains((PlacementKind.Figure, figure.Id)))
+                {
                     continue;
+                }
 
                 elements.AddRange(
                     CreateElements(
@@ -1147,7 +1244,9 @@ public static class WordAuthoring
             }
 
             foreach (var element in elements)
+            {
                 placement.Anchor.InsertBeforeSelf(element);
+            }
 
             placement.Anchor.Remove();
         }
@@ -1168,11 +1267,11 @@ public static class WordAuthoring
             StringComparer.Ordinal
         );
 
-        Dictionary<string, string> relationships = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> relationships = new(StringComparer.Ordinal);
 
         foreach (var destination in links)
         {
-            Uri uri = new Uri(destination, UriKind.RelativeOrAbsolute);
+            Uri uri = new(destination, UriKind.RelativeOrAbsolute);
 
             relationships[destination] = main.AddHyperlinkRelationship(uri, true).Id;
         }
@@ -1236,19 +1335,25 @@ public static class WordAuthoring
             var structuralLocation = HumanLocation(paragraph, templatePath, story, paragraphIndex, styles);
 
             if (metadata.ControlParagraphs.Contains(paragraph))
+            {
                 continue;
+            }
 
             if (prepared.Any(
                 p => paragraph.Ancestors<TableRow>().Contains(p.MarkerRow)
                     || paragraph.Ancestors<TableRow>().Contains(p.PrototypeRow)
             ))
+            {
                 continue;
+            }
 
             var logical = ParagraphText(paragraph);
             var matches = TagLike.Matches(logical).Cast<Match>().ToArray();
 
             if (matches.Length == 0)
+            {
                 continue;
+            }
 
             var valueMatches = matches.Where(m => m.Value.StartsWith("{{value:", StringComparison.Ordinal)).ToArray();
             var valueLocationAllowed = IsSupportedValueLocation(story);
@@ -1256,6 +1361,7 @@ public static class WordAuthoring
             if (valueMatches.Length > 0)
             {
                 if (!valueLocationAllowed)
+                {
                     diagnostics.Add(
                         new(
                             "YADG-VALUE-LOCATION",
@@ -1264,12 +1370,14 @@ public static class WordAuthoring
                             structuralLocation
                         )
                     );
+                }
 
                 foreach (var match in valueMatches)
                 {
                     var id = Regex.Match(match.Value, @"^\{\{value:(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\}$");
 
                     if (!id.Success)
+                    {
                         diagnostics.Add(
                             new(
                                 "YADG-VALUE-001",
@@ -1278,6 +1386,7 @@ public static class WordAuthoring
                                 structuralLocation
                             )
                         );
+                    }
                     else if (!values.ContainsKey(id.Groups["id"].Value))
                     {
                         diagnostics.Add(
@@ -1304,7 +1413,9 @@ public static class WordAuthoring
             var nonValueMatches = matches.Where(m => !m.Value.StartsWith("{{value:", StringComparison.Ordinal)).ToArray();
 
             if (valueMatches.Length > 0 && nonValueMatches.Length == 0)
+            {
                 continue;
+            }
 
             if (location != "body" || paragraph.Parent is not Body)
             {
@@ -1323,7 +1434,9 @@ public static class WordAuthoring
             foreach (var match in matches)
             {
                 if (match.Value.StartsWith("{{value:", StringComparison.Ordinal))
+                {
                     continue;
+                }
 
                 if (!string.Equals(logical.Trim(), match.Value, StringComparison.Ordinal))
                 {
@@ -1375,6 +1488,7 @@ public static class WordAuthoring
                     }
 
                     if (kind == PlacementKind.Table)
+                    {
                         ValidateTable(
                             model.FindTable(id)!,
                             styles,
@@ -1384,7 +1498,9 @@ public static class WordAuthoring
                             diagnostics,
                             yolo
                         );
+                    }
                     else
+                    {
                         ValidateFigure(
                             model.FindFigure(id)!,
                             styles,
@@ -1395,6 +1511,7 @@ public static class WordAuthoring
                             diagnostics,
                             yolo
                         );
+                    }
 
                     placements.Add(new(paragraph, kind, id));
                     continue;
@@ -1443,9 +1560,11 @@ public static class WordAuthoring
                     );
                 }
                 else
+                {
                     diagnostics.Add(
                         new("YADG-TAG-001", $"Malformed or unsupported tag '{match.Value}'.", true, structuralLocation)
                     );
+                }
             }
         }
     }
@@ -1462,7 +1581,7 @@ public static class WordAuthoring
     )
     {
         var near = BoundExcerpt(ParagraphText(paragraph));
-        List<string> headings = new List<string>();
+        List<string> headings = new();
 
         if (story == "body" && paragraph.Parent is Body body)
         {
@@ -1471,15 +1590,21 @@ public static class WordAuthoring
                 var level = EffectiveOutlineLevel(prior, styles);
 
                 if (level is not (>= 1 and <= 9))
+                {
                     continue;
+                }
 
                 var text = ParagraphText(prior);
 
                 if (string.IsNullOrWhiteSpace(text))
+                {
                     continue;
+                }
 
                 while (headings.Count >= level.Value)
+                {
                     headings.RemoveAt(headings.Count - 1);
+                }
 
                 headings.Add($"\"{BoundExcerpt(text, 80)}\"");
             }
@@ -1510,7 +1635,9 @@ public static class WordAuthoring
     private static string DisplayPath(string path, string? workspaceRoot)
     {
         if (workspaceRoot is null)
+        {
             return path;
+        }
 
         var root = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var fullPath = Path.GetFullPath(path);
@@ -1549,6 +1676,7 @@ public static class WordAuthoring
                     if (TagLike.Matches(markerText).Cast<Match>().Any(
                         m => m.Value.StartsWith("{{table-rows:", StringComparison.Ordinal)
                     ))
+                    {
                         diagnostics.Add(
                             new(
                                 "YADG-PREPARED-001",
@@ -1557,6 +1685,7 @@ public static class WordAuthoring
                                 location
                             )
                         );
+                    }
 
                     continue;
                 }
@@ -1566,6 +1695,7 @@ public static class WordAuthoring
                         t => t.Text?.Contains("{{table-rows:", StringComparison.Ordinal) == true
                             && !markerText.Trim().Equals(match.Value, StringComparison.Ordinal)
                     ))
+                {
                     diagnostics.Add(
                         new(
                             "YADG-PREPARED-001",
@@ -1574,6 +1704,7 @@ public static class WordAuthoring
                             location
                         )
                     );
+                }
 
                 var id = match.Groups[1].Value;
                 var semantic = model.FindTable(id);
@@ -1643,7 +1774,9 @@ public static class WordAuthoring
             var level = EffectiveOutlineLevel(paragraph, styles);
 
             if (level is >= 1 and <= 9)
+            {
                 return level.Value;
+            }
         }
 
         return 0;
@@ -1654,10 +1787,12 @@ public static class WordAuthoring
         var direct = paragraph.ParagraphProperties?.OutlineLevel?.Val?.Value;
 
         if (direct is not null)
+        {
             return direct + 1;
+        }
 
         var styleId = paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value;
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seen = new(StringComparer.Ordinal);
 
         while (styles is not null
             && !string.IsNullOrEmpty(styleId)
@@ -1666,12 +1801,16 @@ public static class WordAuthoring
             var style = styles.Descendants<Style>().FirstOrDefault(s => s.StyleId?.Value == styleId);
 
             if (style is null)
+            {
                 break;
+            }
 
             var outline = style.StyleParagraphProperties?.OutlineLevel?.Val?.Value;
 
             if (outline is not null)
+            {
                 return outline + 1;
+            }
 
             styleId = style.BasedOn?.Val?.Value;
         }
@@ -1694,6 +1833,7 @@ public static class WordAuthoring
                 || cell.RowSpan > 1
                 || cell.Paragraphs.Count != 1
         ))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PREPARED-010",
@@ -1702,10 +1842,12 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
 
         var cells = prototype.Elements<TableCell>().ToArray();
 
         if (cells.Length != semantic.Header.Count)
+        {
             diagnostics.Add(
                 new(
                     "YADG-PREPARED-003",
@@ -1714,8 +1856,10 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
 
         if (prototype.Descendants<GridSpan>().Any(g => (g.Val?.Value ?? 1) > 1))
+        {
             diagnostics.Add(
                 new(
                     "YADG-PREPARED-004",
@@ -1724,8 +1868,10 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
 
         if (prototype.Descendants<VerticalMerge>().Any())
+        {
             diagnostics.Add(
                 new(
                     "YADG-PREPARED-005",
@@ -1734,6 +1880,7 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
 
         foreach (var cell in cells)
         {
@@ -1741,6 +1888,7 @@ public static class WordAuthoring
 
             if (paragraphCount != 1
                 || cell.Elements<OpenXmlElement>().Any(e => e is not Paragraph && e is not TableCellProperties))
+            {
                 diagnostics.Add(
                     new(
                         "YADG-PREPARED-006",
@@ -1749,6 +1897,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             if (cell.Descendants<Table>().Any()
                 || cell.Descendants<Drawing>().Any()
@@ -1758,6 +1907,7 @@ public static class WordAuthoring
                 || cell.Descendants<SimpleField>().Any()
                 || cell.Descendants<FieldChar>().Any()
                 || cell.Descendants<FieldCode>().Any())
+            {
                 diagnostics.Add(
                     new(
                         "YADG-PREPARED-007",
@@ -1766,10 +1916,12 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             var text = LogicalText(cell);
 
             if (CellTag.Matches(text).Count != 1)
+            {
                 diagnostics.Add(
                     new(
                         "YADG-PREPARED-008",
@@ -1778,9 +1930,12 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             foreach (var tag in TagLike.Matches(text).Cast<Match>())
+            {
                 if (!string.Equals(tag.Value, "{{cell}}", StringComparison.Ordinal))
+                {
                     diagnostics.Add(
                         new(
                             "YADG-PREPARED-009",
@@ -1789,6 +1944,8 @@ public static class WordAuthoring
                             location
                         )
                     );
+                }
+            }
         }
     }
 
@@ -1815,6 +1972,7 @@ public static class WordAuthoring
                     var effective = EffectiveHeadingLevel(heading.Level, contextLevel, selection, rootLevel);
 
                     if (effective > 9)
+                    {
                         diagnostics.Add(
                             new(
                                 "YADG-WORD-HEADING-OVERFLOW",
@@ -1823,9 +1981,11 @@ public static class WordAuthoring
                                 location
                             )
                         );
+                    }
                     else if (presentation.TryGetValue($"heading{effective}", out var headingResolution)
                         && !headingResolution.StrictResolved
                         && !yolo)
+                    {
                         diagnostics.Add(
                             new(
                                 "YADG-WORD-STYLE",
@@ -1834,12 +1994,14 @@ public static class WordAuthoring
                                 location
                             )
                         );
+                    }
 
                     break;
                 case YadgList list:
                     ValidateList(list, styles, numbering, metadata, presentation, location, diagnostics, yolo);
 
                     foreach (var nested in list.Items.SelectMany(item => item.NestedLists ?? Array.Empty<YadgList>()))
+                    {
                         ValidateBlocks(
                             new YadgBlock[] { nested },
                             styles,
@@ -1854,6 +2016,7 @@ public static class WordAuthoring
                             rootLevel,
                             yolo
                         );
+                    }
 
                     break;
                 case YadgTable table:
@@ -1907,18 +2070,30 @@ public static class WordAuthoring
                     var resolved = MarkdownDocumentParser.Resolve(model, placement.SectionReference!, location);
 
                     if (resolved.Blocks is not null)
+                    {
                         foreach (var block in resolved.Blocks)
+                        {
                             yield return block;
+                        }
+                    }
                 }
                 else if (placement.Kind == PlacementKind.Table && model.FindTable(placement.Id) is { } table)
+                {
                     yield return table;
+                }
                 else if (placement.Kind == PlacementKind.Figure && model.FindFigure(placement.Id) is { } figure)
+                {
                     yield return figure;
+                }
             }
 
             foreach (var binding in prepared)
+            {
                 if (model.FindTable(binding.Id) is { } table)
+                {
                     yield return table;
+                }
+            }
         }
 
         IEnumerable<YadgInline> allInlines(YadgBlock block) => block switch
@@ -1959,11 +2134,13 @@ public static class WordAuthoring
         if (!selectedBlocks().SelectMany(allInlines).SelectMany(inline => descendants(new[] { inline })).Any(
             inline => inline is YadgCode
         ))
+        {
             return metadata;
+        }
 
         var selector = metadata.Styles.GetValueOrDefault("codeInline", "__missing_codeInline__");
 
-        Dictionary<string, string> stylesMap = new Dictionary<string, string>(metadata.Styles, StringComparer.Ordinal)
+        Dictionary<string, string> stylesMap = new(metadata.Styles, StringComparer.Ordinal)
         {
             ["codeInline"] = selector
         };
@@ -1985,6 +2162,7 @@ public static class WordAuthoring
         if (!resolution.StrictResolved
             && !yolo
             && !resolved.Diagnostics.Any(d => d.IsError))
+        {
             diagnostics.Add(
                 new(
                     "YADG-WORD-STYLE",
@@ -1995,9 +2173,11 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
         else if (!resolution.StrictResolved
             && resolution.YoloBuiltinFallback is not null
             && !resolved.Diagnostics.Any(d => d.Code == "YADG-YOLO-CODE-001"))
+        {
             diagnostics.Add(
                 new(
                     "YADG-YOLO-CODE-001",
@@ -2009,6 +2189,7 @@ public static class WordAuthoring
                     IsDegradation = true
                 }
             );
+        }
 
         return resolved.Metadata;
     }
@@ -2029,7 +2210,9 @@ public static class WordAuthoring
         presentation.TryGetValue(role, out var resolution);
 
         if (resolution?.SourceKind == PresentationSourceKind.BuiltinFallback && yolo)
+        {
             return;
+        }
 
         if (resolution?.SourceKind == PresentationSourceKind.Prototype && resolution.StrictResolved)
         {
@@ -2048,6 +2231,7 @@ public static class WordAuthoring
                 || ListCapability(styles, numbering, prototypeNum, list.Level) != (list.Ordered
                     ? ListNumberingCapability.Ordered
                     : ListNumberingCapability.Bullet))
+            {
                 diagnostics.Add(
                     new(
                         "YADG-WORD-LIST",
@@ -2056,6 +2240,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             return;
         }
@@ -2065,6 +2250,7 @@ public static class WordAuthoring
         if (!HasStyle(styles, style))
         {
             if (yolo)
+            {
                 diagnostics.Add(
                     new(
                         "YADG-YOLO-LIST-001",
@@ -2078,7 +2264,9 @@ public static class WordAuthoring
                         IsDegradation = true
                     }
                 );
+            }
             else
+            {
                 diagnostics.Add(
                     new(
                         "YADG-WORD-LIST",
@@ -2087,6 +2275,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             return;
         }
@@ -2100,6 +2289,7 @@ public static class WordAuthoring
         if (capability != (list.Ordered ? ListNumberingCapability.Ordered : ListNumberingCapability.Bullet))
         {
             if (yolo)
+            {
                 diagnostics.Add(
                     new(
                         "YADG-YOLO-LIST-002",
@@ -2113,7 +2303,9 @@ public static class WordAuthoring
                         IsDegradation = true
                     }
                 );
+            }
             else
+            {
                 diagnostics.Add(
                     new(
                         "YADG-WORD-LIST",
@@ -2122,6 +2314,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
         }
     }
 
@@ -2134,7 +2327,9 @@ public static class WordAuthoring
         var direct = paragraph.ParagraphProperties?.NumberingProperties?.NumberingId?.Val?.Value;
 
         if (direct is not null)
+        {
             return direct;
+        }
 
         var id = paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value;
 
@@ -2143,24 +2338,30 @@ public static class WordAuthoring
 
     private static int? ResolveNumberingId(Styles styles, string styleId)
     {
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seen = new(StringComparer.Ordinal);
 
         while (seen.Add(styleId))
         {
             var style = styles.Descendants<Style>().FirstOrDefault(s => s.StyleId?.Value == styleId);
 
             if (style is null)
+            {
                 return null;
+            }
 
             var direct = style.StyleParagraphProperties?.NumberingProperties?.NumberingId?.Val?.Value;
 
             if (direct is not null)
+            {
                 return direct;
+            }
 
             styleId = style.BasedOn?.Val?.Value ?? string.Empty;
 
             if (styleId.Length == 0)
+            {
                 return null;
+            }
         }
 
         return null;
@@ -2175,16 +2376,22 @@ public static class WordAuthoring
         var direct = ResolveNumberingId(styles, styleId);
 
         if (direct is not null)
+        {
             return direct;
+        }
 
         if (numbering is null)
+        {
             return null;
+        }
 
-        HashSet<string> styleChain = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> styleChain = new(StringComparer.Ordinal);
         var chainId = styleId;
 
         while (chainId.Length > 0 && styleChain.Add(chainId))
+        {
             chainId = styles.Elements<Style>().FirstOrDefault(s => s.StyleId?.Value == chainId)?.BasedOn?.Val?.Value ?? string.Empty;
+        }
 
         var abstractIds = numbering.Elements<NumberingInstance>().Where(
             instance =>
@@ -2217,13 +2424,9 @@ public static class WordAuthoring
     )
     {
         var available = styles?.Elements<Style>().ToArray() ?? Array.Empty<Style>();
-        Dictionary<string, string> resolvedStyles = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        Dictionary<string, PresentationResolution> resolutions = new Dictionary<string, PresentationResolution>(
-            StringComparer.Ordinal
-        );
-
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        Dictionary<string, string> resolvedStyles = new(StringComparer.Ordinal);
+        Dictionary<string, PresentationResolution> resolutions = new(StringComparer.Ordinal);
+        List<Diagnostic> diagnostics = new();
 
         foreach (var (role, selector) in metadata.Styles.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
@@ -2253,7 +2456,9 @@ public static class WordAuthoring
             };
 
             if (role == "caption" && !metadata.PrototypeBindings.ContainsKey("figureCaption"))
+            {
                 prototypeRole = "tableCaption";
+            }
 
             if (prototypeRole is not null
                 && metadata.PrototypeBindings.TryGetValue(prototypeRole, out var prototypeId)
@@ -2298,7 +2503,9 @@ public static class WordAuthoring
 
             if ((role is "unordered" or "ordered")
                 && metadata.PrototypeBindings.ContainsKey(role == "unordered" ? "unorderedListItem" : "orderedListItem"))
+            {
                 strictSource = false;
+            }
 
             var related = strictSource ? null : FindRoleCandidate(available, role, expectedType, numbering);
 
@@ -2323,7 +2530,7 @@ public static class WordAuthoring
 
             string? sourceId = strictSource ? selected?.StyleId?.Value : null;
             string? displayName = strictSource ? selected?.StyleName?.Val?.Value : null;
-            List<Diagnostic> roleDiagnostics = new List<Diagnostic>();
+            List<Diagnostic> roleDiagnostics = new();
 
             if (selected is null && !yolo)
             {
@@ -2335,6 +2542,7 @@ public static class WordAuthoring
                 ).ToArray();
 
                 if (selectorMatches.Length > 1)
+                {
                     roleDiagnostics.Add(
                         new(
                             "YADG-WORD-STYLE",
@@ -2348,11 +2556,13 @@ public static class WordAuthoring
                             location
                         )
                     );
+                }
             }
 
             if (selected is not null
                 && selected.Type?.Value != expectedType
                 && !yolo)
+            {
                 roleDiagnostics.Add(
                     new(
                         "YADG-WORD-STYLE",
@@ -2363,10 +2573,12 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             if (!strictSource
                 && !yolo
                 && role is ("blockquote" or "codeBlock"))
+            {
                 roleDiagnostics.Add(
                     new(
                         "YADG-WORD-STYLE",
@@ -2375,6 +2587,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             if (!strictSource && yolo)
             {
@@ -2494,7 +2707,9 @@ public static class WordAuthoring
             };
 
             if (resolutions.ContainsKey(role))
+            {
                 continue;
+            }
 
             var exists = metadata.Prototypes.TryGetValue(binding.Value, out var prototype);
 
@@ -2543,7 +2758,9 @@ public static class WordAuthoring
         );
 
         if (byId is not null)
+        {
             return byId;
+        }
 
         var matches = styles.Where(
             style => string.Equals(style.StyleName?.Val?.Value, selector, StringComparison.OrdinalIgnoreCase)
@@ -2564,18 +2781,22 @@ public static class WordAuthoring
     )
     {
         if (capability == PresentationCapability.BulletNumbering)
+        {
             return GetStyleListCapability(
                 new Styles(styles.Select(s => (Style)s.CloneNode(true))),
                 numbering,
                 style.StyleId?.Value
             ) == ListNumberingCapability.Bullet;
+        }
 
         if (capability == PresentationCapability.OrderedNumbering)
+        {
             return GetStyleListCapability(
                 new Styles(styles.Select(s => (Style)s.CloneNode(true))),
                 numbering,
                 style.StyleId?.Value
             ) == ListNumberingCapability.Ordered;
+        }
 
         // A selected paragraph style is a valid heading presentation even when its
         // outline metadata is absent. Outline metadata is used for context discovery,
@@ -2586,22 +2807,28 @@ public static class WordAuthoring
     private static int? GetEffectiveStyleOutline(Style[] styles, Style style)
     {
         var current = style;
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seen = new(StringComparer.Ordinal);
 
         while (current.StyleId?.Value is string id && seen.Add(id))
         {
             if (current.StyleParagraphProperties?.OutlineLevel?.Val?.Value is int level)
+            {
                 return level;
+            }
 
             var basedOn = current.BasedOn?.Val?.Value;
 
             if (string.IsNullOrEmpty(basedOn))
+            {
                 break;
+            }
 
             current = styles.FirstOrDefault(candidate => candidate.StyleId?.Value == basedOn)!;
 
             if (current is null)
+            {
                 break;
+            }
         }
 
         return null;
@@ -2616,18 +2843,24 @@ public static class WordAuthoring
     )
     {
         if (string.IsNullOrWhiteSpace(styleId) || numbering is null)
+        {
             return ListNumberingCapability.None;
+        }
 
         var numberId = ResolveNumberingId(styles, styleId, numbering);
 
         if (numberId is null)
+        {
             return ListNumberingCapability.None;
+        }
 
-        HashSet<string> chain = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> chain = new(StringComparer.Ordinal);
         var current = styleId;
 
         while (!string.IsNullOrEmpty(current) && chain.Add(current))
+        {
             current = styles.Elements<Style>().FirstOrDefault(item => item.StyleId?.Value == current)?.BasedOn?.Val?.Value ?? string.Empty;
+        }
 
         var instance = numbering.Elements<NumberingInstance>().FirstOrDefault(item => item.NumberID?.Value == numberId);
         var abstractId = instance?.AbstractNumId?.Val?.Value;
@@ -2637,14 +2870,18 @@ public static class WordAuthoring
         );
 
         if (abstractNumbering is null)
+        {
             return ListNumberingCapability.None;
+        }
 
         var effective = abstractNumbering.Elements<Level>().FirstOrDefault(
             level => level.ParagraphStyleIdInLevel?.Val?.Value is string associated && chain.Contains(associated)
         ) ?? abstractNumbering.Elements<Level>().FirstOrDefault(level => (level.LevelIndex?.Value ?? 0) == 0);
 
         if (effective is null)
+        {
             return ListNumberingCapability.None;
+        }
 
         return ClassifyNumberFormat(effective.NumberingFormat?.Val?.Value);
     }
@@ -2657,7 +2894,9 @@ public static class WordAuthoring
     )
     {
         if (numbering is null)
+        {
             return ListNumberingCapability.None;
+        }
 
         var instance = numbering.Elements<NumberingInstance>().FirstOrDefault(item => item.NumberID?.Value == numberId);
         var abstractId = instance?.AbstractNumId?.Val?.Value;
@@ -2680,7 +2919,9 @@ public static class WordAuthoring
     private static ListNumberingCapability ClassifyNumberFormat(NumberFormatValues? format)
     {
         if (format is null || format == NumberFormatValues.None)
+        {
             return ListNumberingCapability.None;
+        }
 
         return format == NumberFormatValues.Bullet ? ListNumberingCapability.Bullet : ListNumberingCapability.Ordered;
     }
@@ -2696,12 +2937,13 @@ public static class WordAuthoring
 
         if (role is "unordered" or "ordered")
         {
-            Styles allStyles = new Styles(styles.Select(s => (Style)s.CloneNode(true)));
+            Styles allStyles = new(styles.Select(s => (Style)s.CloneNode(true)));
             var required = role == "ordered" ? ListNumberingCapability.Ordered : ListNumberingCapability.Bullet;
 
             eligible = eligible.Where(s => GetStyleListCapability(allStyles, numbering, s.StyleId?.Value) == required);
         }
         else if (role is "codeInline" or "codeBlock")
+        {
             eligible = eligible.Where(
                 s =>
                 {
@@ -2713,7 +2955,9 @@ public static class WordAuthoring
                         || hint.Contains("preformatted", StringComparison.OrdinalIgnoreCase);
                 }
             );
+        }
         else if (role == "blockquote")
+        {
             eligible = eligible.Where(
                 s =>
                 {
@@ -2722,6 +2966,7 @@ public static class WordAuthoring
                     return hint.Contains("quote", StringComparison.OrdinalIgnoreCase);
                 }
             );
+        }
         else if (role.StartsWith("heading", StringComparison.Ordinal))
         {
             var level = int.Parse(role[7..]) - 1;
@@ -2738,6 +2983,7 @@ public static class WordAuthoring
         {
         }
         else
+        {
             eligible = role == "caption"
                 ? eligible.Where(
                     s => (s.StyleName?.Val?.Value ?? "").Contains("caption", StringComparison.OrdinalIgnoreCase)
@@ -2746,6 +2992,7 @@ public static class WordAuthoring
                 : eligible.Where(
                     s => (s.StyleName?.Val?.Value ?? "").Contains(role, StringComparison.OrdinalIgnoreCase)
                 );
+        }
 
         return eligible.OrderBy(s => RoleSpecificHintRank(s, styles, role)).ThenBy(
             s => NormalizeVisibleName(s.StyleName?.Val?.Value ?? ""),
@@ -2766,23 +3013,29 @@ public static class WordAuthoring
     )
     {
         if (role is not ("unordered" or "ordered"))
+        {
             return 0;
+        }
 
         var cue = role == "ordered" ? "number" : "bullet";
         var basedOn = style.BasedOn?.Val?.Value;
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seen = new(StringComparer.Ordinal);
 
         while (!string.IsNullOrEmpty(basedOn) && seen.Add(basedOn))
         {
             var parent = styles.FirstOrDefault(s => s.StyleId?.Value == basedOn);
 
             if (parent is null)
+            {
                 break;
+            }
 
             var parentText = (parent.StyleName?.Val?.Value ?? "") + " " + (parent.StyleId?.Value ?? "") + " " + (parent.Aliases?.Val?.Value ?? "");
 
             if (parentText.Contains(cue, StringComparison.OrdinalIgnoreCase))
+            {
                 return 0;
+            }
 
             basedOn = parent.BasedOn?.Val?.Value;
         }
@@ -2816,6 +3069,7 @@ public static class WordAuthoring
         if (presentation.TryGetValue("generatedTable", out var tableResolution)
             && !tableResolution.StrictResolved
             && !yolo)
+        {
             diagnostics.Add(
                 new(
                     "YADG-WORD-TABLE",
@@ -2824,15 +3078,19 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
 
         if (string.IsNullOrWhiteSpace(table.Caption))
+        {
             return;
+        }
 
         var captionRole = metadata.PrototypeBindings.ContainsKey("tableCaption") ? "tableCaption" : "caption";
 
         if (presentation.TryGetValue(captionRole, out var captionResolution)
             && !captionResolution.StrictResolved
             && !yolo)
+        {
             diagnostics.Add(
                 new(
                     "YADG-WORD-STYLE",
@@ -2841,6 +3099,7 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
     }
 
     private static void ValidateFigure(
@@ -2857,9 +3116,11 @@ public static class WordAuthoring
         if (figure.Asset is null && figure.GeneratedSvg is null)
         {
             if (!yolo)
+            {
                 diagnostics.Add(
                     new("YADG-FIGURE-008", $"Figure '{figure.Id}' has no validated image asset.", true, location)
                 );
+            }
 
             return;
         }
@@ -2871,6 +3132,7 @@ public static class WordAuthoring
             if (presentation.TryGetValue(captionRole, out var captionResolution)
                 && !captionResolution.StrictResolved
                 && !yolo)
+            {
                 diagnostics.Add(
                     new(
                         "YADG-WORD-STYLE",
@@ -2879,9 +3141,11 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
         }
 
         if (EffectiveWidth(anchor) <= 0)
+        {
             diagnostics.Add(
                 new(
                     "YADG-FIGURE-009",
@@ -2890,6 +3154,7 @@ public static class WordAuthoring
                     location
                 )
             );
+        }
     }
 
     private static bool HasStyle(Styles? styles, string id) => styles?.Descendants<Style>().Any(
@@ -2918,7 +3183,9 @@ public static class WordAuthoring
         var rootLevel = placement.RootLevel;
 
         if (rootLevel == 0)
+        {
             return blocks;
+        }
 
         return blocks.Select(
             block => block is YadgHeading heading
@@ -2974,7 +3241,9 @@ public static class WordAuthoring
         var start = combined.IndexOf("{{cell}}", StringComparison.Ordinal);
 
         if (start < 0)
+        {
             return;
+        }
 
         var end = start + "{{cell}}".Length;
         var runs = prototype.Elements<Run>().ToArray();
@@ -2994,10 +3263,12 @@ public static class WordAuthoring
             runOffset += runText.Length;
         }
 
-        Paragraph result = new Paragraph();
+        Paragraph result = new();
 
         if (prototype.ParagraphProperties is not null)
+        {
             result.Append(prototype.ParagraphProperties.CloneNode(true));
+        }
 
         var generated = CreatePreparedRuns(source, targets, baseRun?.RunProperties, metadata);
         int offset = 0;
@@ -3031,18 +3302,24 @@ public static class WordAuthoring
                 var afterStart = Math.Max(0, Math.Min(text.Length, end - offset));
 
                 if (before > 0)
+                {
                     result.Append(TextRun(run, text[..before]));
+                }
 
                 if (!inserted)
                 {
                     foreach (var generatedRun in generated)
+                    {
                         result.Append(generatedRun);
+                    }
 
                     inserted = true;
                 }
 
                 if (afterStart < text.Length)
+                {
                     result.Append(TextRun(run, text[afterStart..]));
+                }
             }
 
             offset = rangeEnd;
@@ -3054,10 +3331,12 @@ public static class WordAuthoring
 
     private static Run TextRun(Run source, string value)
     {
-        Run result = new Run();
+        Run result = new();
 
         if (source.RunProperties is not null)
+        {
             result.Append(source.RunProperties.CloneNode(true));
+        }
 
         result.Append(new Text(value) { Space = SpaceProcessingModeValues.Preserve });
         return result;
@@ -3070,7 +3349,7 @@ public static class WordAuthoring
         TemplateMetadata metadata
     )
     {
-        Paragraph temporary = new Paragraph();
+        Paragraph temporary = new();
 
         AppendInlines(temporary, source, targets, metadata: metadata);
 
@@ -3085,7 +3364,7 @@ public static class WordAuthoring
 
         if (baseProperties is not null)
         {
-            Paragraph holder = new Paragraph(result);
+            Paragraph holder = new(result);
 
             ApplyBaseRunFormatting(holder, baseProperties);
             result = holder.Elements<Run>().Select(r => (Run)r.CloneNode(true)).ToList();
@@ -3097,7 +3376,9 @@ public static class WordAuthoring
     private static void ApplyBaseRunFormatting(Paragraph paragraph, RunProperties? baseProperties)
     {
         if (baseProperties is null)
+        {
             return;
+        }
 
         foreach (var run in paragraph.Elements<Run>())
         {
@@ -3105,13 +3386,19 @@ public static class WordAuthoring
             var combined = (RunProperties)baseProperties.CloneNode(true);
 
             if (existing?.Bold is not null && combined.Bold is null)
+            {
                 combined.Append(existing.Bold.CloneNode(true));
+            }
 
             if (existing?.Italic is not null && combined.Italic is null)
+            {
                 combined.Append(existing.Italic.CloneNode(true));
+            }
 
             if (existing?.RunStyle is not null)
+            {
                 combined.RunStyle = (RunStyle)existing.RunStyle.CloneNode(true);
+            }
 
             run.RunProperties = combined;
         }
@@ -3140,22 +3427,28 @@ public static class WordAuthoring
 
                 break;
             case YadgList list:
-                Dictionary<bool, int> builtins = new Dictionary<bool, int>();
+                Dictionary<bool, int> builtins = new();
 
                 foreach (var element in CreateListElements(list, anchor, document, metadata, targets, yolo, builtins))
+                {
                     yield return element;
+                }
 
                 break;
             case YadgCodeBlock code:
                 foreach (var line in code.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
                 {
-                    Paragraph paragraph = new Paragraph();
+                    Paragraph paragraph = new();
                     var style = StyleFor(metadata, "codeBlock", "HTMLPreformatted");
 
                     if (style.StartsWith("builtin:", StringComparison.Ordinal) && yolo)
+                    {
                         paragraph.Append(new ParagraphProperties());
+                    }
                     else
+                    {
                         paragraph.Append(new ParagraphProperties(new ParagraphStyleId { Val = style }));
+                    }
 
                     paragraph.Append(new Run(new Text(line) { Space = SpaceProcessingModeValues.Preserve }));
                     yield return paragraph;
@@ -3164,6 +3457,7 @@ public static class WordAuthoring
                 break;
             case YadgBlockQuote quote:
                 foreach (var child in quote.Blocks)
+                {
                     foreach (var element in CreateElements(
                         child,
                         anchor,
@@ -3174,14 +3468,19 @@ public static class WordAuthoring
                         quoteDepth + 1,
                         styles
                     ))
+                    {
                         yield return element;
+                    }
+                }
 
                 break;
             case YadgTable table:
                 yield return CreateTable(table, metadata, targets);
 
                 if (!string.IsNullOrWhiteSpace(table.Caption))
+                {
                     yield return CreateCaption(table.Id, table.Caption!, "tableCaption", metadata, targets);
+                }
 
                 break;
             case YadgFigure figure:
@@ -3202,12 +3501,16 @@ public static class WordAuthoring
                     : CreateFigureParagraph(figure, anchor, document);
 
                 if (!targets.ContainsKey($"number:{figure.Id}") && targets.TryGetValue(figure.Id, out var figureAnchor))
+                {
                     WrapParagraphBookmark(figureParagraph, StripSectionPrefix(figureAnchor));
+                }
 
                 yield return figureParagraph;
 
                 if (!string.IsNullOrEmpty(figure.AltText))
+                {
                     yield return CreateCaption(figure.Id, figure.AltText, "figureCaption", metadata, targets);
+                }
 
                 break;
             case YadgDiagram diagram:
@@ -3227,12 +3530,16 @@ public static class WordAuthoring
     )
     {
         var style = StyleFor(metadata, "blockquote", "Quote");
-        Paragraph paragraph = new Paragraph();
+        Paragraph paragraph = new();
 
         if (style.StartsWith("builtin:", StringComparison.Ordinal) && yolo)
+        {
             paragraph.Append(new ParagraphProperties());
+        }
         else
+        {
             paragraph.Append(new ParagraphProperties(new ParagraphStyleId { Val = style }));
+        }
 
         if (quoteDepth > 1)
         {
@@ -3254,7 +3561,7 @@ public static class WordAuthoring
 
     private static int EffectiveStyleLeftIndent(Styles? styles, string styleId)
     {
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seen = new(StringComparer.Ordinal);
 
         while (styles is not null
             && !string.IsNullOrEmpty(styleId)
@@ -3263,10 +3570,14 @@ public static class WordAuthoring
             var style = styles.Elements<Style>().FirstOrDefault(candidate => candidate.StyleId?.Value == styleId);
 
             if (style is null)
+            {
                 break;
+            }
 
             if (int.TryParse(style.StyleParagraphProperties?.Indentation?.Left?.Value, out var left))
+            {
                 return left;
+            }
 
             styleId = style.BasedOn?.Val?.Value ?? string.Empty;
         }
@@ -3285,7 +3596,9 @@ public static class WordAuthoring
     )
     {
         if (list.Level > 8)
+        {
             yield break;
+        }
 
         foreach (var item in list.Items)
         {
@@ -3301,8 +3614,12 @@ public static class WordAuthoring
             );
 
             foreach (var nested in item.NestedLists ?? Array.Empty<YadgList>())
+            {
                 foreach (var element in CreateListElements(nested, anchor, document, metadata, targets, yolo, builtins))
+                {
                     yield return element;
+                }
+            }
         }
     }
 
@@ -3313,7 +3630,7 @@ public static class WordAuthoring
         IReadOnlyDictionary<string, string> targets
     )
     {
-        Paragraph paragraph = new Paragraph();
+        Paragraph paragraph = new();
 
         if (block is YadgHeading heading)
         {
@@ -3326,7 +3643,9 @@ public static class WordAuthoring
             );
         }
         else if (anchor.ParagraphProperties is not null)
+        {
             paragraph.Append(anchor.ParagraphProperties.CloneNode(true));
+        }
 
         AppendInlines(
             paragraph,
@@ -3339,7 +3658,9 @@ public static class WordAuthoring
             && headingWithId.Id is not null
             && targets.TryGetValue(headingWithId.Id, out var headingBookmark)
             && headingBookmark.StartsWith("section:", StringComparison.Ordinal))
+        {
             WrapParagraphBookmark(paragraph, headingBookmark[8..]);
+        }
 
         return paragraph;
     }
@@ -3373,7 +3694,9 @@ public static class WordAuthoring
             }
 
             if (item.TaskChecked is bool task)
+            {
                 clone.PrependChild(new Run(new Text(task ? "☒ " : "☐ ") { Space = SpaceProcessingModeValues.Preserve }));
+            }
 
             return clone;
         }
@@ -3392,12 +3715,14 @@ public static class WordAuthoring
                 new NumberingProperties(new NumberingLevelReference { Val = level })
             );
 
-        Paragraph paragraph = new Paragraph(properties);
+        Paragraph paragraph = new(properties);
 
         if (item.TaskChecked is bool taskChecked)
+        {
             paragraph.Append(
                 new Run(new Text(taskChecked ? "☒ " : "☐ ") { Space = SpaceProcessingModeValues.Preserve })
             );
+        }
 
         AppendInlines(paragraph, item.Inlines, targets, metadata: metadata);
         return paragraph;
@@ -3410,7 +3735,9 @@ public static class WordAuthoring
     )
     {
         if (cache.TryGetValue(ordered, out var existing))
+        {
             return existing;
+        }
 
         var main = document.MainDocumentPart!;
         var part = main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>();
@@ -3418,12 +3745,12 @@ public static class WordAuthoring
 
         var abstractId = Math.Max(
             0,
-            numbering.Elements<AbstractNum>().Select(x => (int?)x.AbstractNumberId?.Value).Max() ?? -1
+            numbering.Elements<AbstractNum>().Select(x => (x.AbstractNumberId?.Value)).Max() ?? -1
         ) + 1;
 
-        var numId = Math.Max(0, numbering.Elements<NumberingInstance>().Select(x => (int?)x.NumberID?.Value).Max() ?? 0) + 1;
+        var numId = Math.Max(0, numbering.Elements<NumberingInstance>().Select(x => (x.NumberID?.Value)).Max() ?? 0) + 1;
 
-        AbstractNum abstractNumber = new AbstractNum
+        AbstractNum abstractNumber = new()
         {
             AbstractNumberId = abstractId,
             MultiLevelType = new MultiLevelType { Val = MultiLevelValues.Multilevel }
@@ -3431,7 +3758,10 @@ public static class WordAuthoring
 
         for (var index = 0; index < 9; index++)
         {
-            Level level = new Level { LevelIndex = index };
+            Level level = new()
+            {
+                LevelIndex = index
+            };
 
             level.Append(
                 new StartNumberingValue { Val = 1 },
@@ -3463,7 +3793,9 @@ public static class WordAuthoring
         var at = combined.IndexOf(marker, StringComparison.Ordinal);
 
         if (at < 0 || combined.IndexOf(marker, at + marker.Length, StringComparison.Ordinal) >= 0)
+        {
             return;
+        }
 
         var endAt = at + marker.Length;
         int offset = 0;
@@ -3477,7 +3809,9 @@ public static class WordAuthoring
             if (startIndex < 0
                 && at >= offset
                 && at < next)
+            {
                 startIndex = i;
+            }
 
             if (endAt > offset && endAt <= next)
             {
@@ -3489,7 +3823,9 @@ public static class WordAuthoring
         }
 
         if (startIndex < 0 || endIndex < 0)
+        {
             return;
+        }
 
         var startOffset = texts.Take(startIndex).Sum(t => t.Text?.Length ?? 0);
         var endOffset = texts.Take(endIndex).Sum(t => t.Text?.Length ?? 0);
@@ -3500,7 +3836,9 @@ public static class WordAuthoring
         var startRun = startText.Ancestors<Run>().FirstOrDefault();
 
         if (startRun is null)
+        {
             return;
+        }
 
         var prefix = (startText.Text ?? string.Empty)[..startLocal];
         var suffix = (endText.Text ?? string.Empty)[endLocal..];
@@ -3514,13 +3852,15 @@ public static class WordAuthoring
         else
         {
             for (var i = startIndex + 1; i < endIndex; i++)
+            {
                 texts[i].Text = string.Empty;
+            }
 
             endText.Text = suffix;
             endText.Space = SpaceProcessingModeValues.Preserve;
         }
 
-        Paragraph generated = new Paragraph();
+        Paragraph generated = new();
 
         AppendInlines(
             generated,
@@ -3543,10 +3883,12 @@ public static class WordAuthoring
 
         if (startIndex == endIndex && suffix.Length > 0)
         {
-            Run suffixRun = new Run();
+            Run suffixRun = new();
 
             if (startRun.RunProperties is not null)
+            {
                 suffixRun.Append(startRun.RunProperties.CloneNode(true));
+            }
 
             suffixRun.Append(new Text(suffix) { Space = SpaceProcessingModeValues.Preserve });
             insertionPoint.InsertAfterSelf(suffixRun);
@@ -3561,15 +3903,17 @@ public static class WordAuthoring
     {
         var selectedStyle = StyleFor(metadata, "generatedTable", "TableGrid");
 
-        TableProperties properties = new TableProperties(
+        TableProperties properties = new(
             new TableLayout { Type = TableLayoutValues.Autofit },
             new TableLook { FirstRow = OnOffValue.FromBoolean(true) }
         );
 
         if (!selectedStyle.StartsWith("builtin:", StringComparison.Ordinal))
+        {
             properties.Append(new TableStyle { Val = selectedStyle });
+        }
 
-        Table result = new Table(properties);
+        Table result = new(properties);
         var gridHeader = table.GridHeader;
         var gridRows = table.GridRows;
         var width = gridHeader?.Sum(c => c.ColumnSpan) ?? table.Header.Count;
@@ -3583,31 +3927,41 @@ public static class WordAuthoring
             result.Append(CreateGridRow(gridHeader, true, width, active, targets, metadata, table.Id));
 
             if (gridRows is not null)
+            {
                 foreach (var row in gridRows)
+                {
                     result.Append(CreateGridRow(row, false, width, active, targets, metadata, table.Id));
+                }
+            }
         }
         else
         {
-            TableRow header = new TableRow(new TableRowProperties(new TableHeader()));
+            TableRow header = new(new TableRowProperties(new TableHeader()));
 
             foreach (var cell in table.Header)
+            {
                 header.Append(CreateCell(new[] { cell }, null, null, targets, metadata));
+            }
 
             result.Append(header);
 
             foreach (var row in table.Rows)
             {
-                TableRow tableRow = new TableRow();
+                TableRow tableRow = new();
 
                 foreach (var cell in row)
+                {
                     tableRow.Append(CreateCell(new[] { cell }, null, null, targets, metadata));
+                }
 
                 result.Append(tableRow);
             }
         }
 
         if (!targets.ContainsKey($"number:{table.Id}") && targets.TryGetValue(table.Id, out var bookmark))
+        {
             WrapTableAnchor(result, StripSectionPrefix(bookmark));
+        }
 
         return result;
     }
@@ -3619,7 +3973,9 @@ public static class WordAuthoring
         ).FirstOrDefault();
 
         if (paragraph is not null)
+        {
             WrapParagraphBookmark(paragraph, bookmark);
+        }
     }
 
     private static TableRow CreateGridRow(
@@ -3632,16 +3988,20 @@ public static class WordAuthoring
         string tableId
     )
     {
-        TableRow row = new TableRow();
+        TableRow row = new();
 
         if (header)
+        {
             row.Append(new TableRowProperties(new TableHeader()));
+        }
 
         if (cells.Any(cell => cell.StartColumn < 0)
             || cells.GroupBy(cell => cell.StartColumn).Any(group => group.Count() != 1))
+        {
             throw new InvalidDataException(
                 $"Grid table '{tableId}' has ambiguous cell start columns; complete geometry validation must succeed before Word authoring."
             );
+        }
 
         var byColumn = cells.ToDictionary(c => c.StartColumn);
 
@@ -3652,9 +4012,11 @@ public static class WordAuthoring
                 var span = cell.ColumnSpan;
 
                 if (span < 1 || col + span > width)
+                {
                     throw new InvalidDataException(
                         $"Grid table '{tableId}' cell at column {col + 1} exceeds its validated table width."
                     );
+                }
 
                 row.Append(
                     CreateCell(
@@ -3667,7 +4029,9 @@ public static class WordAuthoring
                 );
 
                 for (var i = col; i < col + span; i++)
+                {
                     active[i] = cell.RowSpan > 1 ? cell : null;
+                }
 
                 col += span;
             }
@@ -3676,7 +4040,9 @@ public static class WordAuthoring
                 int span = 1;
 
                 while (col + span < width && ReferenceEquals(active[col + span], merged))
+                {
                     span++;
+                }
 
                 row.Append(
                     CreateCell(
@@ -3696,14 +4062,18 @@ public static class WordAuthoring
                     : null;
 
                 for (var i = col; i < col + span; i++)
+                {
                     active[i] = remainingMerge;
+                }
 
                 col += span;
             }
             else
+            {
                 throw new InvalidDataException(
                     $"Grid table '{tableId}' is missing a structural cell at row position {col + 1}; no synthetic cell was authored."
                 );
+            }
         }
 
         return row;
@@ -3717,29 +4087,37 @@ public static class WordAuthoring
         TemplateMetadata metadata
     )
     {
-        TableCellProperties props = new TableCellProperties();
+        TableCellProperties props = new();
 
         if (columnSpan is int span)
+        {
             props.Append(new GridSpan { Val = span });
+        }
 
         if (verticalMerge is not null)
+        {
             props.Append(new VerticalMerge { Val = verticalMerge });
+        }
 
-        TableCell cell = new TableCell();
+        TableCell cell = new();
 
         if (props.ChildElements.Count > 0)
+        {
             cell.Append(props);
+        }
 
         foreach (var inlines in paragraphs)
         {
-            Paragraph paragraph = new Paragraph();
+            Paragraph paragraph = new();
 
             AppendInlines(paragraph, inlines, targets, metadata: metadata);
             cell.Append(paragraph);
         }
 
         if (paragraphs.Count == 0)
+        {
             cell.Append(new Paragraph());
+        }
 
         return cell;
     }
@@ -3751,7 +4129,9 @@ public static class WordAuthoring
     )
     {
         if (figure.GeneratedSvg is not null)
+        {
             return CreateSvgParagraph(figure.GeneratedSvg, figure.Id, anchor, document);
+        }
 
         var asset = figure.Asset!;
         var main = document.MainDocumentPart!;
@@ -3759,13 +4139,15 @@ public static class WordAuthoring
         var part = main.AddImagePart(partType);
 
         using (var stream = File.OpenRead(asset.FullPath))
+        {
             part.FeedData(stream);
+        }
 
         var relation = main.GetIdOfPart(part);
         var width = Math.Min((long)asset.WidthPixels * 9525, EffectiveWidth(anchor));
         var height = Math.Max(1, (long)asset.HeightPixels * 9525 * width / ((long)asset.WidthPixels * 9525));
 
-        Drawing drawing = new Drawing(
+        Drawing drawing = new(
             new DW.Inline(
                 new DW.Extent { Cx = width, Cy = height },
                 new DW.DocProperties { Id = 1U, Name = figure.Id },
@@ -3818,29 +4200,25 @@ public static class WordAuthoring
         var part = main.AddImagePart(ImagePartType.Svg);
 
         using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg)))
+        {
             part.FeedData(stream);
+        }
 
         var relation = main.GetIdOfPart(part);
         var width = Math.Min((long)Math.Round(sourceWidth * 9525), EffectiveWidth(anchor));
         var height = Math.Max(1, (long)Math.Round(sourceHeight * 9525 * width / (sourceWidth * 9525)));
-        A.Blip blip = new A.Blip { Embed = relation };
 
-        OpenXmlUnknownElement extension = new OpenXmlUnknownElement(
-            "a:extLst",
-            "http://schemas.openxmlformats.org/drawingml/2006/main"
-        );
+        A.Blip blip = new()
+        {
+            Embed = relation
+        };
 
-        OpenXmlUnknownElement ext = new OpenXmlUnknownElement(
-            "a:ext",
-            "http://schemas.openxmlformats.org/drawingml/2006/main"
-        );
+        OpenXmlUnknownElement extension = new("a:extLst", "http://schemas.openxmlformats.org/drawingml/2006/main");
+        OpenXmlUnknownElement ext = new("a:ext", "http://schemas.openxmlformats.org/drawingml/2006/main");
 
         ext.SetAttribute(new OpenXmlAttribute("uri", string.Empty, "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"));
 
-        OpenXmlUnknownElement svgBlip = new OpenXmlUnknownElement(
-            "asvg:svgBlip",
-            "http://schemas.microsoft.com/office/drawing/2016/SVG/main"
-        );
+        OpenXmlUnknownElement svgBlip = new("asvg:svgBlip", "http://schemas.microsoft.com/office/drawing/2016/SVG/main");
 
         svgBlip.SetAttribute(
             new OpenXmlAttribute(
@@ -3854,7 +4232,7 @@ public static class WordAuthoring
         extension.Append(ext);
         blip.Append(extension);
 
-        PIC.Picture picture = new PIC.Picture(
+        PIC.Picture picture = new(
             new PIC.NonVisualPictureProperties(
                 new PIC.NonVisualDrawingProperties { Id = 0U, Name = name },
                 new PIC.NonVisualPictureDrawingProperties()
@@ -3866,7 +4244,7 @@ public static class WordAuthoring
             )
         );
 
-        Drawing drawing = new Drawing(
+        Drawing drawing = new(
             new DW.Inline(
                 new DW.Extent { Cx = width, Cy = height },
                 new DW.DocProperties { Id = 1U, Name = name },
@@ -3898,9 +4276,13 @@ public static class WordAuthoring
             if (targets.TryGetValue($"number:{targetId}", out var bookmark))
             {
                 if (bookmark.StartsWith("label:", StringComparison.Ordinal))
+                {
                     WrapCaptionPrefixAndSequence(clone, bookmark[6..]);
+                }
                 else
+                {
                     WrapSequenceInBookmark(clone, bookmark);
+                }
             }
 
             return clone;
@@ -3908,7 +4290,7 @@ public static class WordAuthoring
 
         var captionStyle = StyleFor(metadata, "caption", "Caption");
 
-        Paragraph plain = new Paragraph(
+        Paragraph plain = new(
             captionStyle.StartsWith("builtin:", StringComparison.Ordinal)
                 ? new ParagraphProperties()
                 : new ParagraphProperties(new ParagraphStyleId { Val = captionStyle })
@@ -3941,37 +4323,46 @@ public static class WordAuthoring
     )
     {
         foreach (var inline in inlines)
+        {
             switch (inline)
             {
                 case YadgText text:
                     var run = new Run();
 
                     if (italic || bold)
+                    {
                         run.Append(
                             new RunProperties { Italic = italic ? new Italic() : null, Bold = bold ? new Bold() : null }
                         );
+                    }
 
                     run.Append(new Text(text.Value) { Space = SpaceProcessingModeValues.Preserve });
                     paragraph.Append(run);
                     break;
                 case YadgLiteralText literal:
-                    Run literalRun = new Run();
+                    Run literalRun = new();
 
                     if (italic || bold)
+                    {
                         literalRun.Append(
                             new RunProperties { Italic = italic ? new Italic() : null, Bold = bold ? new Bold() : null }
                         );
+                    }
 
                     literalRun.Append(new Text(literal.Value) { Space = SpaceProcessingModeValues.Preserve });
                     paragraph.Append(literalRun);
                     break;
                 case YadgReference reference:
                     if (targets.TryGetValue($"number:{reference.Id}", out var bookmark))
+                    {
                         paragraph.Append(CreateRefRun(bookmark));
+                    }
                     else
+                    {
                         paragraph.Append(
                             new Run(new Text($"[@{reference.Id}]") { Space = SpaceProcessingModeValues.Preserve })
                         );
+                    }
 
                     break;
                 case YadgLink link:
@@ -3985,12 +4376,14 @@ public static class WordAuthoring
                         ? relation
                         : null;
 
-                    Paragraph linkedContent = new Paragraph();
+                    Paragraph linkedContent = new();
 
                     AppendInlines(linkedContent, link.Inlines, targets, italic, bold, metadata);
 
                     if (destinationBookmark is null && relationshipId is null)
+                    {
                         paragraph.Append(linkedContent.ChildElements.Select(element => element.CloneNode(true)));
+                    }
                     else
                     {
                         var hyperlink = destinationBookmark is not null
@@ -4009,9 +4402,9 @@ public static class WordAuthoring
                     paragraph.Append(new Run(new Text(" ")));
                     break;
                 case YadgCode code:
-                    Run codeRun = new Run();
+                    Run codeRun = new();
 
-                    RunProperties codeProps = new RunProperties
+                    RunProperties codeProps = new()
                     {
                         RunStyle = metadata?.Styles.TryGetValue("codeInline", out var codeStyle) == true
                             && !codeStyle.StartsWith("builtin:", StringComparison.Ordinal)
@@ -4022,7 +4415,9 @@ public static class WordAuthoring
                     };
 
                     if (codeProps.ChildElements.Count > 0)
+                    {
                         codeRun.Append(codeProps);
+                    }
 
                     codeRun.Append(new Text(code.Value) { Space = SpaceProcessingModeValues.Preserve });
                     paragraph.Append(codeRun);
@@ -4047,21 +4442,26 @@ public static class WordAuthoring
                         var strikeProps = strikeRun.RunProperties ?? strikeRun.PrependChild(new RunProperties());
 
                         if (strikeProps.Strike is null)
+                        {
                             strikeProps.Append(new Strike());
+                        }
                     }
 
                     break;
             }
+        }
     }
 
     private static Run CreateRefRun(string target)
     {
         if (target.StartsWith("label:", StringComparison.Ordinal))
+        {
             target = target[6..];
+        }
 
         var paragraphNumber = target.StartsWith("section:", StringComparison.Ordinal);
         var bookmark = paragraphNumber ? target[8..] : target;
-        var instruction = paragraphNumber ? $" REF {bookmark} \\p \\h " : $" REF {bookmark} \\h ";
+        var instruction = paragraphNumber ? $" REF {bookmark} \\w \\h " : $" REF {bookmark} \\h ";
 
         return new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
@@ -4083,10 +4483,12 @@ public static class WordAuthoring
 
         if (nonEmpty is null
             || !string.Equals(ParagraphText(nonEmpty).Trim(), "{{yadg:frontmatter}}", StringComparison.Ordinal))
+        {
             return TemplateMetadata.Defaults;
+        }
 
         List<Paragraph> controls = [nonEmpty];
-        List<string> lines = new List<string>();
+        List<string> lines = new();
         var end = -1;
         var start = Array.IndexOf(paragraphs, nonEmpty) + 1;
 
@@ -4115,12 +4517,8 @@ public static class WordAuthoring
             };
         }
 
-        Dictionary<string, string> styles = new Dictionary<string, string>(
-            TemplateMetadata.Defaults.Styles,
-            StringComparer.Ordinal
-        );
-
-        Dictionary<string, string> bindings = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> styles = new(TemplateMetadata.Defaults.Styles, StringComparer.Ordinal);
+        Dictionary<string, string> bindings = new(StringComparer.Ordinal);
         var state = "";
         bool versionSeen = false;
 
@@ -4130,7 +4528,9 @@ public static class WordAuthoring
             var line = raw.Trim();
 
             if (line.Length == 0)
+            {
                 continue;
+            }
 
             var colon = line.IndexOf(':');
 
@@ -4146,9 +4546,13 @@ public static class WordAuthoring
             if (key == "version")
             {
                 if (!versionSeen && value != "1")
+                {
                     diagnostics.Add(new("YADG-FM-003", "Front matter version must be 1.", true, location));
+                }
                 else if (versionSeen)
+                {
                     diagnostics.Add(new("YADG-FM-006", "Duplicate front matter key 'version'.", true, location));
+                }
 
                 versionSeen = true;
                 state = "version";
@@ -4171,9 +4575,13 @@ public static class WordAuthoring
                 or "codeBlock")
             {
                 if (indent > 2)
+                {
                     diagnostics.Add(new("YADG-FM-004", $"Unknown front matter key '{key}'.", true, location));
+                }
                 else
+                {
                     styles[key] = value;
+                }
 
                 continue;
             }
@@ -4197,7 +4605,9 @@ public static class WordAuthoring
                     or "orderedListItem")
             {
                 if (!bindings.TryAdd(key, value))
+                {
                     diagnostics.Add(new("YADG-FM-005", $"Duplicate front matter binding '{key}'.", true, location));
+                }
 
                 continue;
             }
@@ -4206,12 +4616,11 @@ public static class WordAuthoring
         }
 
         if (!versionSeen)
+        {
             diagnostics.Add(new("YADG-FM-003", "Front matter must declare version: 1.", true, location));
+        }
 
-        Dictionary<string, CaptionPrototype> prototypeMap = new Dictionary<string, CaptionPrototype>(
-            StringComparer.Ordinal
-        );
-
+        Dictionary<string, CaptionPrototype> prototypeMap = new(StringComparer.Ordinal);
         var index = end + 1;
 
         while (index < paragraphs.Length
@@ -4229,7 +4638,7 @@ public static class WordAuthoring
                 continue;
             }
 
-            List<Paragraph> inside = new List<Paragraph>();
+            List<Paragraph> inside = new();
 
             while (index < paragraphs.Length
                 && !ParagraphText(paragraphs[index]).Trim().Equals(
@@ -4272,7 +4681,7 @@ public static class WordAuthoring
             var text = LogicalText(clone);
             var seq = CountSequenceFields(clone);
 
-            CaptionPrototype proto = new CaptionPrototype(
+            CaptionPrototype proto = new(
                 id.Groups["id"].Value,
                 clone,
                 seq,
@@ -4280,7 +4689,9 @@ public static class WordAuthoring
             );
 
             if (!prototypeMap.TryAdd(proto.Id, proto))
+            {
                 diagnostics.Add(new("YADG-PROT-004", $"Duplicate prototype ID '{proto.Id}'.", true, location));
+            }
 
             var listPrototype = bindings.Any(
                 b => b.Key is "unorderedListItem" or "orderedListItem" && b.Value == proto.Id
@@ -4290,6 +4701,7 @@ public static class WordAuthoring
             var placeholderCount = Regex.Matches(text, Regex.Escape(placeholder)).Count;
 
             if (listPrototype ? placeholderCount != 1 || seq != 0 : seq != 1 || proto.CaptionPlaceholders != 1)
+            {
                 diagnostics.Add(
                     new(
                         "YADG-PROT-005",
@@ -4300,33 +4712,44 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
 
             if (Regex.Matches(text, @"\{\{[^{}]+\}\}").Cast<Match>().Any(
                 m => !string.Equals(m.Value, placeholder, StringComparison.Ordinal)
             ))
+            {
                 diagnostics.Add(
                     new("YADG-PROT-007", $"Prototype '{proto.Id}' contains another YADG placeholder.", true, location)
                 );
+            }
         }
 
         if (paragraphs.Skip(index).Any(
             p => LogicalText(p).Trim().Equals("{{yadg:frontmatter}}", StringComparison.Ordinal)
         ))
+        {
             diagnostics.Add(new("YADG-FM-007", "Duplicate front matter is not supported.", true, location));
+        }
 
         foreach (var binding in bindings.Values)
+        {
             if (!prototypeMap.ContainsKey(binding))
+            {
                 diagnostics.Add(
                     new("YADG-PROT-006", $"Configured prototype '{binding}' does not exist.", true, location)
                 );
+            }
+        }
 
-        Dictionary<string, CaptionPrototype> listPrototypes = new Dictionary<string, CaptionPrototype>(
-            StringComparer.Ordinal
-        );
+        Dictionary<string, CaptionPrototype> listPrototypes = new(StringComparer.Ordinal);
 
         foreach (var kind in new[] { "unorderedListItem", "orderedListItem" })
+        {
             if (bindings.TryGetValue(kind, out var id) && prototypeMap.TryGetValue(id, out var prototype))
+            {
                 listPrototypes[id] = prototype;
+            }
+        }
 
         return new TemplateMetadata(1, styles, bindings, prototypeMap, controls) { ListItemPrototypes = listPrototypes };
     }
@@ -4337,7 +4760,9 @@ public static class WordAuthoring
     private static void RemoveControlRegion(TemplateMetadata metadata)
     {
         foreach (var paragraph in metadata.ControlParagraphs.ToArray())
+        {
             paragraph.Remove();
+        }
     }
 
     private static void ReplaceValues(WordprocessingDocument document, IReadOnlyDictionary<string, string> values)
@@ -4352,13 +4777,19 @@ public static class WordAuthoring
         stories.AddRange(main.FooterParts.Select(p => p.Footer.Descendants<Paragraph>()));
 
         if (main.FootnotesPart?.Footnotes is not null)
+        {
             stories.Add(main.FootnotesPart.Footnotes.Descendants<Paragraph>());
+        }
 
         if (main.EndnotesPart?.Endnotes is not null)
+        {
             stories.Add(main.EndnotesPart.Endnotes.Descendants<Paragraph>());
+        }
 
         if (main.WordprocessingCommentsPart?.Comments is not null)
+        {
             stories.Add(main.WordprocessingCommentsPart.Comments.Descendants<Paragraph>());
+        }
 
         foreach (var paragraph in stories.SelectMany(p => p).Distinct())
         {
@@ -4366,8 +4797,12 @@ public static class WordAuthoring
             var matches = Regex.Matches(combined, @"\{\{value:(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\}").Cast<Match>().ToArray();
 
             foreach (var match in matches.Reverse())
+            {
                 if (values.TryGetValue(match.Groups["id"].Value, out var replacement))
+                {
                     ReplaceLogicalText(paragraph, match.Value, replacement);
+                }
+            }
         }
     }
 
@@ -4382,7 +4817,9 @@ public static class WordAuthoring
         var at = combined.IndexOf(oldText, StringComparison.Ordinal);
 
         if (at < 0)
+        {
             return;
+        }
 
         var endAt = at + oldText.Length;
         int offset = 0;
@@ -4394,7 +4831,9 @@ public static class WordAuthoring
             var next = offset + texts[i].Text.Length;
 
             if (at >= offset && at < next)
+            {
                 startIndex = i;
+            }
 
             if (endAt > offset && endAt <= next)
             {
@@ -4411,19 +4850,25 @@ public static class WordAuthoring
         var endLocal = endAt - endOffset;
 
         if (startIndex == endIndex)
+        {
             texts[startIndex].Text = texts[startIndex].Text[..startLocal] + replacement + texts[startIndex].Text[endLocal..];
+        }
         else
         {
             texts[startIndex].Text = texts[startIndex].Text[..startLocal] + replacement;
 
             for (var i = startIndex + 1; i < endIndex; i++)
+            {
                 texts[i].Text = string.Empty;
+            }
 
             texts[endIndex].Text = texts[endIndex].Text[endLocal..];
         }
 
         foreach (var text in texts)
+        {
             text.Space = SpaceProcessingModeValues.Preserve;
+        }
     }
 
     private static void WrapSequenceInBookmark(Paragraph paragraph, string name)
@@ -4431,7 +4876,9 @@ public static class WordAuthoring
         var safe = Regex.Replace(name, "[^A-Za-z0-9_]", "_");
 
         if (!char.IsLetter(safe[0]))
+        {
             safe = "yadg_" + safe;
+        }
 
         var start = paragraph.Descendants<FieldChar>().FirstOrDefault(
             f => f.FieldCharType?.Value == FieldCharValues.Begin
@@ -4451,7 +4898,9 @@ public static class WordAuthoring
             var simple = paragraph.Descendants<SimpleField>().FirstOrDefault();
 
             if (simple is null)
+            {
                 return;
+            }
 
             simple.InsertBeforeSelf(new BookmarkStart { Id = bookmarkId, Name = safe });
             simple.InsertAfterSelf(new BookmarkEnd { Id = bookmarkId });
@@ -4469,6 +4918,7 @@ public static class WordAuthoring
     {
         if (!TryGetCaptionLabelRange(paragraph, requirePlaceholder: false, out var range, out var reason)
             || range is null)
+        {
             throw new WordAuthoringException(
                 new(
                     "YADG-REF-006",
@@ -4477,6 +4927,7 @@ public static class WordAuthoring
                     "template caption prototype"
                 )
             );
+        }
 
         InsertBookmarkAroundNodes(range.FirstNode, range.LastNode, name);
     }
@@ -4490,7 +4941,9 @@ public static class WordAuthoring
         var safe = Regex.Replace(name, "[^A-Za-z0-9_]", "_");
 
         if (!char.IsLetter(safe[0]))
+        {
             safe = "yadg_" + safe;
+        }
 
         var bookmarkId = Convert.ToInt64(
             Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(safe)))[..8],
@@ -4518,7 +4971,9 @@ public static class WordAuthoring
         var lastRun = paragraph.Elements<Run>().LastOrDefault();
 
         if (firstRun is null || lastRun is null)
+        {
             return;
+        }
 
         firstRun.InsertBeforeSelf(new BookmarkStart { Id = bookmarkId, Name = safe });
         lastRun.InsertAfterSelf(new BookmarkEnd { Id = bookmarkId });
@@ -4679,8 +5134,8 @@ public static class WordAuthoring
 
     private static List<ComplexFieldRange> ReadComplexFields(Paragraph paragraph)
     {
-        Stack<ComplexFieldState> stack = new Stack<ComplexFieldState>();
-        List<ComplexFieldRange> completed = new List<ComplexFieldRange>();
+        Stack<ComplexFieldState> stack = new();
+        List<ComplexFieldRange> completed = new();
 
         foreach (var node in paragraph.Descendants().Where(element => element is FieldChar or FieldCode))
         {
@@ -4691,14 +5146,18 @@ public static class WordAuthoring
                 if (type == FieldCharValues.Begin)
                 {
                     if (stack.Count > 0)
+                    {
                         stack.Peek().ContainsNestedField = true;
+                    }
 
                     stack.Push(new ComplexFieldState(fieldChar));
                 }
                 else if (type == FieldCharValues.Separate)
                 {
                     if (stack.Count > 0 && stack.Peek().SeparateNode is null)
+                    {
                         stack.Peek().SeparateNode = fieldChar;
+                    }
                 }
                 else if (type == FieldCharValues.End && stack.Count > 0)
                 {
@@ -4718,7 +5177,9 @@ public static class WordAuthoring
             else if (node is FieldCode code
                 && stack.Count > 0
                 && stack.Peek().SeparateNode is null)
+            {
                 stack.Peek().Instruction.Append(code.Text);
+            }
         }
 
         while (stack.Count > 0)
@@ -4805,6 +5266,7 @@ public static class WordAuthoring
             }
 
             if (!targets.ContainsKey($"number:{reference.Id}"))
+            {
                 diagnostics.Add(
                     new(
                         "YADG-REF-005",
@@ -4813,6 +5275,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
         }
 
         foreach (var link in blocks.SelectMany(LinksIn))
@@ -4848,6 +5311,7 @@ public static class WordAuthoring
                 }
 
                 if (!targets.ContainsKey(id))
+                {
                     diagnostics.Add(
                         new(
                             "YADG-LINK-002",
@@ -4856,9 +5320,11 @@ public static class WordAuthoring
                             location
                         )
                     );
+                }
             }
             else if (string.IsNullOrWhiteSpace(link.Destination)
                 || !Uri.TryCreate(link.Destination, UriKind.RelativeOrAbsolute, out _))
+            {
                 diagnostics.Add(
                     new(
                         "YADG-LINK-003",
@@ -4867,6 +5333,7 @@ public static class WordAuthoring
                         location
                     )
                 );
+            }
         }
     }
 
@@ -4877,7 +5344,7 @@ public static class WordAuthoring
         string location
     )
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         var result = BuildTargets(
             model,
@@ -4891,7 +5358,9 @@ public static class WordAuthoring
         );
 
         if (diagnostics.Any(d => d.IsError))
+        {
             throw new WordAuthoringException(diagnostics.First(d => d.IsError));
+        }
 
         return result;
     }
@@ -4912,10 +5381,12 @@ public static class WordAuthoring
         ).ToHashSet();
 
         foreach (var binding in prepared)
+        {
             direct.Add((PlacementKind.Table, binding.Id));
+        }
 
-        Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        HashSet<string> sections = new HashSet<string>(StringComparer.Ordinal);
+        Dictionary<string, int> counts = new(StringComparer.Ordinal);
+        HashSet<string> sections = new(StringComparer.Ordinal);
 
         foreach (var placement in placements)
         {
@@ -4941,25 +5412,33 @@ public static class WordAuthoring
 
                 if (block is YadgTable table
                     && (!direct.Contains((PlacementKind.Table, table.Id)) || placement.Kind == PlacementKind.Table))
+                {
                     counts[table.Id] = counts.GetValueOrDefault(table.Id) + 1;
+                }
 
                 if (block is YadgFigure figure
                     && (!direct.Contains((PlacementKind.Figure, figure.Id)) || placement.Kind == PlacementKind.Figure))
+                {
                     counts[figure.Id] = counts.GetValueOrDefault(figure.Id) + 1;
+                }
             }
         }
 
         foreach (var binding in prepared)
+        {
             counts[binding.Id] = counts.GetValueOrDefault(binding.Id) + 1;
+        }
 
-        Dictionary<string, string> result = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> result = new(StringComparer.Ordinal);
 
         foreach (var (id, count) in counts)
         {
             var target = model.FindObject(id);
 
             if (count != 1)
+            {
                 continue;
+            }
 
             var bookmark = BookmarkName(id);
 
@@ -4968,14 +5447,18 @@ public static class WordAuthoring
             bool numberValid = true;
 
             if (target is YadgFigure figure)
+            {
                 numberValid = !string.IsNullOrWhiteSpace(figure.AltText)
                     && metadata.PrototypeBindings.TryGetValue("figureCaption", out var figurePrototype)
                     && metadata.Prototypes.ContainsKey(figurePrototype);
+            }
 
             if (target is YadgTable table)
+            {
                 numberValid = !string.IsNullOrWhiteSpace(table.Caption)
                     && metadata.PrototypeBindings.TryGetValue("tableCaption", out var tablePrototype)
                     && metadata.Prototypes.ContainsKey(tablePrototype);
+            }
 
             if (target is YadgSection section)
             {
@@ -4998,7 +5481,9 @@ public static class WordAuthoring
             }
 
             if (!numberValid || target is null)
+            {
                 continue;
+            }
 
             var referenceMode = model.ReferenceFormatting.For(target);
 
@@ -5038,7 +5523,9 @@ public static class WordAuthoring
                 result[$"number:{id}"] = "label:" + bookmark;
             }
             else
+            {
                 result[$"number:{id}"] = target is YadgSection ? "section:" + bookmark : bookmark;
+            }
         }
 
         return result;

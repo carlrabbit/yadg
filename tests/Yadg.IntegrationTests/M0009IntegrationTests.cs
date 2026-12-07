@@ -15,7 +15,7 @@ public sealed class M0009IntegrationTests
     [Fact]
     public void Publish_uses_configured_relative_destination_and_preserves_unrelated_files()
     {
-        using PublishFixture fixture = new PublishFixture();
+        using PublishFixture fixture = new();
 
         File.WriteAllText(Path.Combine(fixture.Root, "Published", "alpha.docx"), "old");
 
@@ -32,7 +32,7 @@ public sealed class M0009IntegrationTests
     [Fact]
     public void Publish_cli_destination_overrides_config_and_reserved_paths_fail_before_copy()
     {
-        using PublishFixture fixture = new PublishFixture();
+        using PublishFixture fixture = new();
         var overridePath = Path.Combine(fixture.Root, "Delivery");
         var result = Publisher.Publish(fixture.Workspace, overridePath);
 
@@ -49,7 +49,7 @@ public sealed class M0009IntegrationTests
     [Fact]
     public void Publish_path_schema_accepts_path_and_rejects_unknown_keys()
     {
-        List<Diagnostic> diagnostics = new List<Diagnostic>();
+        List<Diagnostic> diagnostics = new();
 
         var values = WorkspaceValuesParser.Parse(
             "---\nyadg:\n  version: 1\npublish:\n  path: ./Published\n---",
@@ -73,7 +73,7 @@ public sealed class M0009IntegrationTests
     [Fact]
     public void Real_word_renderer_finalizes_a_docx_and_preserves_authored_input()
     {
-        using WordFixture fixture = new WordFixture();
+        using WordFixture fixture = new();
 
         var sourceHash = Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(fixture.Input))
@@ -92,7 +92,9 @@ public sealed class M0009IntegrationTests
 
         for (var attempt = 0; attempt < 20
             && System.Diagnostics.Process.GetProcessesByName("WINWORD").Any(p => !ownedBefore.Contains(p.Id)); attempt++)
+        {
             Thread.Sleep(250);
+        }
 
         Assert.DoesNotContain(
             System.Diagnostics.Process.GetProcessesByName("WINWORD"),
@@ -149,11 +151,9 @@ public sealed class M0009IntegrationTests
     [Fact]
     public void Publish_command_uses_cli_override_without_building_or_rendering()
     {
-        using CliPublishFixture fixture = new CliPublishFixture();
+        using CliPublishFixture fixture = new();
 
-        System.Diagnostics.ProcessStartInfo info = new System.Diagnostics.ProcessStartInfo(
-            Path.Combine(AppContext.BaseDirectory, "yadg.exe")
-        )
+        System.Diagnostics.ProcessStartInfo info = new(Path.Combine(AppContext.BaseDirectory, "yadg.exe"))
         {
             WorkingDirectory = fixture.Root,
             UseShellExecute = false,
@@ -180,7 +180,7 @@ public sealed class M0009IntegrationTests
     [Fact]
     public void Publish_supports_external_absolute_destination_and_rejects_missing_inputs_or_destination()
     {
-        using PublishFixture fixture = new PublishFixture();
+        using PublishFixture fixture = new();
         var external = Path.Combine(Path.GetTempPath(), "yadg-m0009-external-" + Guid.NewGuid().ToString("N"));
 
         try
@@ -200,7 +200,7 @@ public sealed class M0009IntegrationTests
             Assert.False(noDestination.Success);
             Assert.Contains(noDestination.Diagnostics, d => d.Code == "YADG-PUBLISH-001");
 
-            using EmptyPublishFixture empty = new EmptyPublishFixture();
+            using EmptyPublishFixture empty = new();
             var noInputs = Publisher.Publish(empty.Workspace, Path.Combine(empty.Root, "Delivery"));
 
             Assert.False(noInputs.Success);
@@ -318,7 +318,7 @@ public sealed class M0009IntegrationTests
 
             numbering.Numbering.Save();
 
-            Paragraph heading = new Paragraph(
+            Paragraph heading = new(
                 new ParagraphProperties(
                     new ParagraphStyleId { Val = "Heading1" },
                     new NumberingProperties(new NumberingLevelReference { Val = 0 }, new NumberingId { Val = 1 })
@@ -328,7 +328,7 @@ public sealed class M0009IntegrationTests
                 new BookmarkEnd { Id = "1" }
             );
 
-            Paragraph figureCaption = new Paragraph(
+            Paragraph figureCaption = new(
                 new ParagraphProperties(new ParagraphStyleId { Val = "Caption" }),
                 new Run(new Text("Figure ")),
                 new BookmarkStart { Id = "2", Name = "figure-1" },
@@ -341,14 +341,14 @@ public sealed class M0009IntegrationTests
                 new Run(new Text(": Context figure"))
             );
 
-            Paragraph references = new Paragraph(
+            Paragraph references = new(
                 new Run(new Text("See figure ")),
                 Field(" REF figure-1 \\h "),
                 new Run(new Text(" and section ")),
                 Field(" REF section-1 \\p \\h ")
             );
 
-            Table table = new Table(
+            Table table = new(
                 new TableProperties(new TableStyle { Val = "TableGrid" }),
                 new TableRow(
                     new TableCell(new Paragraph(new Run(new Text("Interface")))),
@@ -360,7 +360,7 @@ public sealed class M0009IntegrationTests
                 )
             );
 
-            Paragraph tableCaption = new Paragraph(
+            Paragraph tableCaption = new(
                 new ParagraphProperties(new ParagraphStyleId { Val = "Caption" }),
                 new Run(new Text("Table ")),
                 new BookmarkStart { Id = "3", Name = "table-1" },
@@ -373,12 +373,12 @@ public sealed class M0009IntegrationTests
                 new Run(new Text(": Interfaces"))
             );
 
-            Paragraph toc = new Paragraph(new Run(new Text("Contents")), Field(" TOC \\o \"1-3\" \\h "));
-            Paragraph lof = new Paragraph(new Run(new Text("Figures")), Field(" TOC \\c \"Figure\" "));
-            Paragraph lot = new Paragraph(new Run(new Text("Tables")), Field(" TOC \\c \"Table\" "));
-            Paragraph figure = new Paragraph(new Run(new Text("Figure asset: ")));
+            Paragraph toc = new(new Run(new Text("Contents")), Field(" TOC \\o \"1-3\" \\h "));
+            Paragraph lof = new(new Run(new Text("Figures")), Field(" TOC \\c \"Figure\" "));
+            Paragraph lot = new(new Run(new Text("Tables")), Field(" TOC \\c \"Table\" "));
+            Paragraph figure = new(new Run(new Text("Figure asset: ")));
 
-            Body body = new Body(
+            Body body = new(
                 heading,
                 new Paragraph(
                     new ParagraphProperties(new ParagraphStyleId { Val = "ListBullet" }),
@@ -407,7 +407,9 @@ public sealed class M0009IntegrationTests
                     "iVBORw0KGgoAAAANSUhEUgAAAHgAAABGCAIAAACIdsdYAAAAtklEQVR4nO3SQQ0AIAADMUAJwpCEaFRwr9bAksvmPnfw3wo2ELrj0RGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCR4SOCB0ROiJ0ROiI0BGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCR4SOCB0ROiJ0ROiI0BGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCR4SOCB0ROiJ0ROiI0BGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCR4SOCB0ROiJ0ROiI0BGhI0JHhI4IHRE6InRE6IjQEaEjQkeEjggdEToidEToiNARoSNCj8YDMT0BlKR9idUAAAAASUVORK5CYII="
                 )
             ))
+            {
                 image.FeedData(stream);
+            }
 
             var relation = main.GetIdOfPart(image);
 
