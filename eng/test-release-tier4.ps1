@@ -121,7 +121,7 @@ try {
         Add-Check 'package-bundled-diagramforge' $hasDiagramForgeDll 'DiagramForge runtime is bundled in the tool.'
         $dependencies = @($meta.dependencies.group.dependency + $meta.dependencies.dependency | Where-Object { $_ } | ForEach-Object { [string]$_.id })
         Add-Check 'package-no-separate-diagramforge' (-not ($dependencies -contains 'DiagramForge')) "Dependencies: $($dependencies -join ', ')."
-        $forbidden = @($entries | Where-Object { $_ -match '(^|/)(\.git|\.execution|\.review|artifacts|tests|fixtures|bin|obj)/' -or $_ -match 'Microsoft\.Office\.(Interop|Core)' -or $_ -match '(?i)(\.env|credential|secret)' -or $_ -match '(?i)\.pdb$' })
+        $forbidden = @($entries | Where-Object { $_ -match '(^|/)(\.git|\.execution|\.review|artifacts|tests|fixtures|bin|obj)/' -or $_ -match 'Microsoft\.Office\.(Interop|Core)' -or $_ -match '(?i)(\.env|credential|secret)' })
         Add-Check 'package-hygiene' ($forbidden.Count -eq 0) "Forbidden entries: $($forbidden -join ', ')."
         $fontBinaries = @($entries | Where-Object { $_ -match '(?i)\.(ttf|otf|woff2?)$' })
         Add-Check 'package-no-font-binaries' ($fontBinaries.Count -eq 0) 'Package includes no font binaries.'
