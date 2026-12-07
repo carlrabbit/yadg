@@ -381,7 +381,11 @@ public sealed class M0021CliContractTests
         var exit = RunInProcessCaptured(name => name == boundary, out var output, arguments);
 
         // The actual CLI output is part of the failure message, so an unexpected exit names its renderer diagnostic.
-        Assert.True(exit == 130, $"Expected exit 130 at boundary '{boundary}', got {exit}. CLI output:{Environment.NewLine}{output}");
+        Assert.True(
+            exit == 130,
+            $"Expected exit 130 at boundary '{boundary}', got {exit}. CLI output:{Environment.NewLine}{output}"
+        );
+
         // Previous DOCX and PDF result sets are byte-identical and no new result set was committed.
         Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
         Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
@@ -476,11 +480,15 @@ public sealed class M0021CliContractTests
     /// No working directory is changed; every in-process invocation passes an absolute workspace.
     /// </summary>
     // Captures the console output of an in-process run and restores the previous writers. Used where the output is evidence.
-    private static int RunInProcessCaptured(Func<string, bool>? probe, out string output, params string[] args)
+    private static int RunInProcessCaptured(
+        Func<string, bool>? probe,
+        out string output,
+        params string[] args
+    )
     {
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        using var captured = new StringWriter();
+        using StringWriter captured = new();
 
         try
         {

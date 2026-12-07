@@ -70,7 +70,9 @@ internal static class BoundedProcess
             // The observation is exit plus no end-of-stream. The holder is not identified: a process created during the
             // wait is listed as a candidate, and no cause is asserted.
             throw new TimeoutException(
-                $"Process '{startInfo.FileName}' (pid {process.Id}) exited with code {process.ExitCode}, but its redirected output did not reach end-of-stream within {CleanupBudget.TotalSeconds:F0} s. Processes started during the wait (candidates, unverified): {(candidates.Length == 0 ? "none" : string.Join(", ", candidates))}."
+                $"Process '{startInfo.FileName}' (pid {process.Id}) exited with code {process.ExitCode}, but its redirected output did not reach end-of-stream within {CleanupBudget.TotalSeconds:F0} s. Processes started during the wait (candidates, unverified): {(candidates.Length == 0
+                    ? "none"
+                    : string.Join(", ", candidates))}."
             );
         }
 
