@@ -1,6 +1,6 @@
 # Native graphics v1
 
-**Status:** M0024 target contract; not a claim of existing runtime support.
+**Status:** Accepted M0024 v1 contract (merged PR #34).
 
 New built-in passive SVG producer, separate from DiagramForge and character-grid text diagrams. Author owns composition, topology, content and semantic endpoints; renderer owns measured geometry and content-preserving presentation recovery. Exactly ten directive kinds. No new dependency, external data, computed values, arbitrary SVG/CSS or auto graph layout.
 

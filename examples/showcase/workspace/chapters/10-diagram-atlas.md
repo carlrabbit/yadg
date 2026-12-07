@@ -1,6 +1,6 @@
 # Diagram atlas {#diagram-atlas}
 
-These examples show the native diagram descriptions embedded in ordinary YADG source. Each figure uses one of the pinned DiagramForge parser kinds. Diagrams explain real authoring concepts rather than benchmarking YADG. The wireframe illustrates an interface concept, not a product feature.
+These examples show the native diagram descriptions embedded in ordinary YADG source. The first 22 figures use the pinned DiagramForge parser kinds; the final illustration uses native graphics. Diagrams explain real authoring concepts rather than benchmarking YADG. The wireframe illustrates an interface concept, not a product feature.
 
 ## Workspace authoring and DOCX delivery {#atlas-flow-topic}
 

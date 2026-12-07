@@ -1,6 +1,6 @@
 # Native graphics v1 — grammar
 
-**Status:** M0024 target contract, subject to milestone acceptance; not implemented. Read the [binding design corrections](native-graphics-corrections.md) for refined rules; they supersede conflicting wording here. Historical rationale remains in docs/research/.
+**Status:** Accepted M0024 v1 contract (merged PR #34). Read the [binding design corrections](native-graphics-corrections.md) for refined rules; they supersede conflicting wording here. Historical rationale remains in docs/research/.
 
 ## 1. Parser integration and evidence
 

@@ -252,17 +252,17 @@ timeline
 
 ## text {#text}
 
-### Two layout models
+### Three SVG producers
 
-Choose explicit geometry or automatic native layout according to the purpose of the figure.
+Choose the layout that fits the figure. Local PNG/JPEG images remain separate.
 
 ## table {#table}
 
 | Path | Layout |
 |---|---|
 | Text grid | Typed canvas |
-| DiagramForge | Native DSL |
-| Local image | Source pixels |
+| DiagramForge | Semantic layout |
+| Native graphics | Explicit composition |
 
 # Keep generated results separate {#table-text}
 

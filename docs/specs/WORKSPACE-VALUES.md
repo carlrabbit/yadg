@@ -9,7 +9,7 @@ Other root mappings are specialized by:
 - `markdown` -> `docs/specs/AUTHORING-EXPERIENCE.md`
 - `producers` -> retired by M0021 (`YADG-MIGRATE-PRODUCERS-001`); see `docs/specs/DIAGRAMFORGE.md`
 - `diagrams` -> `docs/specs/TEXT-DIAGRAMS.md` and `docs/specs/DIAGRAMFORGE.md` (`diagramforgeTheme`)
-- `graphics` -> `docs/specs/NATIVE-GRAPHICS.md` (M0024 target)
+- `graphics` -> `docs/specs/NATIVE-GRAPHICS.md` (M0024)
 - `publish` -> `docs/specs/PUBLISHING.md`
 - `presentations` -> `docs/specs/PRESENTATION-AUTHORING.md` (M0018)
 
@@ -23,7 +23,7 @@ Document-wide visible-text replacement behavior is specialized by:
 
 `YADG.md` remains the workspace marker. It may contain optional YAML front matter followed by human-facing notes that are not document source.
 
-A file without front matter remains valid and defines empty values, no DiagramForge theme, diagram auto-detection disabled, no publication default, and no presentations declaration.
+A file without front matter remains valid and defines empty values, no DiagramForge theme, default light native graphics theme, diagram auto-detection disabled, no publication default, and no presentations declaration.
 
 ## Front-matter syntax
 
@@ -57,7 +57,7 @@ presentations
 
 `markdown` is an optional schema-v1 mapping specialized by `AUTHORING-EXPERIENCE.md`. It accepts only `thematicBreak: error|ignore` and `codeInline: error|ignore|style`; `thematicBreak` defaults to `error`; `codeInline` defaults to `style` per M0017.
 
-`diagrams` is an optional schema-v1 mapping specialized by `TEXT-DIAGRAMS.md`; it accepts only boolean `autoDetect`, default `false`.
+`diagrams` is an optional schema-v1 mapping specialized by `TEXT-DIAGRAMS.md`; it accepts boolean `autoDetect`, default `false`, and optional `diagramforgeTheme` as specialized by [DIAGRAMFORGE.md](DIAGRAMFORGE.md).
 
 `presentations` is an optional non-empty **sequence** of named deck mappings, specialized by `PRESENTATION-AUTHORING.md`. Every entry requires exactly `id`, `template`, `sources`, and `output`; `sources` is a non-empty ordered sequence. Declaration IDs and output basenames are unique in their respective defined comparisons. The same source or template may be used by multiple declarations. The old singular `presentation` key is invalid; no automatic migration. See the presentation specification for path, source discovery, command, and complete PPTX result-set semantics. There is no presentation by default. Configuration-free `yadg presentation check/build` commands do not read `YADG.md` at all.
 
@@ -129,6 +129,6 @@ M0010 changes where existing `{{value:<id>}}` tags are supported; it does not ad
 
 Malformed YAML/configuration remains fatal in every mode. The missing-value failure above describes strict validation; explicit `--yolo` may preserve the visible template token without inventing a value. Workspace Markdown policy and this recovery do not become persistent YOLO configuration. See `AUTHORING-RESILIENCE.md`.
 
-## M0024 native graphics target
+## Native graphics configuration (M0024)
 
 M0024 adds optional schema-v1 `graphics.theme` to workspace and direct configuration, default `light`. The [native graphics integration specification](native-graphics-integration.md) defines allowed keys, theme path resolution and fallback warnings. Existing workspace schema/version and other mappings remain unchanged.

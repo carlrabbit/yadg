@@ -1,6 +1,6 @@
 # Native graphics v1 — binding design corrections
 
-**Status:** M0024 target contract; not a claim of existing runtime support. These rules supersede any conflicting earlier design wording. The companion specifications define the remainder of the contract; historical research is not implementation authority.
+**Status:** Accepted M0024 v1 contract (merged PR #34). These rules supersede any conflicting earlier design wording. The companion specifications define the remainder of the contract; historical research is not implementation authority.
 
 ## Track allocation
 

@@ -15,6 +15,8 @@ markdown:
   codeInline: style
 diagrams:
   autoDetect: false
+graphics:
+  theme: light
 references:
   headings: number
   figures: number
@@ -47,7 +49,7 @@ All keys are case-sensitive. Values are parsed as YAML and validated by the sect
 | `publish` | Optional mapping; no default destination | `path`: publication destination. An explicit `--publish-path` overrides it. Publishing copies finalized DOCX and does not parse authoring sources or render diagrams. |
 | `producers` | Retired | Not supported. Its presence (even empty) is the error `YADG-MIGRATE-PRODUCERS-001` in authoring configuration (strict and YOLO). Downstream render/publish do not load unrelated authoring settings. Remove the root and run `yadg check`. External producers and the Mermaid executable configuration were removed in M0021. |
 
-`YADG.md` without front matter is valid and means empty values, default Markdown policies, auto-detection off, no DiagramForge theme, no presentation declarations, and no publication destination. Front matter opens on the first effective line with exactly `---` and closes on the next exact `---`; an unclosed region is an error. UTF-8 BOM is allowed.
+`YADG.md` without front matter is valid and means empty values, default Markdown policies, auto-detection off, no DiagramForge theme, the built-in light graphics theme, no presentation declarations, and no publication destination. Front matter opens on the first effective line with exactly `---` and closes on the next exact `---`; an unclosed region is an error. UTF-8 BOM is allowed.
 
 ## Paths and trust
 
@@ -57,9 +59,9 @@ Workspace template and source paths follow the workspace presentation rules. Loc
 
 ## Direct `--config`
 
-Direct `yadg document check/build` and `yadg presentation check/build` commands with explicit `--template` and ordered `--source` do not discover a workspace or read ambient `YADG.md`. Build requires `--output`; check does not accept it. An explicit `--config <file>` is one YAML mapping document without Markdown front matter. It is not a workspace marker. Allowed roots are `yadg`, `markdown`, `values`, `diagrams`, and `references`; `presentations`, `publish` and the retired `producers` are not allowed. `yadg.version` must be `1`. Detection is off unless this file explicitly sets `diagrams.autoDetect: true`.
+Direct `yadg document check/build` and `yadg presentation check/build` commands with explicit `--template` and ordered `--source` do not discover a workspace or read ambient `YADG.md`. Build requires `--output`; check does not accept it. An explicit `--config <file>` is one YAML mapping document without Markdown front matter. It is not a workspace marker. Allowed roots are `yadg`, `markdown`, `values`, `diagrams`, `graphics`, and `references`; `presentations`, `publish` and the retired `producers` are not allowed. `yadg.version` must be `1`. Detection is off unless this file explicitly sets `diagrams.autoDetect: true`.
 
-Direct source and template paths resolve from the caller's working directory. Image paths retain direct-authoring root and source-file constraints. A `diagrams.diagramforgeTheme` path in a direct config resolves relative to the config file's directory. No other workspace source or template is discovered. `--yolo` is invocation-local and does not change configuration.
+Direct source and template paths resolve from the caller's working directory. Image paths retain direct-authoring root and source-file constraints. A `diagrams.diagramforgeTheme` or custom `graphics.theme` path in a direct config resolves relative to the config file's directory. No other workspace source or template is discovered. `--yolo` is invocation-local and does not change configuration.
 
 ## Diagrams and the DiagramForge theme
 
@@ -82,7 +84,7 @@ diagrams:
 
 ## Native graphics theme
 
-`graphics.theme` selects the built-in `light` or `dark` palette, or a relative JSON theme file such as `Themes/technical.json`. The file path is resolved from the selected workspace/direct configuration and must remain inside that directory. Custom themes can patch the built-in graphics palette and typography; they do not configure DiagramForge.
+`graphics.theme` selects the built-in `light` or `dark` palette, or a relative JSON theme file such as `Themes/technical.json`. The file path is resolved from the selected workspace/direct configuration and must remain inside that directory. Custom themes can patch the built-in graphics palette, typography, defaults, styles and routing dimensions; they do not configure DiagramForge. Missing, invalid or escaping graphics theme selections recover with warnings rather than accessing an unsafe path; malformed workspace YAML still fails. This differs from invalid DiagramForge themes, which are errors. See [native graphics themes](NATIVE-GRAPHICS.md#6-themes-and-styles) for a complete custom JSON example. Preview does not read ambient YADG.md; select `--workspace` or `--config` explicitly.
 
 ```yaml
 ---
@@ -117,4 +119,4 @@ values:
   release: "2.4"
 ```
 
-For diagram syntax, see [Box diagrams](BOX-DIAGRAMS.md) and [Markdown authoring](MARKDOWN-AUTHORING.md#diagramforge-diagrams). For broader workflows, see [Authoring](AUTHORING.md).
+For diagram syntax, see [Box diagrams](BOX-DIAGRAMS.md), [DiagramForge](MARKDOWN-AUTHORING.md#diagramforge-diagrams), and [Native graphics](NATIVE-GRAPHICS.md). For broader workflows, see [Authoring](AUTHORING.md).

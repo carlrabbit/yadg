@@ -71,3 +71,7 @@ Exercise real process invocation rather than merely testing handlers. Use dispos
 ## M0024 native graphics target
 
 M0024 adds standalone native graphics preview under the existing CLI conventions; see [native graphics integration](native-graphics-integration.md) for exact arguments, configuration selection, diagnostics, exit classes and safe output replacement. Existing command semantics are protected.
+
+## Graphics preview specialization (M0024)
+
+The command-specific source selection, configuration isolation, output path/commit boundary, diagnostics and cooperative cancellation rules for `graphics preview` are specified in [native graphics integration](native-graphics-integration.md). The common invocation and stream/exit rules remain in force.

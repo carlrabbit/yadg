@@ -1,8 +1,8 @@
 # Architecture {#architecture}
 
-The authoring path uses a shared semantic model to represent input blocks and inline content. DOCX and PPTX authoring consume the relevant semantics while retaining their separate native output contracts. DiagramForge is an embedded producer of SVG figures, not a document renderer.
+The authoring path uses a shared semantic model to represent input blocks and inline content. DOCX and PPTX authoring consume the relevant semantics while retaining their separate native output contracts. DiagramForge is an embedded producer of SVG figures, not a document renderer. Native graphics is an independent producer of data-bearing illustrations; it shares the passive SVG embedding boundary, not DiagramForge's parser or layout engine.
 
-The [component view](#authoring-boundary), also numbered as [@authoring-boundary], shows the principal authoring boundaries. Core owns shared semantics and the DiagramForge adapter; document and presentation authoring produce their respective Office packages.
+The [component view](#authoring-boundary), also numbered as [@authoring-boundary], shows the principal authoring boundaries. Core owns shared semantics, the DiagramForge adapter, character-grid rendering and native graphics; document and presentation authoring produce their respective Office packages.
 
 ```diagramforge {#authoring-boundary caption="Authoring component boundaries"}
 architecture-beta

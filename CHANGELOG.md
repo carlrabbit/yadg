@@ -2,11 +2,37 @@
 
 ## [Unreleased]
 
+### YADG 1.3.0
+
+This candidate extends the earlier 1.2 release line with a third independent SVG producer and a comprehensive offline example workspace. The publication date is assigned only at explicit publication.
+
+#### Added
+
+- Native declarative graphics: `graphic {#id caption="..."}` fences describe measured Markdown text, cards, layout tracks, tables, icons, shapes, quantitative bars and explicit connections. The same passive SVG picture is embedded in ordinary DOCX figures and PPTX image regions.
+- Independent `graphics.theme` configuration: built-in light/dark presets or a relative local JSON theme. `yadg graphics preview --source <file.md> --output <file.svg>` renders one selected graphic without Office or implicit workspace discovery; explicit workspace/direct configuration and optional ID selection are supported.
+- `yadg init --example` extracts an offline mixed-format example: prepared Word/PowerPoint templates, 11 chapters, 17 slides using 16 prototype layouts, four DiagramForge themes, all 22 supported DiagramForge kinds, and a native graphics atlas illustration and landscape companion.
+- [Complete native graphics authoring reference](docs/user/NATIVE-GRAPHICS.md), with worked source examples, the closed directive/attribute vocabulary, table selectors, explicit relationships, theme configuration and preview/diagnostic guidance. The [Markdown authoring guide](docs/user/MARKDOWN-AUTHORING.md) indexes the three independent producer paths and the pinned DiagramForge atlas.
+
+#### Changed
+
+- Shared passive SVG validation and placement support the integrated producer set without making native graphics dependent on DiagramForge.
+- Example authoring and template integration retain the established semantic identity, editable surrounding Office content and format-specific placement boundaries. No new document schema or renderer is required for native graphics.
+- The package bundles the pinned Heroicons outline data (MIT) and derived Liberation Fonts metrics (OFL-1.1) with original notices, alongside DiagramForge (MIT). No font binaries or runtime icon/font downloads.
+
+#### Compatibility and limitations
+
+- Existing minimal `init`, text-grid and DiagramForge contracts remain available. Workspace schema remains version 1; text-grid auto-detection is opt-in. Graphics defaults to light; DiagramForge theme configuration is separate.
+- Graphics body Markdown and relationships are scoped to the graphic; outer captions retain normal substitution/reference behavior. Recoverable visual warnings preserve authored content even in strict mode; malformed structure, ambiguous identity and unsafe output remain fatal in strict and YOLO.
+- Graphics are static SVG pictures, not individually editable Office shapes. Static text metrics are conservative; full Unicode shaping and exact font-substitution fidelity are not promised. Review actual fitted output.
+- Existing Windows x64, framework-dependent net10.0 and real Office finalization boundaries remain. Source-file figures remain PNG/JPEG; arbitrary SVG files are not enabled. Earlier Mermaid retirement and script migration guidance below still applies to upgrades from older versions.
+
+## 1.2.0 — publication date not yet reconciled
+
 ### YADG 1.2.0
 
 YADG 1.2 adds editable PowerPoint presentations next to DOCX output, built-in diagrams with no external tool, and a more precise command-line contract for scripts. It also retires the external Mermaid integration. Read the migration notes below before upgrading scripts or workspaces.
 
-Release date is assigned only at explicit publication.
+Version 1.2.0 is published (owner confirmation and authoritative feed query recorded in [PR #36](https://github.com/carlrabbit/yadg/pull/36#issuecomment-7493890613)). The following notes describe the earlier M0015 approved candidate scope; the actual published package bytes, source revision and publication date have not been independently reconciled.
 
 #### Added
 
@@ -36,7 +62,7 @@ Release date is assigned only at explicit publication.
 2. Remove the `producers` root from `YADG.md`.
 3. Write each DiagramForge flowchart edge on its own line. A chained line such as `A --> B --> C` is rejected with `YADG-DIAGRAMFORGE-003` (strict and YOLO) instead of producing a garbled label.
 4. Run `yadg check` until it reports no migration diagnostics.
-4. Update scripts that read stdout for failure text, that treated any non-zero exit as one failure, or that depended on a relative publish path resolving from the current directory. Read diagnostics from stderr, handle `1`, `2` and `130` separately, and pass workspace-relative destinations to `publish`.
+5. Update scripts that read stdout for failure text, that treated any non-zero exit as one failure, or that depended on a relative publish path resolving from the current directory. Read diagnostics from stderr, handle `1`, `2` and `130` separately, and pass workspace-relative destinations to `publish`.
 
 See the [command-line behavior](docs/user/COMMAND-LINE.md), [Markdown authoring](docs/user/MARKDOWN-AUTHORING.md#migrating-from-mermaid), [box diagrams](docs/user/BOX-DIAGRAMS.md), [PowerPoint presentations](docs/user/PRESENTATIONS.md) and [configuration](docs/user/CONFIGURATION.md) guides for the complete contracts.
 

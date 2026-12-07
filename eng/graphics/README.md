@@ -2,7 +2,7 @@
 
 Owner decision 2026-12-06: Graphics is independent of DiagramForge, including icons. No reference to DiagramForge icon assembly, adapter, provider, resource format, fork or pin is required. Existing separate DiagramForge behavior is unchanged. Producer-neutral SVG validation and document embedding remain shared YADG infrastructure.
 
-These are preparation resources for the draft Graphics implementation, not a feature already available. No Python, Git, font installation, source archive, HTTP access, FontTools, icon library or native SVG engine is required by normal builds or runtime. Scripts are for deliberate resource maintenance only.
+These are the preparation and maintenance resources for the accepted M0024 native graphics implementation. Normal authoring uses the embedded pinned data; the historical preparation records below document its provenance. No Python, Git, font installation, source archive, HTTP access, FontTools, icon library or native SVG engine is required by normal builds or runtime. Scripts are for deliberate resource maintenance only.
 
 ## Font advances — complete
 
