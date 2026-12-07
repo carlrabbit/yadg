@@ -378,9 +378,10 @@ public sealed class M0021CliContractTests
                 workspace.Path
             };
 
-        var exit = RunInProcess(name => name == boundary, arguments);
+        var exit = RunInProcessCaptured(name => name == boundary, out var output, arguments);
 
-        Assert.Equal(130, exit);
+        // The actual CLI output is part of the failure message, so an unexpected exit names its renderer diagnostic.
+        Assert.True(exit == 130, $"Expected exit 130 at boundary '{boundary}', got {exit}. CLI output:{Environment.NewLine}{output}");
         // Previous DOCX and PDF result sets are byte-identical and no new result set was committed.
         Assert.Equal(new[] { "previous.docx" }, Directory.GetFiles(words).Select(Path.GetFileName));
         Assert.Equal("previous-docx", File.ReadAllText(Path.Combine(words, "previous.docx")));
@@ -474,6 +475,30 @@ public sealed class M0021CliContractTests
     /// Runs the CLI in this process. The probe is scoped to the current execution context, so other tests are not affected.
     /// No working directory is changed; every in-process invocation passes an absolute workspace.
     /// </summary>
+    // Captures the console output of an in-process run and restores the previous writers. Used where the output is evidence.
+    private static int RunInProcessCaptured(Func<string, bool>? probe, out string output, params string[] args)
+    {
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        using var captured = new StringWriter();
+
+        try
+        {
+            Console.SetOut(captured);
+            Console.SetError(captured);
+
+            var exit = RunInProcess(probe, args);
+
+            output = captured.ToString();
+            return exit;
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+
     private static int RunInProcess(Func<string, bool>? probe, params string[] args)
     {
         var previousProbe = OperationCancellation.TestProbe;

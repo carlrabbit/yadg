@@ -19,6 +19,7 @@ internal static class BoundedProcess
     )
     {
         var limit = timeout ?? DefaultTimeout;
+        var startedAt = DateTime.Now;
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException(
             $"Process '{startInfo.FileName}' could not be started."
@@ -55,6 +56,8 @@ internal static class BoundedProcess
 
         if (!Task.WaitAll(new[] { stdout, stderr }, ToMilliseconds(CleanupBudget)))
         {
+            var candidates = ProcessesStartedSince(startedAt);
+
             try
             {
                 process.StandardOutput.Close();
@@ -64,8 +67,10 @@ internal static class BoundedProcess
             {
             }
 
+            // The observation is exit plus no end-of-stream. The holder is not identified: a process created during the
+            // wait is listed as a candidate, and no cause is asserted.
             throw new TimeoutException(
-                $"Process '{startInfo.FileName}' exited, but its output did not reach end-of-stream within {CleanupBudget.TotalSeconds:F0} s; a descendant still holds the pipes."
+                $"Process '{startInfo.FileName}' (pid {process.Id}) exited with code {process.ExitCode}, but its redirected output did not reach end-of-stream within {CleanupBudget.TotalSeconds:F0} s. Processes started during the wait (candidates, unverified): {(candidates.Length == 0 ? "none" : string.Join(", ", candidates))}."
             );
         }
 
@@ -73,4 +78,30 @@ internal static class BoundedProcess
     }
 
     private static int ToMilliseconds(TimeSpan value) => (int)Math.Min(value.TotalMilliseconds, int.MaxValue);
+
+    // Diagnostic only, on the failure path: names of processes that started after the child, so a holder can be looked for.
+    private static string[] ProcessesStartedSince(DateTime since)
+    {
+        List<string> names = new();
+
+        foreach (var candidate in Process.GetProcesses())
+        {
+            try
+            {
+                if (candidate.StartTime >= since)
+                {
+                    names.Add($"{candidate.ProcessName}({candidate.Id})");
+                }
+            }
+            catch
+            {
+            }
+            finally
+            {
+                candidate.Dispose();
+            }
+        }
+
+        return names.ToArray();
+    }
 }
