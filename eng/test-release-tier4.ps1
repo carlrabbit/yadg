@@ -127,7 +127,7 @@ try {
         Add-Check 'package-no-font-binaries' ($fontBinaries.Count -eq 0) 'Package includes no font binaries.'
         $runtimeEntries = @($entries | Where-Object { $_ -match '^tools/net10\.0/any/' })
         Add-Check 'package-framework-dependent-runtime' ($runtimeEntries.Count -gt 0 -and @($entries | Where-Object { $_ -match '^tools/.*/yadg\.runtimeconfig\.json$' }).Count -gt 0) 'Tool contains the net10.0 framework-dependent runtime payload.'
-        $toolSettings = $entries | Where-Object { $_ -match '^tools/net10\.0/any/DotnetToolSettings\.xml$' } | Select-Object -First 1
+        $toolSettings = $archive.Entries | Where-Object { $_.FullName -match '^tools/net10\.0/any/DotnetToolSettings\.xml$' } | Select-Object -First 1
         $toolSettingsText = if ($toolSettings) { Read-ZipText $archive $toolSettings.FullName } else { '' }
         Add-Check 'package-yadg-command-entrypoint' (($toolSettingsText -match 'name="yadg"') -and ($toolSettingsText -match 'entryPoint="yadg\.dll"')) 'Tool metadata exposes the yadg command through yadg.dll.'
         $packagedYadg = $archive.Entries | Where-Object { $_.FullName -match '^tools/.*/yadg\.dll$' } | Select-Object -First 1
