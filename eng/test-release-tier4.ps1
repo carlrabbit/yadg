@@ -81,9 +81,8 @@ function Get-ZipEntrySha256($entry) {
 
 try {
     # 0. Authorized target locus and central release version.
-    $runtimeInfo = [Runtime.InteropServices.RuntimeInformation]
-    Add-Check 'host-windows-x64' (($runtimeInfo.IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows)) -and ($runtimeInfo.OSArchitecture.ToString() -eq 'X64')) "OS=$($runtimeInfo.OSDescription); architecture=$($runtimeInfo.OSArchitecture)."
-    $hostInfo['platform'] = [ordered]@{ os = $runtimeInfo.OSDescription; osArchitecture = $runtimeInfo.OSArchitecture.ToString(); processArchitecture = $runtimeInfo.ProcessArchitecture.ToString() }
+    Add-Check 'host-windows-x64' (([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows)) -and ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -eq 'X64')) "OS=$([Runtime.InteropServices.RuntimeInformation]::OSDescription); architecture=$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)."
+    $hostInfo['platform'] = [ordered]@{ os = [Runtime.InteropServices.RuntimeInformation]::OSDescription; osArchitecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString(); processArchitecture = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString() }
 
     # 1. Package identity and hygiene.
     $props = [xml](Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw)
