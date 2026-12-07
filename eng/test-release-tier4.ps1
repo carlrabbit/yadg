@@ -356,7 +356,12 @@ try {
         $atlasSha = Get-Sha256 $atlasPreview
         $docxAtlasMatch = @($docxSvgEntries | Where-Object { (Get-ZipEntrySha256 $_) -eq $atlasSha }).Count -gt 0
         Add-Check 'showcase-docx-svg-embedding' (($docxSvgEntries.Count -ge 3) -and ($docxXml -match 'svgBlip') -and $docxAtlasMatch) "DOCX SVG count=$($docxSvgEntries.Count); exact atlas SVG embedded=$docxAtlasMatch."
-        Add-Check 'showcase-docx-no-unresolved-tags' ($docxXml -notmatch '\{\{') 'No unresolved template/value controls remain in DOCX XML stories.'
+        $intentionalDocxExamples = @('{{section:architecture}}', '{{content:cover-summary}}', '{{figure:authoring-boundary}}')
+        $docxXmlWithoutExamples = $docxXml
+        foreach ($literal in $intentionalDocxExamples) { $docxXmlWithoutExamples = $docxXmlWithoutExamples.Replace($literal, '') }
+        Add-Check 'showcase-docx-no-unresolved-tags' ($docxXmlWithoutExamples -notmatch '\{\{') 'No unresolved controls remain after accounting for the three literal controls shown in a code example.'
+        $missingDocxExamples = @($intentionalDocxExamples | Where-Object { -not $docxXml.Contains($_) })
+        Add-Check 'showcase-docx-literal-control-examples' ($missingDocxExamples.Count -eq 0) "Literal template-control examples preserved: $($intentionalDocxExamples.Count - $missingDocxExamples.Count)/$($intentionalDocxExamples.Count)."
     } finally { $docxArchive.Dispose() }
     $deckArchive = [IO.Compression.ZipFile]::OpenRead($exampleDeck)
     try {
