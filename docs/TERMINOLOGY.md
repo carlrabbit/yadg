@@ -8,6 +8,14 @@ Office-independent transformation of workspace/Markdown semantics and prepared t
 
 Exact source revision in the parent gitlink and `eng/diagramforge-pin.json`, reachable from the fork integration branch `yadg`. The fork branch may advance without changing a checked-out YADG version. See [maintenance workflow](engineering/DIAGRAMFORGE-WORKFLOW.md).
 
+## Native graphics
+
+Independent built-in `graphic` fence producer: authored composition and topology, measured text, data and geometry, explicit relationships and passive SVG output. See [native graphics](user/NATIVE-GRAPHICS.md).
+
+## Generated SVG figure
+
+Derived vector picture from a text-grid, DiagramForge or native graphics source. An identified DOCX figure participates in ordinary caption/reference semantics; a PPTX picture occupies a template-owned image region. Inner drawing content is not individually editable native Office structure.
+
 ## Presentation prototype
 
 An editable PowerPoint slide identified by a visible `{{slide:<layout-id>}}` marker. It owns the presentation geometry and formatting examples used to generate a logical layout.

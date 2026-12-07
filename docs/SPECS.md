@@ -24,6 +24,8 @@ When a focused specification explicitly states that it supersedes an earlier rul
 - `docs/specs/CROSS-FORMAT-AUTHORING.md` — M0019 shared Markdown policies, source/template values, YOLO, direct DOCX/PPTX authoring, explicit direct config and selected-deck workflows; specializes earlier format-specific rules only for named overlaps. Diagram production is superseded by `DIAGRAMFORGE.md` for M0021.
 - `docs/specs/DIAGRAMFORGE.md` — M0021 embedded DiagramForge source dependency, `diagramforge` fences, native theme configuration, in-process SVG validation, DOCX/PPTX placement, and retirement of external Mermaid.
 
+- [Native graphics v1](specs/NATIVE-GRAPHICS.md) — M0024 independent declarative SVG producer; grammar, layout, relationships, themes, primitives and integration are defined in the linked companion specs, with binding corrections taking precedence.
+
 ## Template presentation and Word structures
 
 - `docs/specs/TEMPLATE-STYLES.md` — style discovery/resolution, style role types, Word UI name/alias handling, inline-code character styles, numbering resolution, and list-item prototypes.
@@ -52,7 +54,7 @@ A selected renderer finalizes fields/index/layout-dependent state.
 Publishing copies finalized DOCX explicitly.
 ```
 
-Built-in text diagrams preserve source-authored geometry; DiagramForge produces SVG from native semantic/conceptual/wireframe source. Both use derived SVG image payloads, not source authority.
+Built-in text diagrams preserve source-authored geometry; DiagramForge produces SVG from native semantic/conceptual/wireframe source. Native graphics measures explicit authored compositions, structured data and relationships. All three produce derived passive SVG image payloads, not source authority.
 
 YADG 1.1 improves authoring/discovery ergonomics without changing that ownership model.
 

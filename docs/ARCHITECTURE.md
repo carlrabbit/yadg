@@ -6,7 +6,7 @@ YADG separates:
 
 ```text
 workspace/content semantics
--> built-in/external content production
+-> built-in SVG production
 -> Office-independent DOCX authoring
 -> Office-independent PPTX authoring
 -> renderer-specific finalization
@@ -15,7 +15,7 @@ workspace/content semantics
 
 ## Authoring core
 
-Owns workspace/front-matter discovery, Markdown parsing, semantic objects, values, references, built-in text-diagram parsing/geometry, embedded DiagramForge rendering validation, and engine-independent validation.
+Owns workspace/front-matter discovery, Markdown parsing, semantic objects, values, references, built-in text-diagram parsing/geometry, embedded DiagramForge rendering, independent native graphics rendering, passive SVG validation and engine-independent validation.
 
 It must not depend on Microsoft Word COM automation.
 
@@ -187,6 +187,6 @@ Template presentation is resolved through one role/example model: contextual pla
 
 Strict validation remains default. CLI `--yolo` for check/build/render enables only the enumerated safe recoveries and visible degradation diagnostics in `docs/specs/AUTHORING-RESILIENCE.md`. It is invocation-local. Semantic identity ambiguity, malformed required configuration, lexical asset escape, and falsely claiming success remain fatal. YADG does not treat filesystem links alone as a safety violation.
 
-## M0024 native graphics target
+## Native graphics (M0024)
 
-M0024 adds a separate Office-independent native declarative graphics producer to the authoring core, sharing passive SVG validation and the existing vector-picture embedding boundary with DiagramForge, but not its parser, resources or routing. The target contract is [Native graphics](specs/NATIVE-GRAPHICS.md). Existing text-grid and DiagramForge contracts remain unchanged.
+M0024 adds a separate Office-independent native declarative graphics producer to the authoring core, sharing passive SVG validation and the existing vector-picture embedding boundary with DiagramForge, but not its parser, resources or routing. The accepted v1 contract is [Native graphics](specs/NATIVE-GRAPHICS.md). Existing text-grid and DiagramForge contracts remain unchanged.

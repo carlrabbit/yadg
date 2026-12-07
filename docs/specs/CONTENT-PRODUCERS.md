@@ -5,7 +5,7 @@
 Retired by M0021. This document is kept so existing links resolve. It no longer describes behavior.
 
 - The external content-producer boundary, the `producers` configuration root, the `mermaid` fence and external process execution were removed in M0021.
-- Diagrams are now rendered in process by the embedded DiagramForge library. The authority is [DIAGRAMFORGE.md](DIAGRAMFORGE.md).
+- The embedded [DiagramForge](DIAGRAMFORGE.md) producer replaced the external Mermaid integration. [Character-grid diagrams](TEXT-DIAGRAMS.md) and [native graphics](NATIVE-GRAPHICS.md) are separate built-in SVG producers; none require external diagram execution.
 - `producers` (even empty) and `mermaid` fences produce explicit migration errors in strict and YOLO mode. There is no compatibility alias and no automatic translation.
 
 Migration: replace a compatible fence label with `diagramforge {#id caption="..."}` keeping the ID and caption, remove the `producers` root, run `yadg check`, and adapt unsupported native Mermaid syntax manually.
