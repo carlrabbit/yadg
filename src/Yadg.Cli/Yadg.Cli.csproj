@@ -31,7 +31,12 @@
     <None Include="$(MSBuildProjectDirectory)\..\..\LICENSE" Pack="true" PackagePath="\" />
     <!-- Embedded DiagramForge (MIT) notice; the library itself is bundled in the tool package. -->
     <None Include="$(MSBuildProjectDirectory)\..\..\third-party\DiagramForge\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/DiagramForge/" />
-    <None Include="$(MSBuildProjectDirectory)\..\..\src\Yadg.Core\Graphics\Resources\Heroicons-LICENSE.txt" Pack="true" PackagePath="THIRD-PARTY-NOTICES/Heroicons/LICENSE" />
-    <None Include="$(MSBuildProjectDirectory)\..\..\src\Yadg.Core\Graphics\Resources\LiberationFonts-LICENSE.txt" Pack="true" PackagePath="THIRD-PARTY-NOTICES/LiberationFonts/LICENSE" />
+    <None Include="$(IntermediateOutputPath)third-party-notices\Heroicons\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/Heroicons/" />
+    <None Include="$(IntermediateOutputPath)third-party-notices\LiberationFonts\LICENSE" Pack="true" PackagePath="THIRD-PARTY-NOTICES/LiberationFonts/" />
   </ItemGroup>
+  <Target Name="StageNativeGraphicsNotices" BeforeTargets="_GetPackageFiles">
+    <MakeDir Directories="$(IntermediateOutputPath)third-party-notices\Heroicons;$(IntermediateOutputPath)third-party-notices\LiberationFonts" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\src\Yadg.Core\Graphics\Resources\Heroicons-LICENSE.txt;$(MSBuildProjectDirectory)\..\..\src\Yadg.Core\Graphics\Resources\LiberationFonts-LICENSE.txt"
+          DestinationFiles="$(IntermediateOutputPath)third-party-notices\Heroicons\LICENSE;$(IntermediateOutputPath)third-party-notices\LiberationFonts\LICENSE" />
+  </Target>
 </Project>

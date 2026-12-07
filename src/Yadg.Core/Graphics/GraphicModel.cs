@@ -52,7 +52,7 @@ internal static class GraphicParser
         public GraphicParseResult Parse()
         {
             while (index < lines.Length && string.IsNullOrWhiteSpace(lines[index])) index++;
-            if (index >= lines.Length || lines[index].Trim() != "version: 1")
+            if (index >= lines.Length || lines[index] != "version: 1")
                 Error(index, "The first nonblank graphic body line must be exactly 'version: 1'.");
             else index++;
             while (index < lines.Length && string.IsNullOrWhiteSpace(lines[index])) index++;
@@ -111,7 +111,8 @@ internal static class GraphicParser
                 }
                 var requiredIndent = indent + 2;
                 var leading = raw.Length - raw.TrimStart(' ').Length;
-                if (raw.Contains('\t', StringComparison.Ordinal) && raw.Length != raw.Replace("\t", string.Empty, StringComparison.Ordinal).Length)
+                var leadingWhitespace = raw.TakeWhile(character => character is ' ' or '\t');
+                if (leadingWhitespace.Contains('\t'))
                     Error(index, "Tabs are not supported in structural indentation.");
                 if (leading < requiredIndent)
                 {

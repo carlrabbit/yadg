@@ -145,6 +145,7 @@ public static class Program
                 protectedInputs.Add(marker);
                 values = WorkspaceValuesParser.Parse(marker, configDiagnostics);
             }
+            if (values.ResolvedGraphicsTheme?.SourcePath is { } themePath) protectedInputs.Add(themePath);
             foreach (var diagnostic in configDiagnostics) Console.Error.WriteLine(diagnostic);
             if (configDiagnostics.Any(diagnostic => diagnostic.IsError)) { fail(); return; }
             var sourceText = File.ReadAllText(input);
@@ -174,8 +175,12 @@ public static class Program
             }
             if (protectedInputs.Any(path => string.Equals(Path.GetFullPath(path), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)))
             { Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --output must not overwrite --source, --config, or YADG.md."); fail(); return; }
+            if (Directory.Exists(target))
+            { Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --output must be a file path, not a directory."); fail(); return; }
             if (File.Exists(target) && (File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0)
             { Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --output cannot be a reparse point."); fail(); return; }
+            if (HasReparsePointInExistingPath(Path.GetDirectoryName(Path.GetFullPath(target))!))
+            { Console.Error.WriteLine("error YADG-GRAPHIC-CLI-001: --output cannot traverse a reparse point in its parent path."); fail(); return; }
             OperationCancellation.Checkpoint("graphics-preview-render");
             var graphicsTheme = values.ResolvedGraphicsTheme ?? GraphicTheme.BuiltIn("light");
             var result = GraphicsRenderer.RenderResolved(selected.Body, selected.Id, input, selected.OpeningLine, graphicsTheme);
@@ -196,6 +201,18 @@ public static class Program
         });
         command.Add(preview);
         return command;
+    }
+
+    private static bool HasReparsePointInExistingPath(string path)
+    {
+        for (var current = new DirectoryInfo(path); current is not null; current = current.Parent)
+        {
+            if (!current.Exists) continue;
+            try { if ((current.Attributes & FileAttributes.ReparsePoint) != 0) return true; }
+            catch (IOException) { return true; }
+            catch (UnauthorizedAccessException) { return true; }
+        }
+        return false;
     }
 
     // Developer diagnostic for real Ctrl+C verification (M0021 A3). It uses the production handler and the named checkpoint only.

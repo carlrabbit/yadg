@@ -71,9 +71,8 @@ version: 1
 """;
 
         var result = GraphicsRenderer.Render(body, "table");
-
         Assert.False(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.IsError && diagnostic.Message.Contains("excess authored cells", StringComparison.Ordinal));
+        Assert.True(result.Diagnostics.Any(diagnostic => diagnostic.IsError && diagnostic.Message.Contains("excess authored cells", StringComparison.Ordinal)), string.Join(Environment.NewLine, result.Diagnostics));
     }
 
     [Fact]
@@ -91,6 +90,276 @@ version: 1
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-003");
         Assert.Contains(">?</text>", result.Svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RootRejectsAutomaticWidthAndConnectionRejectsUnknownEndpoint()
+    {
+        const string autoRoot = "version: 1\n::: stack {width=auto}\n:::\n";
+        var rootResult = GraphicsRenderer.Render(autoRoot, "bad-root");
+        Assert.False(rootResult.IsValid);
+        Assert.Contains(rootResult.Diagnostics, diagnostic => diagnostic.IsError && diagnostic.Message.Contains("Root width", StringComparison.Ordinal));
+
+        const string badEndpoint = """
+version: 1
+::: stack
+:::
+connect missing.right -> other.left
+""";
+        var endpointResult = GraphicsRenderer.Render(badEndpoint, "bad-edge");
+        Assert.False(endpointResult.IsValid);
+        Assert.Contains(endpointResult.Diagnostics, diagnostic => diagnostic.IsError && diagnostic.Message.Contains("unknown endpoint", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TableKeyAnchorResolvesExactDisplayedRowText()
+    {
+        const string body = """
+version: 1
+::: stack {width=360 gap=12}
+  ::: table {#records}
+    | Key | Value |
+    | --- | --- |
+    | **K1** | 1,200 |
+    | K2 | 900 |
+  :::
+  ::: card {#target}
+    Target
+  :::
+:::
+anchor records.k1 {key-column=1 key="K1" side=right}
+connect records.k1 -> target.left {route=straight}
+""";
+
+        var result = GraphicsRenderer.Render(body, "table-key");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        var document = XDocument.Parse(result.Svg!);
+        var edge = document.Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.Contains("M ", (string)edge.Attribute("d")!);
+    }
+
+    [Fact]
+    public void SmallBarRatiosUseNormalizedFallbackInsteadOfSaturation()
+    {
+        const string body = """
+version: 1
+::: stack {width=240}
+  ::: bar {value=0.000000000002 max=0.000000000001}
+  :::
+:::
+""";
+        var result = GraphicsRenderer.Render(body, "tiny-ratio");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-005");
+        Assert.Contains("0.000000000002 / 0.000000000001", result.Svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CustomThemePatchesPaletteDefaultsAndNamedStyleWithinItsDirectory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "yadg-graphics-theme-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "theme.json"), """
+{
+  "version": 1,
+  "base": "dark",
+  "palette": { "accent": "#008877" },
+  "typography": { "fontSize": 18, "headingScale": [2, 1.3, 1.1] },
+  "defaults": { "card": { "padding": 20 } },
+  "styles": { "source": { "card": { "fill": "$subtle", "stroke": "$accent" } } },
+  "routing": { "stubLength": 10 }
+}
+""");
+            const string body = """
+version: 1
+::: stack {width=280}
+  ::: card {style=source}
+    ## Source
+  :::
+:::
+""";
+
+            var result = GraphicsRenderer.Render(body, "custom-theme", theme: "theme.json", themeDirectory: directory);
+
+            Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+            Assert.Contains("fill=\"#243649\"", result.Svg, StringComparison.Ordinal);
+            Assert.Contains("stroke=\"#008877\"", result.Svg, StringComparison.Ordinal);
+            Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.IsError);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GridFixedSingletonExpandsAndFrKeepsIntrinsicMinimum()
+    {
+        const string body = """
+version: 1
+::: grid {width=150 columns="80 1fr" gap=10}
+  ::: spacer {width=100 height=10}
+  :::
+  ::: spacer {width=60 height=10}
+  :::
+:::
+""";
+        var result = GraphicsRenderer.Render(body, "track-allocation");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.Equal(170, result.Dimensions!.Width, precision: 6);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-001");
+    }
+
+    [Fact]
+    public void GrowSpacersSplitFixedStackSurplusByAuthoredWeights()
+    {
+        const string body = """
+version: 1
+::: stack {width=200 height=100 gap=0}
+  ::: spacer {#short grow=1}
+  :::
+  ::: spacer {#long grow=3}
+  :::
+  ::: spacer {#target height=20}
+  :::
+:::
+connect short.bottom -> target.top {route=straight end-marker=none}
+""";
+        var result = GraphicsRenderer.Render(body, "grow-allocation");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.Equal(100, result.Dimensions!.Height, precision: 6);
+        var svg = XDocument.Parse(result.Svg!);
+        var edge = svg.Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.StartsWith("M 100 20", (string)edge.Attribute("d")!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AlignedPortsUseDirectRouteAndKeepEndpointGeometryStable()
+    {
+        const string body = """
+version: 1
+::: stack {width=260 gap=8}
+  ::: card {#a width=100}
+    A
+  :::
+  ::: card {#b width=100}
+    B
+  :::
+:::
+connect a.bottom -> b.top
+""";
+        const string withoutEdge = """
+version: 1
+::: stack {width=260 gap=8}
+  ::: card {#a width=100}
+    A
+  :::
+  ::: card {#b width=100}
+    B
+  :::
+:::
+""";
+        var result = GraphicsRenderer.Render(body, "aligned");
+        var baseline = GraphicsRenderer.Render(withoutEdge, "aligned");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.Equal(baseline.Dimensions, result.Dimensions);
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.Equal(1, ((string)path.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
+    public void WaypointsPortsLabelsAndMarkerKindsRemainVisible()
+    {
+        const string body = """
+version: 1
+::: row {width=400 gap=24}
+  ::: card {#a width=140}
+    Source
+  :::
+  ::: card {#b width=140}
+    Target
+  :::
+:::
+anchor a.output {side=right offset=30% mark=dot label="out"}
+waypoint bend {x=a.right y=b.left dy=35}
+connect a.output -> b.left {via=bend start-marker=circle end-marker=open-diamond label="route" label-side=right label-offset=8}
+""";
+        var result = GraphicsRenderer.Render(body, "route-features");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        var svg = XDocument.Parse(result.Svg!);
+        var edge = svg.Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.Contains("route", svg.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value));
+        Assert.Contains("out", svg.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value));
+        Assert.Contains("Z", string.Join(' ', svg.Descendants().Where(element => element.Name.LocalName == "path").Select(element => (string?)element.Attribute("d"))));
+        Assert.Contains("circle", svg.Descendants().Select(element => element.Name.LocalName));
+        Assert.True(((string)edge.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length >= 3);
+    }
+
+    [Fact]
+    public void ListMarkersHaveASeparateColumnAndWrappedLinesKeepTextOrigin()
+    {
+        const string body = """
+version: 1
+::: stack {width=150}
+  ::: text {width=120}
+    - Preserve this long wrapped list item in a stable marker column.
+  :::
+:::
+""";
+        var result = GraphicsRenderer.Render(body, "list-layout");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        var text = XDocument.Parse(result.Svg!).Descendants().Where(element => element.Name.LocalName == "text").ToArray();
+        var marker = Assert.Single(text, element => element.Value.Trim() == "•");
+        var content = text.Where(element => element.Value.Trim() is not ("•" or "" )).OrderBy(element => double.Parse((string)element.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        Assert.True(content.Length > 1, "The narrow text wrapper should wrap the list item.");
+        var markerX = double.Parse((string)marker.Attribute("x")!, System.Globalization.CultureInfo.InvariantCulture);
+        var contentXs = content.Select(element => double.Parse((string)element.Attribute("x")!, System.Globalization.CultureInfo.InvariantCulture)).Distinct().ToArray();
+        Assert.Single(contentXs);
+        Assert.True(contentXs[0] > markerX);
+    }
+
+    [Fact]
+    public void NondegenerateAuthoredSelfLoopKeepsItsWaypointsWithoutRecoveryLoop()
+    {
+        const string body = """
+version: 1
+::: stack {width=220}
+  ::: card {#node width=120}
+    Node
+  :::
+:::
+waypoint out {x=node.top dx=20 y=node.top}
+waypoint back {x=node.top y=node.top dy=20}
+connect node.top -> node.top {route=straight via="out back" end-marker=none}
+""";
+        var result = GraphicsRenderer.Render(body, "self-loop");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004" && diagnostic.Message.Contains("square loop", StringComparison.Ordinal));
+        var path = XDocument.Parse(result.Svg!).Descendants().Single(element => element.Name.LocalName == "path" && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true);
+        Assert.True(((string)path.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length >= 3);
+    }
+
+    [Fact]
+    public void CollinearOverlapBetweenDistinctConnectionsIsWarned()
+    {
+        const string body = """
+version: 1
+::: row {width=320 gap=20}
+  ::: card {#source width=80}
+    Source
+  :::
+  ::: card {#target width=80}
+    Target
+  :::
+:::
+connect source.right -> target.left {route=straight end-marker=none}
+connect source.right -> target.left {route=straight end-marker=none}
+""";
+        var result = GraphicsRenderer.Render(body, "overlapping-edges");
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "YADG-GRAPHIC-WARN-004" && diagnostic.Message.Contains("overlaps connection", StringComparison.Ordinal));
     }
 
     [Fact]
