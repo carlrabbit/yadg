@@ -91,7 +91,7 @@ try {
     Add-Check 'central-release-version' (($version -eq '1.3.0') -and [string]::IsNullOrEmpty($versionSuffix)) "VersionPrefix=$version; VersionSuffix='$versionSuffix'."
     $readmeSource = Get-Content -LiteralPath (Join-Path $repo 'README.md') -Raw
     $changelogSource = Get-Content -LiteralPath (Join-Path $repo 'CHANGELOG.md') -Raw
-    Add-Check 'release-documentation-version' (($readmeSource -match 'dotnet tool install --global Yadg --version 1\.3\.0') -and ($changelogSource -match '(?m)^### YADG 1\.3\.0$') -and ($changelogSource -notmatch '(?m)^## 1\.3\.0\s+—')) 'README install version and Unreleased 1.3.0 changelog agree; no release date is assigned.'
+    Add-Check 'release-documentation-version' (($readmeSource -match 'dotnet tool install --global Yadg --version 1\.3\.0') -and ($changelogSource -match '(?m)^### YADG 1\.3\.0\r?$') -and ($changelogSource -notmatch '(?m)^## 1\.3\.0\s+—')) 'README install version and Unreleased 1.3.0 changelog agree; no release date is assigned.'
     $package = [IO.Path]::GetFullPath($PackagePath)
     Add-Check 'package-path' ((Test-Path -LiteralPath $package -PathType Leaf) -and ([IO.Path]::GetFileName($package) -eq "Yadg.$version.nupkg")) "Expected Yadg.$version.nupkg at $package."
     $packageSha = Get-Sha256 $package
