@@ -613,7 +613,9 @@ try {
     Copy-Item -LiteralPath $published.FullName -Destination (Join-Path $outputs 'published-report.docx')
     $isolation = Join-Path $root 'publish-isolation'
     Copy-Item -Path $officeWord -Destination $isolation -Recurse
-    Remove-Item -LiteralPath (Join-Path $isolation 'YadgPreWords'), (Join-Path $isolation 'YadgPresentations'), (Join-Path $isolation 'content.md') -Recurse -Force
+    $generatedNames = @('YadgPreWords', 'YadgPresentations', 'content.md')
+    $generatedInputs = @($generatedNames | ForEach-Object { Join-Path $isolation $_ } | Where-Object { Test-Path -LiteralPath $_ })
+    if ($generatedInputs.Count -gt 0) { Remove-Item -LiteralPath $generatedInputs -Recurse -Force }
     $isolated = Invoke-Yadg 'publish-without-authoring-inputs' $isolation @('publish', '--publish-path', (Join-Path $root 'publish-isolated-destination'))
     Add-Check 'publish-no-build-required' ($isolated.ExitCode -eq 0) "publish with authored inputs removed exit $($isolated.ExitCode)."
 
