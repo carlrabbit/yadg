@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Yadg.Core.Graphics;
 
 namespace Yadg.Core;
 
@@ -13,6 +14,7 @@ public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
     public bool DiagramsAutoDetect { get; init; }
     /// <summary>Validated native DiagramForge theme JSON from <c>diagrams.diagramforgeTheme</c>; null uses DiagramForge's default theme.</summary>
     public string? DiagramForgeThemeJson { get; init; }
+    public GraphicTheme? ResolvedGraphicsTheme { get; init; }
     public IReadOnlyList<PresentationDeclaration> Presentations { get; init; } = Array.Empty<PresentationDeclaration>();
     public static WorkspaceValues Empty { get; } = new(new Dictionary<string, string>(StringComparer.Ordinal));
 }
@@ -37,7 +39,7 @@ public static class WorkspaceValuesParser
             diagnostics.Add(new("YADG-CONFIG-002", "Direct config must be one YAML document without Markdown front-matter delimiters or trailing documents.", true, fullPath));
             return WorkspaceValues.Empty;
         }
-        var allowedRoots = new HashSet<string>(new[] { "yadg", "markdown", "values", "producers", "diagrams", "references" }, StringComparer.Ordinal);
+        var allowedRoots = new HashSet<string>(new[] { "yadg", "markdown", "values", "producers", "diagrams", "references", "graphics" }, StringComparer.Ordinal);
         var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         var lines = normalized.Split('\n');
         for (var i = 0; i < lines.Length; i++)
@@ -126,11 +128,13 @@ public static class WorkspaceValuesParser
         var markdownKeys = new HashSet<string>(StringComparer.Ordinal);
         var diagramsKeys = new HashSet<string>(StringComparer.Ordinal);
         var referenceKeys = new HashSet<string>(StringComparer.Ordinal);
+        var graphicsKeys = new HashSet<string>(StringComparer.Ordinal);
         string? publishPath = null;
         var thematicBreak = "error";
         var codeInline = "style";
         var diagramsAutoDetect = false;
         string? diagramForgeThemePath = null;
+        string? graphicsThemeSelector = null;
         var headingReferences = "number";
         var figureReferences = "number";
         var tableReferences = "number";
@@ -165,7 +169,7 @@ public static class WorkspaceValuesParser
                     section = "producers-retired"; continue;
                 }
                 if (key == "presentation") Error(diagnostics, "YADG-PRESENTATION-CONFIG-001", "The singular 'presentation' key is unsupported; use the 'presentations' sequence.", location, i);
-                else if (key is not "yadg" and not "values" and not "publish" and not "markdown" and not "diagrams" and not "references" and not "presentations") Error(diagnostics, "YADG-VALUES-007", $"Unknown front matter key '{key}'.", location, i);
+                else if (key is not "yadg" and not "values" and not "publish" and not "markdown" and not "diagrams" and not "references" and not "graphics" and not "presentations") Error(diagnostics, "YADG-VALUES-007", $"Unknown front matter key '{key}'.", location, i);
                 if (rawValue.Length != 0) Error(diagnostics, "YADG-VALUES-005", $"Mapping key '{key}' must not have an inline value.", location, i);
                 if (key == "publish") publishSeen = true;
                 section = key; continue;
@@ -225,6 +229,15 @@ public static class WorkspaceValuesParser
                 else tableReferences = mode;
                 continue;
             }
+            if (section == "graphics" && indent == 2)
+            {
+                if (!graphicsKeys.Add(key)) { Error(diagnostics, "YADG-VALUES-006", $"Duplicate graphics key '{key}'.", location, i); continue; }
+                if (key != "theme") { Error(diagnostics, "YADG-VALUES-007", $"Unknown graphics key '{key}'.", location, i); continue; }
+                if (!TryStringScalar(rawValue, out var themeSelector) || string.IsNullOrWhiteSpace(themeSelector))
+                    Error(diagnostics, "YADG-VALUES-007", "graphics.theme must be a non-empty string.", location, i);
+                else graphicsThemeSelector = themeSelector;
+                continue;
+            }
             if (section == "publish" && indent == 2)
             {
                 if (!publishKeys.Add(key)) { Error(diagnostics, "YADG-VALUES-006", $"Duplicate publish key '{key}'.", location, i); continue; }
@@ -240,12 +253,13 @@ public static class WorkspaceValuesParser
         var presentations = ParsePresentations(lines, close, location, diagnostics);
         // A configured theme is validated whether or not any diagramforge fence uses it.
         string? themeJson = null;
+        var configDirectory = ConfigDirectory(location) ?? Directory.GetCurrentDirectory();
         if (diagramForgeThemePath is not null)
         {
-            var configDirectory = ConfigDirectory(location);
-            if (configDirectory is not null) themeJson = DiagramForgeThemeConfiguration.LoadThemeJson(configDirectory, diagramForgeThemePath, location, diagnostics);
+            themeJson = DiagramForgeThemeConfiguration.LoadThemeJson(configDirectory, diagramForgeThemePath, location, diagnostics);
         }
-        return new(values) { PublishPath = publishPath, ThematicBreakPolicy = thematicBreak, CodeInlinePolicy = codeInline, DiagramsAutoDetect = diagramsAutoDetect, References = new(headingReferences, figureReferences, tableReferences), DiagramForgeThemeJson = themeJson, Presentations = presentations };
+        var resolvedGraphicsTheme = GraphicTheme.Resolve(graphicsThemeSelector ?? "light", configDirectory, diagnostics, location);
+        return new(values) { PublishPath = publishPath, ThematicBreakPolicy = thematicBreak, CodeInlinePolicy = codeInline, DiagramsAutoDetect = diagramsAutoDetect, References = new(headingReferences, figureReferences, tableReferences), DiagramForgeThemeJson = themeJson, ResolvedGraphicsTheme = resolvedGraphicsTheme, Presentations = presentations };
     }
 
     internal const string MigrationProducersCode = "YADG-MIGRATE-PRODUCERS-001";

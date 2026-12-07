@@ -57,6 +57,8 @@ Built-in text diagrams preserve source-grid geometry and generate internal SVG w
 
 DiagramForge diagrams (`diagramforge` fences) are built into YADG: they render in process from native DiagramForge syntax and are embedded as validated SVG vector figures; no external tool is needed. In DOCX both identified diagram forms use ordinary figure placement. In PPTX built-in text diagrams and identified DiagramForge diagrams occupy the existing image region as native SVG pictures. The retired Mermaid fence and `producers` root are errors with migration guidance. See [Box diagrams](docs/user/BOX-DIAGRAMS.md) and [Configuration](docs/user/CONFIGURATION.md).
 
+Data-bearing compositions can use the built-in declarative `graphic` fence for native SVG preview and DOCX/PPTX figures. It uses Markdown text, cards, tables, icons, shapes, bars and explicit relationships; it is separate from DiagramForge. See [Native graphics](docs/user/NATIVE-GRAPHICS.md) for the v1 authoring syntax, preview command and limits.
+
 ## Strict and YOLO
 
 Strict mode is the default and checks whether the requested operation is production-correct. `check`, `build`, and `render` also accept invocation-local `--yolo` for truthful best-effort output:

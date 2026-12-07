@@ -1,3 +1,5 @@
+using Yadg.Core.Graphics;
+
 namespace Yadg.Core;
 
 public sealed record YadgWorkspace(string Root, IReadOnlyList<string> Sources, IReadOnlyList<string> Templates, YadgDocument Document, WorkspaceValues Values, IReadOnlyList<Diagnostic> Diagnostics)
@@ -50,8 +52,10 @@ public static class WorkspaceLoader
             foreach (var source in sources)
             {
                 var text = File.ReadAllText(source);
-                if (values.ThematicBreakPolicy == "error" && System.Text.RegularExpressions.Regex.IsMatch(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$")) diagnostics.Add(new("YADG-YOLO-MD-001", "Markdown thematic break omitted; fallback: no thematic-break output.", false, source) { IsDegradation = true });
-                if (values.CodeInlinePolicy == "error" && System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<!`)`[^`\r\n]+`(?!`)")) diagnostics.Add(new("YADG-YOLO-MD-002", "Inline code styling is unsupported by the configured Markdown policy; fallback: preserve code text as plain text.", false, source) { IsDegradation = true });
+                var graphicsLines = GraphicFence.GraphicBodyLines(text);
+                bool InGraphic(System.Text.RegularExpressions.Match match) => graphicsLines.Contains(text[..match.Index].Count(character => character == '\n'));
+                if (values.ThematicBreakPolicy == "error" && System.Text.RegularExpressions.Regex.Matches(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$").Cast<System.Text.RegularExpressions.Match>().Any(match => !InGraphic(match))) diagnostics.Add(new("YADG-YOLO-MD-001", "Markdown thematic break omitted; fallback: no thematic-break output.", false, source) { IsDegradation = true });
+                if (values.CodeInlinePolicy == "error" && System.Text.RegularExpressions.Regex.Matches(text, @"(?<!`)`[^`\r\n]+`(?!`)").Cast<System.Text.RegularExpressions.Match>().Any(match => !InGraphic(match))) diagnostics.Add(new("YADG-YOLO-MD-002", "Inline code styling is unsupported by the configured Markdown policy; fallback: preserve code text as plain text.", false, source) { IsDegradation = true });
             }
         if (sources.Length == 0 && declaredPresentations.Count == 0) diagnostics.Add(new("YADG-WS-003", "Workspace contains no Markdown source files.", true, root));
         var templates = sources.Length > 0 && Directory.Exists(templateDir)
@@ -68,7 +72,7 @@ public static class WorkspaceLoader
         var document = MarkdownDocumentParser.Merge(parsed, diagnostics) with { ReferenceFormatting = values.References };
         document = AssetValidation.AttachAndValidate(document, root, diagnostics, yolo);
         var workspace = new YadgWorkspace(root, sources, templates, document, values, diagnostics);
-        return workspace with { Document = DiagramForgeAdapter.RenderFigures(workspace.Document, values.DiagramForgeThemeJson, diagnostics), Presentations = declaredPresentations };
+        return workspace with { Document = DiagramForgeAdapter.RenderFigures(workspace.Document, values.DiagramForgeThemeJson, diagnostics, values.ResolvedGraphicsTheme), Presentations = declaredPresentations };
     }
 
     private static YadgWorkspace Invalid(string root, List<Diagnostic> diagnostics, Diagnostic diagnostic)

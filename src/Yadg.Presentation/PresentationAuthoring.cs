@@ -6,6 +6,7 @@ using DocumentFormat.OpenXml.Presentation;
 using Markdig;
 using Markdig.Extensions.Tables;
 using Yadg.Core;
+using Yadg.Core.Graphics;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
 
@@ -24,7 +25,7 @@ public static class PresentationAuthoring
     private static readonly Regex RegionMarker = new(@"^\{\{(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\}$", RegexOptions.Compiled);
     private static readonly Regex AnyControl = new(@"\{\{[^{}]*\}\}", RegexOptions.Compiled);
 
-    public static PresentationAnalysis Analyze(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, string? diagramForgeThemeJson = null, bool diagramsAutoDetect = false)
+    public static PresentationAnalysis Analyze(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, string? diagramForgeThemeJson = null, bool diagramsAutoDetect = false, GraphicTheme? graphicsTheme = null)
     {
         var document = PresentationMarkdownParser.Parse(sources, inlineCodePolicy, thematicBreakPolicy, yolo, diagramsAutoDetect);
         var diagnostics = document.Diagnostics.ToList();
@@ -45,7 +46,7 @@ public static class PresentationAuthoring
         }
         catch (Exception ex) { diagnostics.Add(new("YADG-PPT-TEMPLATE-002", $"Unable to inspect PowerPoint template: {ex.Message}", true, templatePath)); return new(document, diagnostics); }
 
-        document = ResolveImages(document, effectiveRoot, diagramForgeThemeJson, diagnostics, yolo);
+        document = ResolveImages(document, effectiveRoot, diagramForgeThemeJson, diagnostics, yolo, graphicsTheme);
         return new(document, diagnostics) { Values = values ?? new Dictionary<string, string>(StringComparer.Ordinal), Yolo = yolo };
     }
 
@@ -63,6 +64,7 @@ public static class PresentationAuthoring
         PresentationBlock Block(PresentationBlock block, string location) => block switch
         {
             PresentationParagraph paragraph => paragraph with { Inlines = paragraph.Inlines.Select(inline => Inline(inline, location)).ToArray() },
+            PresentationGraphicsSource graphic => graphic with { Caption = graphic.Caption is null ? null : ValueSubstitution.Resolve(graphic.Caption, values, location, yolo, diagnostics) },
             PresentationList list => list with { Items = list.Items.Select(item => item with { Blocks = item.Blocks.Select(child => Block(child, location)).ToArray() }).ToArray() },
             PresentationTable table => table with { Header = table.Header.Select(cell => (IReadOnlyList<PresentationInline>)cell.Select(inline => Inline(inline, location)).ToArray()).ToArray(), Rows = table.Rows.Select(row => (IReadOnlyList<IReadOnlyList<PresentationInline>>)row.Select(cell => (IReadOnlyList<PresentationInline>)cell.Select(inline => Inline(inline, location)).ToArray()).ToArray()).ToArray() },
             _ => block
@@ -91,10 +93,10 @@ public static class PresentationAuthoring
         return document with { Slides = slides, Diagnostics = diagnostics };
     }
 
-    public static IReadOnlyList<Diagnostic> Build(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string outputPath, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, string? diagramForgeThemeJson = null, bool diagramsAutoDetect = false)
+    public static IReadOnlyList<Diagnostic> Build(string templatePath, IEnumerable<PresentationSource> sources, string effectiveRoot, string outputPath, string inlineCodePolicy = "style", string thematicBreakPolicy = "error", IReadOnlyDictionary<string, string>? values = null, bool yolo = false, string? diagramForgeThemeJson = null, bool diagramsAutoDetect = false, GraphicTheme? graphicsTheme = null)
     {
         var sourceArray = sources.ToArray();
-        var analysis = Analyze(templatePath, sourceArray, effectiveRoot, inlineCodePolicy, thematicBreakPolicy, values, yolo, diagramForgeThemeJson, diagramsAutoDetect);
+        var analysis = Analyze(templatePath, sourceArray, effectiveRoot, inlineCodePolicy, thematicBreakPolicy, values, yolo, diagramForgeThemeJson, diagramsAutoDetect, graphicsTheme);
         return BuildAnalyzed(templatePath, analysis, effectiveRoot, outputPath);
     }
 
@@ -141,7 +143,7 @@ public static class PresentationAuthoring
         return new PresentationSvgDiagram(rendered.Svg, accessible, source.SourcePath, source.Id, accessible);
     }
 
-    private static PresentationDocument ResolveImages(PresentationDocument document, string root, string? diagramForgeThemeJson, List<Diagnostic> diagnostics, bool yolo)
+    private static PresentationDocument ResolveImages(PresentationDocument document, string root, string? diagramForgeThemeJson, List<Diagnostic> diagnostics, bool yolo, GraphicTheme? graphicsTheme)
     {
         var slides = document.Slides.Select(slide => slide with
         {
@@ -150,6 +152,16 @@ public static class PresentationAuthoring
                 Blocks = region.Blocks.Select(block =>
                 {
                     if (block is PresentationDiagramForgeSource forge) return ResolveDiagramForge(forge, diagramForgeThemeJson, diagnostics);
+                    if (block is PresentationGraphicsSource graphic)
+                    {
+                        var location = graphic.SourceLine is { } line ? $"{graphic.SourcePath}:{line}" : graphic.SourcePath;
+                        var rendered = GraphicsRenderer.RenderResolved(graphic.Source, graphic.Id, location, graphic.SourceLine ?? 1, graphicsTheme ?? GraphicTheme.BuiltIn("light"));
+                        diagnostics.AddRange(rendered.Diagnostics);
+                        if (rendered.Svg is null) return graphic;
+                        var caption = string.IsNullOrWhiteSpace(graphic.Caption) ? null : graphic.Caption;
+                        var accessible = caption ?? DiagramAccessibleText(rendered.Svg, graphic.Id);
+                        return new PresentationSvgDiagram(rendered.Svg, accessible, graphic.SourcePath, graphic.Id, caption);
+                    }
                     if (block is not PresentationImage image) return block;
                     var path = ResolveImage(root, image, out var error);
                     if (path is not null) return image;

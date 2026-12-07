@@ -5,6 +5,7 @@ using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Yadg.Core;
+using Yadg.Core.Graphics;
 using CoreTextDiagramParser = Yadg.Core.TextDiagramParser;
 
 namespace Yadg.Presentation;
@@ -27,8 +28,13 @@ public static class PresentationMarkdownParser
             var effectiveCodePolicy = inlineCodePolicy;
             if (yolo && inlineCodePolicy == "error")
             {
-                foreach (Match _ in Regex.Matches(source.Content, "(?<!`)`[^`\\r\\n]+`(?!`)"))
+                var graphicsLines = GraphicFence.GraphicBodyLines(source.Content);
+                foreach (Match match in Regex.Matches(source.Content, "(?<!`)`[^`\\r\\n]+`(?!`)"))
+                {
+                    var sourceLine = source.Content[..match.Index].Count(character => character == '\n');
+                    if (graphicsLines.Contains(sourceLine)) continue;
                     diagnostics.Add(new("YADG-YOLO-CODE-001", "Inline code is prohibited by markdown.codeInline: error; fallback: preserve the code text as plain text.", false, source.Path) { IsDegradation = true });
+                }
                 effectiveCodePolicy = "ignore";
             }
             var sourceSlides = Markdown.Parse(source.Content, pipeline);
@@ -147,7 +153,7 @@ public static class PresentationMarkdownParser
                 else if (regions.TryGetValue(currentRegion, out var regionBlocks)) regionBlocks.Add(content);
             }
         }
-        var generatedIds = slides.SelectMany(slide => slide.Regions).SelectMany(region => region.Blocks).Select(block => block switch { PresentationDiagramForgeSource identified => (identified.Id, identified.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), PresentationSvgDiagram { Id: not null } diagram => (diagram.Id, diagram.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), _ => ((string Id, string SourcePath, string Code)?)null }).Where(item => item is not null).Select(item => item!.Value).GroupBy(item => item.Id, StringComparer.Ordinal);
+        var generatedIds = slides.SelectMany(slide => slide.Regions).SelectMany(region => region.Blocks).Select(block => block switch { PresentationDiagramForgeSource identified => (identified.Id, identified.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), PresentationGraphicsSource graphic => (graphic.Id, graphic.SourcePath, Code: "YADG-GRAPHIC-003"), PresentationSvgDiagram { Id: not null } diagram => (diagram.Id, diagram.SourcePath, Code: "YADG-PPT-DIAGRAM-003"), _ => ((string Id, string SourcePath, string Code)?)null }).Where(item => item is not null).Select(item => item!.Value).GroupBy(item => item.Id, StringComparer.Ordinal);
         foreach (var duplicate in generatedIds.Where(group => group.Count() > 1))
         {
             var items = duplicate.ToArray();
@@ -180,6 +186,12 @@ public static class PresentationMarkdownParser
                 var forgeSource = fenced.Lines.ToString();
                 if (string.IsNullOrWhiteSpace(forgeSource)) { diagnostics.Add(new(MarkdownDocumentParser.DiagramForgeEmptyCode, "DiagramForge source must not be empty.", true, Location(sourcePath, block.Line))); return null; }
                 return new PresentationDiagramForgeSource(forgeSource, match.Groups["id"].Value, match.Groups["caption"].Success ? match.Groups["caption"].Value : null, sourcePath, block.Line + 1);
+            }
+            if (language == "graphic")
+            {
+                if (!GraphicFence.TryRead(fenced, sourceLines ?? Array.Empty<string>(), out var graphic, out var graphicError, sourcePath)) return null;
+                if (graphicError is not null) { diagnostics.Add(graphicError); return null; }
+                return new PresentationGraphicsSource(graphic!.Body, graphic.Id, graphic.Caption, sourcePath, graphic.OpeningLine);
             }
             if (language == "diagram")
             {
@@ -294,7 +306,7 @@ public static class PresentationMarkdownParser
         var valid = type switch
         {
             PresentationRegionType.Text => blocks.All(block => block is PresentationParagraph or PresentationList),
-            PresentationRegionType.Image => blocks.Count == 1 && (blocks[0] is PresentationSvgDiagram or PresentationDiagramForgeSource || blocks[0] is PresentationImage image && IsLocalImage(image.Path)),
+            PresentationRegionType.Image => blocks.Count == 1 && (blocks[0] is PresentationSvgDiagram or PresentationDiagramForgeSource or PresentationGraphicsSource || blocks[0] is PresentationImage image && IsLocalImage(image.Path)),
             PresentationRegionType.Table => blocks.Count == 1 && blocks[0] is PresentationTable,
             _ => false
         };

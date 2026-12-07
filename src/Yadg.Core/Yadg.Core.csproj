@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><AssemblyName>Yadg.Core</AssemblyName><RootNamespace>Yadg.Core</RootNamespace></PropertyGroup>
-  <ItemGroup><PackageReference Include="Markdig" Version="0.38.0" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="0.38.0" />
+    <EmbeddedResource Include="Graphics\Resources\heroicons-outline.json" LogicalName="Yadg.Core.Graphics.Resources.heroicons-outline.json" />
+    <EmbeddedResource Include="Graphics\Resources\font-metrics.json" LogicalName="Yadg.Core.Graphics.Resources.font-metrics.json" />
+    <EmbeddedResource Include="Graphics\Resources\Heroicons-LICENSE.txt" LogicalName="Yadg.Core.Graphics.Resources.Heroicons-LICENSE.txt" />
+    <EmbeddedResource Include="Graphics\Resources\LiberationFonts-LICENSE.txt" LogicalName="Yadg.Core.Graphics.Resources.LiberationFonts-LICENSE.txt" />
+  </ItemGroup>
   <ItemGroup>
     <!-- Pinned DiagramForge source (third-party/DiagramForge gitlink). Built in-process; no separate package or executable. -->
     <ProjectReference Include="..\..\third-party\DiagramForge\src\DiagramForge\DiagramForge.csproj" />

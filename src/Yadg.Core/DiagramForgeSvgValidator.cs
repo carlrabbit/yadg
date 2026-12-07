@@ -10,6 +10,13 @@ public sealed record SvgDimensions(double Width, double Height);
 
 public sealed record SvgValidationResult(bool IsValid, string? Error, SvgDimensions? Dimensions);
 
+/// <summary>Shared passive-SVG validation and intrinsic sizing for YADG-owned producers.</summary>
+public static class GeneratedSvgValidator
+{
+    public static SvgValidationResult Validate(string svg) => DiagramForgeSvgValidator.Validate(svg);
+    public static SvgDimensions? ReadDimensions(XElement root) => DiagramForgeSvgValidator.ReadDimensions(root);
+}
+
 /// <summary>
 /// Validates SVG produced by the embedded DiagramForge renderer as passive, self-contained vector art.
 /// Legitimate local features (defs, gradients, markers, text/tspan, transforms, local fragment references)

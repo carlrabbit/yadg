@@ -6,6 +6,7 @@ using Markdig.Extensions.TaskLists;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using Yadg.Core.Graphics;
 
 namespace Yadg.Core;
 
@@ -216,6 +217,16 @@ public static class MarkdownDocumentParser
                 diagnostics.Add(Positioned(MermaidRetiredCode, MermaidRetiredMessage, block, location));
                 return null;
             }
+            if (string.Equals(language, "graphic", StringComparison.Ordinal))
+            {
+                if (!GraphicFence.TryRead(fenced, sourceLines, out var graphic, out var graphicError, location)) return new YadgCodeBlock(fenced.Lines.ToString(), info);
+                if (graphicError is not null) { diagnostics.Add(graphicError); return null; }
+                return new YadgFigure(graphic!.Id, graphic.Caption ?? string.Empty, "<generated-graphic.svg>", location, null, graphic.Body)
+                {
+                    SourceLine = graphic.OpeningLine,
+                    GeneratedSourceType = GeneratedSourceType.Graphics,
+                };
+            }
             if (!string.Equals(language, "diagramforge", StringComparison.Ordinal)) return new YadgCodeBlock(fenced.Lines.ToString(), fenced.Info?.Trim());
             var forgeMetadata = DiagramForgeInfo.Match(info);
             if (!forgeMetadata.Success)
@@ -231,7 +242,7 @@ public static class MarkdownDocumentParser
                 return null;
             }
             // The opening fence line is kept separately from the real file path so native diagnostics can name the exact fence.
-            return new YadgFigure(forgeMetadata.Groups["id"].Value, forgeMetadata.Groups["caption"].Value, "<generated-diagramforge.svg>", location, null, forgeSource) { SourceLine = block.Line + 1 };
+            return new YadgFigure(forgeMetadata.Groups["id"].Value, forgeMetadata.Groups["caption"].Value, "<generated-diagramforge.svg>", location, null, forgeSource) { SourceLine = block.Line + 1, GeneratedSourceType = GeneratedSourceType.DiagramForge };
         }
         if (block is ParagraphBlock paragraph)
         {

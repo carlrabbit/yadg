@@ -18,6 +18,8 @@ public sealed record PresentationImage(string Alt, string Path, string SourcePat
 /// <summary>Identified native DiagramForge source awaiting in-process rendering into a validated SVG picture.</summary>
 /// <summary>SourceLine is the one-based opening fence line in SourcePath, used only for render and validation diagnostics.</summary>
 public sealed record PresentationDiagramForgeSource(string Source, string Id, string? Caption, string SourcePath, int? SourceLine = null) : PresentationBlock;
+/// <summary>Identified native graphics source awaiting rendering into a validated SVG picture.</summary>
+public sealed record PresentationGraphicsSource(string Source, string Id, string? Caption, string SourcePath, int? SourceLine = null) : PresentationBlock;
 public sealed record PresentationSvgDiagram(string Svg, string Alt, string SourcePath, string? Id = null, string? Caption = null) : PresentationBlock;
 public sealed record PresentationTable(IReadOnlyList<IReadOnlyList<PresentationInline>> Header, IReadOnlyList<IReadOnlyList<IReadOnlyList<PresentationInline>>> Rows) : PresentationBlock;
 public sealed record PresentationRegion(string Id, PresentationRegionType Type, IReadOnlyList<PresentationBlock> Blocks);
