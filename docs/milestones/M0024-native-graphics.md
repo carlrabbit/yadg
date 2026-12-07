@@ -1,7 +1,7 @@
 # Milestone — Native declarative graphics
 
 **ID:** M0024
-**State:** ready
+**State:** complete (PR #34; not merged)
 **Type:** feature
 
 ## Goal and target capability
