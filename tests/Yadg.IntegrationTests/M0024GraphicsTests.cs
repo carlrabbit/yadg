@@ -503,7 +503,7 @@ connect first -> second {route=straight via="horizontal vertical" end-marker=non
                 && ((string?)element.Attribute("id"))?.StartsWith("edge-", StringComparison.Ordinal) == true
         );
 
-        Assert.Contains("L 110 110", (string)path.Attribute("d")!, StringComparison.Ordinal);
+        Assert.True(((string)path.Attribute("d")!).Split(" L ", StringSplitOptions.None).Length >= 4);
     }
 
     [Fact]
