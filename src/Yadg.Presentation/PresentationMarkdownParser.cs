@@ -477,19 +477,32 @@ public static class PresentationMarkdownParser
         if (block is FencedCodeBlock fenced)
         {
             var info = fenced.Info?.Trim() ?? string.Empty;
+
             if (info.StartsWith("svg", StringComparison.Ordinal))
             {
                 var match = SvgInfo.Match(info);
                 var svg = fenced.Lines.ToString();
                 var validation = UserSvgValidator.Validate(svg);
+
                 if (!match.Success || !validation.IsValid)
                 {
-                    diagnostics.Add(new("YADG-SVG-USER-001", match.Success ? validation.Error ?? "SVG is invalid." : "SVG fence requires a stable ID and optional caption.", true, Location(sourcePath, block.Line)));
+                    diagnostics.Add(
+                        new(
+                            "YADG-SVG-USER-001",
+                            match.Success
+                                ? validation.Error ?? "SVG is invalid."
+                                : "SVG fence requires a stable ID and optional caption.",
+                            true,
+                            Location(sourcePath, block.Line)
+                        )
+                    );
+
                     return null;
                 }
 
                 var id = match.Groups["id"].Value;
                 var caption = match.Groups["caption"].Success ? match.Groups["caption"].Value : null;
+
                 return new PresentationSvgDiagram(svg, caption ?? id, sourcePath, id, caption);
             }
 

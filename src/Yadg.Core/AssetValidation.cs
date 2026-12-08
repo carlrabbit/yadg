@@ -22,6 +22,7 @@ public static class AssetValidation
             if (Path.GetExtension(figure.AssetPath).Equals(".svg", StringComparison.OrdinalIgnoreCase))
             {
                 var svg = ReadUserSvg(figure, workspaceRoot);
+
                 if (svg.Svg is null)
                 {
                     diagnostics.Add(svg.Diagnostic!);
@@ -29,7 +30,10 @@ public static class AssetValidation
                 }
                 else
                 {
-                    figures[figure.Id] = figure with { GeneratedSvg = svg.Svg };
+                    figures[figure.Id] = figure with
+                    {
+                        GeneratedSvg = svg.Svg
+                    };
                 }
 
                 continue;
@@ -88,41 +92,103 @@ public static class AssetValidation
     {
         try
         {
-            if (figure.AssetPath.Contains("://", StringComparison.Ordinal) || figure.AssetPath.StartsWith("data:", StringComparison.OrdinalIgnoreCase) || Path.IsPathRooted(figure.AssetPath) || figure.AssetPath.Contains('*') || figure.AssetPath.Contains('?'))
-                return (null, new("YADG-SVG-USER-002", "SVG asset must be a local relative path within the workspace.", true, figure.SourcePath));
+            if (figure.AssetPath.Contains("://", StringComparison.Ordinal)
+                || figure.AssetPath.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+                || Path.IsPathRooted(figure.AssetPath)
+                || figure.AssetPath.Contains('*')
+                || figure.AssetPath.Contains('?'))
+                return (null, new(
+                    "YADG-SVG-USER-002",
+                    "SVG asset must be a local relative path within the workspace.",
+                    true,
+                    figure.SourcePath
+                ));
+
             var sourceDirectory = Path.GetDirectoryName(figure.SourcePath) ?? workspaceRoot;
             var fullPath = Path.GetFullPath(Path.Combine(sourceDirectory, figure.AssetPath));
             var relative = Path.GetRelativePath(Path.GetFullPath(workspaceRoot), fullPath);
-            if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
-                return (null, new("YADG-SVG-USER-002", "SVG asset must remain within the workspace.", true, figure.SourcePath));
+
+            if (relative == ".."
+                || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                || Path.IsPathRooted(relative))
+                return (null, new(
+                    "YADG-SVG-USER-002",
+                    "SVG asset must remain within the workspace.",
+                    true,
+                    figure.SourcePath
+                ));
+
             for (var current = new DirectoryInfo(Path.GetDirectoryName(fullPath)!); current is not null; current = current.Parent)
             {
                 if (current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
-                    return (null, new("YADG-SVG-USER-002", "SVG asset paths cannot traverse reparse points.", true, figure.SourcePath));
+                    return (null, new(
+                        "YADG-SVG-USER-002",
+                        "SVG asset paths cannot traverse reparse points.",
+                        true,
+                        figure.SourcePath
+                    ));
             }
-            var info = new FileInfo(fullPath);
-            if (!info.Exists) return (null, new("YADG-SVG-USER-003", $"SVG asset does not exist: '{fullPath}'.", true, figure.SourcePath));
+
+            FileInfo info = new FileInfo(fullPath);
+
+            if (!info.Exists)
+                return (null, new(
+                    "YADG-SVG-USER-003",
+                    $"SVG asset does not exist: '{fullPath}'.",
+                    true,
+                    figure.SourcePath
+                ));
+
             if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || info.Length > UserSvgValidator.MaximumBytes)
-                return (null, new("YADG-SVG-USER-002", "SVG asset is linked or exceeds the 2 MiB limit.", true, fullPath));
-            using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (stream.Length > UserSvgValidator.MaximumBytes) return (null, new("YADG-SVG-USER-002", "SVG asset exceeds the 2 MiB limit.", true, fullPath));
-            using var memory = new MemoryStream();
-            var buffer = new byte[8192];
+                return (null, new(
+                    "YADG-SVG-USER-002",
+                    "SVG asset is linked or exceeds the 2 MiB limit.",
+                    true,
+                    fullPath
+                ));
+
+            using FileStream stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            if (stream.Length > UserSvgValidator.MaximumBytes)
+                return (null, new("YADG-SVG-USER-002", "SVG asset exceeds the 2 MiB limit.", true, fullPath));
+
+            using MemoryStream memory = new MemoryStream();
+            byte[] buffer = new byte[8192];
             int read;
+
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
             {
                 if (memory.Length + read > UserSvgValidator.MaximumBytes)
                     return (null, new("YADG-SVG-USER-002", "SVG asset exceeds the 2 MiB limit.", true, fullPath));
+
                 memory.Write(buffer, 0, read);
             }
+
             var bytes = memory.ToArray();
             string content;
-            try { content = new System.Text.UTF8Encoding(false, true).GetString(bytes.AsSpan(bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }) ? 3 : 0)); }
-            catch (System.Text.DecoderFallbackException) { return (null, new("YADG-SVG-USER-001", "SVG file must be UTF-8 encoded.", true, fullPath)); }
+
+            try
+            {
+                content = new System.Text.UTF8Encoding(false, true).GetString(
+                    bytes.AsSpan(bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }) ? 3 : 0)
+                );
+            }
+            catch (System.Text.DecoderFallbackException)
+            {
+                return (null, new("YADG-SVG-USER-001", "SVG file must be UTF-8 encoded.", true, fullPath));
+            }
+
             var validation = UserSvgValidator.Validate(content);
-            return validation.IsValid ? (content, null) : (null, new("YADG-SVG-USER-001", validation.Error ?? "SVG is invalid.", true, fullPath));
+
+            return validation.IsValid
+                ? (content, null)
+                : (null, new("YADG-SVG-USER-001", validation.Error ?? "SVG is invalid.", true, fullPath));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (
+            ex is IOException
+                or UnauthorizedAccessException
+                or ArgumentException
+        )
         {
             return (null, new("YADG-SVG-USER-003", $"Unable to read SVG asset: {ex.Message}", true, figure.SourcePath));
         }

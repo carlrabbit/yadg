@@ -415,6 +415,7 @@ public static class PresentationAuthoring
                                 if (Path.GetExtension(image.Path).Equals(".svg", StringComparison.OrdinalIgnoreCase))
                                 {
                                     var svgPath = ResolveUserSvgPath(root, image, out var svgError);
+
                                     if (svgPath is null)
                                     {
                                         diagnostics.Add(new("YADG-SVG-USER-002", svgError!, true, image.SourcePath));
@@ -424,25 +425,48 @@ public static class PresentationAuthoring
                                     try
                                     {
                                         byte[] bytes;
-                                        using (var stream = new FileStream(svgPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+
+                                        using (var stream = new FileStream(
+                                            svgPath,
+                                            FileMode.Open,
+                                            FileAccess.Read,
+                                            FileShare.Read
+                                        ))
                                         using (var memory = new MemoryStream())
                                         {
-                                            var buffer = new byte[8192];
+                                            byte[] buffer = new byte[8192];
                                             int read;
+
                                             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                                             {
-                                                if (memory.Length + read > UserSvgValidator.MaximumBytes) throw new InvalidDataException("SVG exceeds the 2 MiB limit.");
+                                                if (memory.Length + read > UserSvgValidator.MaximumBytes)
+                                                    throw new InvalidDataException("SVG exceeds the 2 MiB limit.");
+
                                                 memory.Write(buffer, 0, read);
                                             }
+
                                             bytes = memory.ToArray();
                                         }
+
                                         var offset = bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }) ? 3 : 0;
-                                        var content = new System.Text.UTF8Encoding(false, true).GetString(bytes.AsSpan(offset));
+
+                                        var content = new System.Text.UTF8Encoding(false, true).GetString(
+                                            bytes.AsSpan(offset)
+                                        );
+
                                         var validation = UserSvgValidator.Validate(content);
-                                        if (!validation.IsValid) throw new InvalidDataException(validation.Error);
+
+                                        if (!validation.IsValid)
+                                            throw new InvalidDataException(validation.Error);
+
                                         return new PresentationSvgDiagram(content, image.Alt, image.SourcePath);
                                     }
-                                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.DecoderFallbackException or InvalidDataException)
+                                    catch (Exception ex) when (
+                                        ex is IOException
+                                            or UnauthorizedAccessException
+                                            or System.Text.DecoderFallbackException
+                                            or InvalidDataException
+                                    )
                                     {
                                         diagnostics.Add(new("YADG-SVG-USER-001", ex.Message, true, svgPath));
                                         return image;
@@ -494,26 +518,41 @@ public static class PresentationAuthoring
         };
     }
 
-    private static string? ResolveUserSvgPath(string root, PresentationImage image, out string? error)
+    private static string? ResolveUserSvgPath(
+        string root,
+        PresentationImage image,
+        out string? error
+    )
     {
         error = null;
-        if (Path.IsPathRooted(image.Path) || image.Path.Contains("://", StringComparison.Ordinal) || image.Path.StartsWith("data:", StringComparison.OrdinalIgnoreCase) || image.Path.Contains('*') || image.Path.Contains('?'))
+
+        if (Path.IsPathRooted(image.Path)
+            || image.Path.Contains("://", StringComparison.Ordinal)
+            || image.Path.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+            || image.Path.Contains('*')
+            || image.Path.Contains('?'))
         {
             error = "SVG image path must be a local relative path.";
             return null;
         }
+
         var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(image.SourcePath) ?? root, image.Path));
         var relative = Path.GetRelativePath(Path.GetFullPath(root), full);
-        if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
+
+        if (relative == ".."
+            || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            || Path.IsPathRooted(relative))
         {
             error = "SVG image path must remain within the workspace.";
             return null;
         }
+
         if (!File.Exists(full))
         {
             error = $"SVG asset does not exist: '{full}'.";
             return null;
         }
+
         for (var current = new DirectoryInfo(Path.GetDirectoryName(full)!); current is not null; current = current.Parent)
         {
             if (current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -522,11 +561,13 @@ public static class PresentationAuthoring
                 return null;
             }
         }
+
         if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0)
         {
             error = "SVG asset paths cannot traverse reparse points.";
             return null;
         }
+
         return full;
     }
 
@@ -1419,9 +1460,15 @@ public static class PresentationAuthoring
         var target = Math.Clamp(level, 0, 8);
         var explicitKind = bulletExamples.Where(example => ListKind(example) == (ordered ? 2 : 1)).ToArray();
         var exact = explicitKind.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target);
-        if (exact is not null) return exact;
-        if (explicitKind.Length > 0) return explicitKind[0];
+
+        if (exact is not null)
+            return exact;
+
+        if (explicitKind.Length > 0)
+            return explicitKind[0];
+
         var legacy = bulletExamples.Where(example => ListKind(example) == 0).ToArray();
+
         return legacy.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target)
             ?? legacy.FirstOrDefault()
             ?? bulletExamples.FirstOrDefault(example => !IsNoBullet(example))
@@ -1431,9 +1478,15 @@ public static class PresentationAuthoring
     // 0 is an old native placeholder exemplar with no explicit kind, 1 is unordered, 2 is ordered, -1 is explicitly plain.
     private static int ListKind(A.Paragraph paragraph)
     {
-        if (IsNoBullet(paragraph)) return -1;
-        if (paragraph.ParagraphProperties?.Elements<A.CharacterBullet>().Any() == true) return 1;
-        if (paragraph.ParagraphProperties?.Elements<A.AutoNumberedBullet>().Any() == true) return 2;
+        if (IsNoBullet(paragraph))
+            return -1;
+
+        if (paragraph.ParagraphProperties?.Elements<A.CharacterBullet>().Any() == true)
+            return 1;
+
+        if (paragraph.ParagraphProperties?.Elements<A.AutoNumberedBullet>().Any() == true)
+            return 2;
+
         return 0;
     }
 
