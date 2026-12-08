@@ -28,4 +28,6 @@
 | M0024 | Native declarative graphics | complete (A3) — owner and planner accepted 2026-12-07; 274/274 tests reported passed; PR #34; not released | Native SVG authoring, layout and routing corrections, integrated M0022 showcase atlas and companion slide, and final artifact review complete. Release qualification remains separate. |
 | M0025 | YADG 1.3.0 integrated release readiness | complete (A3) — HR-M0025-01 approved 2026-12-08; 274/274 tests, 141/141 installed checks; PR #36; publication pending | Exact candidate `28849a25ee80a70deb3d8ab40cf1c1ccdc07ba25` (SHA256 `0F025844…570CC`) approved; preserve bytes and review evidence. NuGet publication is a separate authorized operation. |
 
+| M0026 | [Template structural repair and user-supplied SVG](milestones/M0026-template-repair-svg.md) | ready | Add non-destructive DOCX/PPTX repair, explicit ordered/unordered PPTX exemplar selection, and bounded passive fenced/local SVG in both formats. |
+
 Milestone implementation starts from the active milestone document and its explicitly listed authority.
