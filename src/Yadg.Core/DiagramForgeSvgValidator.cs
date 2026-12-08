@@ -56,6 +56,7 @@ public static partial class DiagramForgeSvgValidator
     private static readonly Regex UrlFunction = UrlFunctionPattern();
     private static readonly Regex LocalUrlTarget = LocalUrlTargetPattern();
     private static readonly Regex ViewBox = ViewBoxPattern();
+
     private static readonly Regex XmlEncoding = new(
         @"\A<\?xml\s+[^?]*\bencoding\s*=\s*(['""])(?<encoding>[^'""]+)\1[^?]*\?>",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant

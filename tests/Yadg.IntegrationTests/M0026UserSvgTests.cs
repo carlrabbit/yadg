@@ -18,9 +18,19 @@ public sealed class M0026UserSvgTests
     public void User_svg_uses_shared_passive_validation_without_user_only_feature_limits()
     {
         const string userSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20000\" height=\"100\" viewBox=\"0 0 20000 100\"><style>.shape{fill:currentColor}</style><defs><path id=\"shape\" d=\"M0 0h1v1z\"/></defs><use href=\"#shape\" class=\"shape\" fill=\"none\"/></svg>";
+
         Assert.True(GeneratedSvgValidator.Validate(userSvg).IsValid);
-        Assert.False(GeneratedSvgValidator.Validate(userSvg.Replace("<svg ", "<svg xml:base=\"relative/\" ", StringComparison.Ordinal)).IsValid);
-        Assert.False(GeneratedSvgValidator.Validate(userSvg.Replace("</svg>", "<script/> </svg>", StringComparison.Ordinal)).IsValid);
+
+        Assert.False(
+            GeneratedSvgValidator.Validate(
+                userSvg.Replace("<svg ", "<svg xml:base=\"relative/\" ", StringComparison.Ordinal)
+            ).IsValid
+        );
+
+        Assert.False(
+            GeneratedSvgValidator.Validate(userSvg.Replace("</svg>", "<script/> </svg>", StringComparison.Ordinal)).IsValid
+        );
+
         Assert.False(GeneratedSvgValidator.Validate("<?xml version=\"1.0\" encoding=\"UTF-16\"?>" + userSvg).IsValid);
     }
 
@@ -360,17 +370,29 @@ public sealed class M0026UserSvgTests
                 Assert.Equal(bulletCountBefore, shape.TextBody!.Descendants<A.CharacterBullet>().Count());
 
                 var orderedSamples = shape.TextBody.Elements<A.Paragraph>()
-                    .Where(paragraph => paragraph.ParagraphProperties?.GetFirstChild<A.AutoNumberedBullet>() is not null)
+                    .Where(
+                        paragraph => paragraph.ParagraphProperties?.GetFirstChild<A.AutoNumberedBullet>() is not null
+                    )
                     .ToArray();
+
                 Assert.Equal(9, orderedSamples.Length);
 
                 foreach (var level in new[] { 0, 1, 8 })
                 {
-                    var sample = Assert.Single(orderedSamples, paragraph => paragraph.ParagraphProperties?.Level?.Value == level);
+                    var sample = Assert.Single(
+                        orderedSamples,
+                        paragraph => paragraph.ParagraphProperties?.Level?.Value == level
+                    );
+
                     Assert.Equal((level + 1) * 228600, sample.ParagraphProperties!.LeftMargin?.Value);
                     Assert.Equal(-114300, sample.ParagraphProperties.Indent?.Value);
-                    Assert.Equal(A.TextAutoNumberSchemeValues.ArabicPeriod, sample.ParagraphProperties.GetFirstChild<A.AutoNumberedBullet>()!.Type?.Value);
+
+                    Assert.Equal(
+                        A.TextAutoNumberSchemeValues.ArabicPeriod,
+                        sample.ParagraphProperties.GetFirstChild<A.AutoNumberedBullet>()!.Type?.Value
+                    );
                 }
+
                 Assert.Empty(new OpenXmlValidator().Validate(slide.Slide));
             }
         }
@@ -494,8 +516,20 @@ public sealed class M0026UserSvgTests
                         Assert.Contains("Body text", regionShape.TextBody!.InnerText, StringComparison.Ordinal);
                         Assert.Contains("Content heading", regionShape.TextBody.InnerText, StringComparison.Ordinal);
                         Assert.Contains("{{codeInline}}", regionShape.TextBody.InnerText, StringComparison.Ordinal);
-                        Assert.Equal(9, regionShape.TextBody.Elements<A.Paragraph>().Count(paragraph => paragraph.ParagraphProperties?.GetFirstChild<A.CharacterBullet>() is not null));
-                        Assert.Equal(9, regionShape.TextBody.Elements<A.Paragraph>().Count(paragraph => paragraph.ParagraphProperties?.GetFirstChild<A.AutoNumberedBullet>() is not null));
+
+                        Assert.Equal(
+                            9,
+                            regionShape.TextBody.Elements<A.Paragraph>().Count(
+                                paragraph => paragraph.ParagraphProperties?.GetFirstChild<A.CharacterBullet>() is not null
+                            )
+                        );
+
+                        Assert.Equal(
+                            9,
+                            regionShape.TextBody.Elements<A.Paragraph>().Count(
+                                paragraph => paragraph.ParagraphProperties?.GetFirstChild<A.AutoNumberedBullet>() is not null
+                            )
+                        );
                     }
                 }
 
@@ -578,7 +612,11 @@ public sealed class M0026UserSvgTests
                 item => item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:content}}")
             );
 
-            var repairedRegion = Assert.Single(repairedSlide.Slide.Descendants<P.Shape>(), shape => shape.TextBody?.InnerText.Contains("{{content}}", StringComparison.Ordinal) == true);
+            var repairedRegion = Assert.Single(
+                repairedSlide.Slide.Descendants<P.Shape>(),
+                shape => shape.TextBody?.InnerText.Contains("{{content}}", StringComparison.Ordinal) == true
+            );
+
             Assert.Contains("Body text", repairedRegion.TextBody!.InnerText, StringComparison.Ordinal);
 
             foreach (var original in preserved)
@@ -599,42 +637,90 @@ public sealed class M0026UserSvgTests
     public void Pptx_formatting_repair_preserves_image_marker_shape_xml()
     {
         var root = Path.Combine(Path.GetTempPath(), "yadg-m0026-image-preserve-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(root);
 
         try
         {
             var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
             var path = Path.Combine(root, "template.pptx");
+
             File.Copy(fixture, path);
+
             string before;
             string staticTableBefore;
 
             using (var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(path, true))
             {
-                var slide = document.PresentationPart!.SlideParts.Single(item => item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:text-image}}"));
-                var image = Assert.Single(slide.Slide.Descendants<P.Shape>(), shape => shape.TextBody?.InnerText.Contains("{{image}}", StringComparison.Ordinal) == true);
+                var slide = document.PresentationPart!.SlideParts.Single(
+                    item => item.Slide.Descendants<P.Shape>().Any(
+                        shape => shape.TextBody?.InnerText == "{{slide:text-image}}"
+                    )
+                );
+
+                var image = Assert.Single(
+                    slide.Slide.Descendants<P.Shape>(),
+                    shape => shape.TextBody?.InnerText.Contains("{{image}}", StringComparison.Ordinal) == true
+                );
+
                 before = image.OuterXml;
 
-                var tablePrototype = document.PresentationPart.SlideParts.Single(item => item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:table}}"));
-                var staticTable = (P.GraphicFrame)tablePrototype.Slide.Descendants<P.GraphicFrame>().Single(frame => frame.Graphic?.GraphicData?.GetFirstChild<A.Table>() is not null).CloneNode(true);
-                foreach (var text in staticTable.Descendants<A.Text>().Where(text => text.Text is "{{table}}" or "{{codeInline}}"))
+                var tablePrototype = document.PresentationPart.SlideParts.Single(
+                    item => item.Slide.Descendants<P.Shape>().Any(
+                        shape => shape.TextBody?.InnerText == "{{slide:table}}"
+                    )
+                );
+
+                var staticTable = (P.GraphicFrame)tablePrototype.Slide.Descendants<P.GraphicFrame>().Single(
+                    frame => frame.Graphic?.GraphicData?.GetFirstChild<A.Table>() is not null
+                ).CloneNode(
+                    true
+                );
+
+                foreach (var text in staticTable.Descendants<A.Text>().Where(
+                    text => text.Text is "{{table}}" or "{{codeInline}}"
+                ))
                     text.Text = "Static";
+
                 staticTable.NonVisualGraphicFrameProperties!.NonVisualDrawingProperties!.Id = slide.Slide.Descendants<P.GraphicFrame>()
-                    .Select(frame => frame.NonVisualGraphicFrameProperties!.NonVisualDrawingProperties!.Id!.Value)
-                    .DefaultIfEmpty(1U).Max() + 1U;
+                    .Select(
+                        frame => frame.NonVisualGraphicFrameProperties!.NonVisualDrawingProperties!.Id!.Value
+                    )
+                    .DefaultIfEmpty(
+                        1U
+                    ).Max() + 1U;
+
                 slide.Slide.CommonSlideData!.ShapeTree!.Append(staticTable);
                 slide.Slide.Save();
                 staticTableBefore = staticTable.OuterXml;
             }
 
             var actions = PresentationAuthoring.RepairTemplate(path, null, "text-image");
+
             Assert.Contains(actions, action => action.Contains("list sample added", StringComparison.Ordinal));
 
             using var repaired = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(path, false);
-            var repairedSlide = repaired.PresentationPart!.SlideParts.Single(item => item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:text-image}}"));
-            var after = Assert.Single(repairedSlide.Slide.Descendants<P.Shape>(), shape => shape.TextBody?.InnerText.Contains("{{image}}", StringComparison.Ordinal) == true).OuterXml;
+
+            var repairedSlide = repaired.PresentationPart!.SlideParts.Single(
+                item => item.Slide.Descendants<P.Shape>().Any(
+                    shape => shape.TextBody?.InnerText == "{{slide:text-image}}"
+                )
+            );
+
+            var after = Assert.Single(
+                repairedSlide.Slide.Descendants<P.Shape>(),
+                shape => shape.TextBody?.InnerText.Contains("{{image}}", StringComparison.Ordinal) == true
+            ).OuterXml;
+
             Assert.Equal(before, after);
-            Assert.Equal(staticTableBefore, Assert.Single(repairedSlide.Slide.Descendants<P.GraphicFrame>(), frame => frame.Graphic?.GraphicData?.GetFirstChild<A.Table>() is not null).OuterXml);
+
+            Assert.Equal(
+                staticTableBefore,
+                Assert.Single(
+                    repairedSlide.Slide.Descendants<P.GraphicFrame>(),
+                    frame => frame.Graphic?.GraphicData?.GetFirstChild<A.Table>() is not null
+                ).OuterXml
+            );
         }
         finally
         {
