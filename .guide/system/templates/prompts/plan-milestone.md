@@ -31,15 +31,15 @@ Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extension
 
 Resolve applicable base/shared/local profiles, extensions and conflicts through concrete project authority. Do not invent a new central profile to express one SDK, runtime choice, or test strategy. Research is planning evidence, never active implementation authority. Promote durable, implementation-affecting conclusions to normal project truth.
 
-Planning owns target capability, meaningful architectural/semantic/compatibility decisions, invariants, scope, acceptance, exceptional validation/review, and authorization for any non-routine environment changes. For changes that may mutate non-disposable data or shared/external systems, explicitly distinguish permission to implement/test on disposable targets from permission to execute against the actual named target; declare authorized actions and required recovery/isolation precautions where relevant. Planning may intentionally delegate selection among **reversible internal architectures** when fixed product invariants, evaluation criteria, and rollback bounds make implementation trials cheaper than speculative upfront analysis. Do not make detailed file lists or patch steps a prerequisite for `ready`.
+Planning is responsible for preparing the executor to succeed: establish product intent, investigate consequential architecture and semantics, affected contracts, alternatives, trade-offs, quality and verification. Distinguish actual requirements and owner-defined constraints from technical recommendations and assumptions. Supply enough rationale and concrete design support for the configured executor to make informed decisions, including when a proposed approach proves wrong. Preserve explicit authorization for persistent host changes and consequential mutations of shared/external or non-disposable targets; implementation/test permission is not permission to execute those effects against real targets.
 
-## Active decision discovery and delegation
+## Active decision discovery and context transfer
 
-Apply *Planning and implementation separation* in `meta/MILESTONE-EXECUTION-MODEL.md`. In short:
+Apply *Planning and implementation responsibilities* in `meta/MILESTONE-EXECUTION-MODEL.md`.
 
-- Find decisions that are still **unmade**, including internal ones such as algorithms, concurrency/lifecycle, recovery, resources, abstractions and verification. Ask: could two competent implementers both meet the written milestone yet deliver materially different quality? If so, decide now and write the approach, constraints and verification design into the contract, or define a bounded reversible experiment with deciding criteria and a fallback. Leave equivalent local choices free.
-- Turn applicable project guidance, representative implementations and existing contract tests into concrete obligations. "Analogous to X" is not a decision.
-- Use a reviewed technical seed when prose would not convey a difficult design or test. In a planning-only handoff, keep it outside active product and test inputs.
+- Ask whether two competent implementers could deliver materially different quality from the same written plan. Investigate missing knowledge, criteria and consequential uncertainty: algorithms, lifecycle/concurrency, resources, recovery, interfaces and test design. Supply the conclusions, reasons, constraints and useful alternatives, not simply additional prohibitions.
+- Translate project guidance and existing examples into concrete outcomes and useful context. Explain why an approach is recommended, what evidence supports it, and which assumptions may change. Reserve binding requirements for actual product constraints, not a planner preference.
+- For difficult designs or lower-capability executors, give a concrete recommendation, example or reviewed technical seed. In planning-only handoffs keep seeds outside active product/test inputs. Implementers may adapt them or choose better approaches supported by evidence.
 
 ## Change-impact analysis — planning responsibility
 
@@ -51,7 +51,7 @@ For substantive milestones, investigate the affected implementation and product 
 - **Affected interactions:** neighboring and ineligible cases, subsystem integrations, and related execution modes that must remain consistent.
 - **Plausible high-impact mistakes:** defects that a positive example, aggregate green suite, or successful compilation might not detect.
 
-Inspect relevant implementation, tests, contracts, and research; investigate competing interpretations rather than silently choosing the simplest. Resolve consequential ambiguity before `ready`, including through deep planning research where useful. Deliberately delegate only **implementation mechanics or bounded reversible choices**, not unsettled product semantics. Do not impose a blanket semantic-equivalence, compilability, or compatibility requirement where the product explicitly permits otherwise.
+Inspect relevant implementation, tests, contracts, and research; investigate competing interpretations rather than silently choosing the simplest. Resolve consequential ambiguity before `ready`, including through deep planning research where useful. Resolve unsettled product intent with the owner; equip the implementer to reason independently about technical choices, including material internal architecture and verification. Do not impose a blanket semantic-equivalence, compilability, or compatibility requirement where the product explicitly permits otherwise.
 
 Record the material conclusions in the existing architecture/invariants, scope, acceptance, validation or referenced project-authority sections. Prioritize a complete handoff and obligation inventory over brevity.
 
@@ -71,7 +71,7 @@ A plan that relies on unavailable tools, CI access the executor does not have, u
 Produce a single primary milestone following `templates/milestones/milestone-template.md` with:
 
 1. **Goal / target:** the observable capability and why it belongs together.
-2. **Architecture and invariants:** settled material decisions, permitted consequences, protected contracts, and affected interactions.
+2. **Architecture and invariants:** relevant project knowledge, design rationale and recommendations, assumptions, permitted consequences, genuine constraints, protected contracts and affected interactions.
 3. **Scope / exclusions:** inclusion and non-goals without a speculative edit allowlist.
 4. **Acceptance:** independently verifiable outcomes covering the entire intended capability; do not compress material obligations for brevity.
 5. **Validation:** high-information focused checks derived from plausible failure modes and runnable with the executor's actual tools, targets and loci, including contrasting boundaries and cross-mode invariants where material; identify consequence risks and legitimate checks deferred to release.
@@ -79,9 +79,9 @@ Produce a single primary milestone following `templates/milestones/milestone-tem
 
 **Seed a lightweight obligation ledger by default for substantive implementation milestones**, even if the agent expects to finish in one session. Give each independently deliverable material acceptance obligation a stable ID, including direct documentation/migration work, and seed one pending row with that same ID and meaning in `.execution/<milestone-id>.md` **before** `ready`. Do not compress distinct requirements into one vague row. A genuinely trivial indivisible task may omit the ledger with a brief rationale. Use the ledger for obligation completeness and the validation plan for correctness evidence.
 
-Make the contract complete for the project's baseline executor without relying on planning chat history or reading the guide. Do not reduce a coherent milestone merely because implementing it may be lengthy; the implementer can decompose and resume work internally.
+Include the milestone template's short implementation responsibility section in every new implementation milestone, including special workflows. Make the contract complete for the project's baseline executor without relying on planning chat history or reading the guide. Do not turn recommendations into approval gates. Do not reduce a coherent milestone merely because implementing it may be lengthy; the implementer can decompose and resume work internally.
 
-If a **material project decision** really cannot be made without evidence, research it or plan a focused diagnostic investigation. A bounded, reversible internal architecture experiment with agreed comparison criteria is an implementer choice, not automatically a planning blocker. Do not treat cheap alternative implementation trials as an unresolved planning decision.
+If product intent cannot be resolved without evidence, research it or plan a focused diagnostic investigation. Technical uncertainty is often best resolved during implementation; give useful criteria and context rather than requiring permission for experiments or deviations. The planner is responsible for avoiding foreseeable knowledge gaps, not predicting every discovery.
 
 ## Validation policy
 
@@ -107,7 +107,7 @@ Provide the primary milestone path, affected authority documents, actual Git bra
 ## Planner-owned readiness review
 
 Critically review and revise your **initial draft** against the actual repository and intended executor before handing it over as ready. Imagine the configured baseline executor receiving only the milestone and referenced project truth: where could it misunderstand the target, choose a poor design, produce insufficient quality or incorrectly conclude that it is done? Revise the contract to address material failure paths. Then review conformance with project authority as described in `meta/MILESTONE-EXECUTION-MODEL.md`. This is your own review, not a separate artifact or approval. Use the following as review lenses, not a substitute for that reasoning:
-- material architectural, semantic, compatibility, security, scope and quality-critical technical/verification choices are decided or bounded by a credible evaluation; applicable rules, ownership, existing evidence and any seeds are sound; nothing material is merely forwarded as context;
+- product intent, actual requirements, semantic, compatibility, security and scope constraints are clear; material architectural and technical/verification recommendations have sound rationale, assumptions, evidence and useful evaluation criteria; the executor has enough context to reason independently;
 - affected behavior/contracts have been investigated, with intended changes, tolerated secondary consequences, protected invariants, and interactions made unambiguous where material;
 - plausible consequential failures that a happy path or build might miss have been considered when selecting discriminating checks;
 - the outcome is coherent and appropriately ambitious for agent execution;
@@ -120,4 +120,4 @@ Critically review and revise your **initial draft** against the actual repositor
 
 Resolve material weaknesses before declaring readiness; provide the missing planning work or resolve the prerequisite rather than transferring it to implementation.
 
-Do not confuse implementation uncertainty with missing project policy. Return genuinely material unresolved decisions to planning.
+Do not confuse implementation uncertainty with missing product intent. Clarify genuine unresolved product requirements with the owner; support independent technical reasoning rather than demanding approval for ordinary adaptation.

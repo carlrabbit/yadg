@@ -8,7 +8,7 @@ This is a compact router. The selected prompt and applicable meta models are aut
 2. Implement a **ready** milestone with `templates/prompts/execute-milestone.md`.
 3. Review implementation or prepare a correction with `templates/prompts/review-milestone.md`.
 
-The planner resolves material project decisions, acceptance, relevant risks, and project-local authority. The implementer chooses mechanics, may try reversible alternative approaches, uses focused feedback, and establishes the milestone's observable outcomes.
+The planner prepares the executor with condensed knowledge, product intent, rationale, actual constraints, design recommendations and credible verification. The implementer owns the whole delivery, reasons independently and may improve technical approaches and verification while preserving actual requirements. Review evaluates the evidence and outcomes, not fidelity to a recommendation.
 
 Reviewers verify intended behavior and identify concrete defects; they do not introduce additional acceptance cases or validation infrastructure without newly demonstrated risk. PR/code review is distinct from an explicitly required formal human-acceptance gate.
 
@@ -18,7 +18,7 @@ The ready milestone and referenced project truth are the durable handoff. For su
 
 Follow `meta/HANDOFF-TRANSPORT-MODEL.md`: an authorized Git handoff identifies the exact accepted planning-baseline commit, milestone path, and implementation-branch relationship; a ZIP identifies its intended base when known and application instructions. Neither implies a mandatory PR.
 
-Milestone lifecycle: `draft/planning -> ready -> implementing -> done`. Execution outcomes: `COMPLETE`, `AWAITING HUMAN REVIEW`, `BLOCKED`. Review is a milestone-owned gate only when explicitly required. Implementers must not claim completion from green tests alone without evaluating the milestone contract, nor prolong work by inventing irrelevant validation infrastructure.
+Milestone lifecycle: `draft/planning -> ready -> implementing -> done`. Milestone dispositions: `COMPLETE`, `AWAITING HUMAN REVIEW`, `BLOCKED`. If a session actually ends before one applies, report the reason, unfinished work and next step in plain language; no additional status or approval gate. Review is a milestone-owned gate only when explicitly required. Implementers must not claim completion from green tests alone without evaluating the milestone contract, nor prolong work by inventing irrelevant validation infrastructure.
 
 ## Local guide authority
 

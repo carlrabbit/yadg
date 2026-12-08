@@ -141,9 +141,9 @@ Where expensive validation or investigation is expected, initialize only justifi
 
 For a substantive initialization milestone, seed `.execution/<milestone-id>.md` with stable IDs for all material deliverables before `ready`. The implementer tracks and reconciles these obligations; no evidence cases, per-criterion test mapping, receipt system, or validation-gate registry is required. Only a genuinely trivial indivisible initialization task may omit the ledger with an explicit rationale.
 
-## Planning/implementation separation
+## Planning/implementation responsibilities
 
-There is no direct synchronization between the planning AI and implementation AI.
+The planner supplies the condensed context needed for independent delivery, not a script to obey. For every implementation milestone, include the short implementation responsibility section from `templates/milestones/milestone-template.md` and distinguish actual requirements from technical recommendations and assumptions. The implementer owns technical adaptation and delivery; review evaluates material deviations against intent and evidence. No live planner session is required.
 
 Create an implementation-ready package. The later implementation agent must be able to apply the package, open the primary milestone document, read only the authority documents explicitly listed in that milestone, implement the focus areas, run the specified validation against the declared targets/loci, and finish without reconstructing planning context, reading the external guide repository, or depending on non-authoritative research for project rules.
 

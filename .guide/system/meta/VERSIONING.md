@@ -40,7 +40,7 @@ PATCH
 
 ## Git tags and distribution
 
-Guide-system versions are Git source snapshots. Tag the intended upstream commit with `vX.Y.Z` when stable; prereleases may use SemVer tags such as `v1.0.0-rc.1`. Historical draft snapshots are distinguished under `snapshot/` and are not stable adoption versions. A consuming repository records the tag **and peeled commit SHA** and vendors the complete tagged source under `.guide/system/`. The repository itself remains the upstream history source. Do not require NuGet/packages, GitHub Releases, a publication pipeline, or any automated cross-repository propagation; the Git tag is sufficient to identify a version. See [Repository-Local Guide Snapshot Model](LOCAL-GUIDE-SNAPSHOT-MODEL.md).
+Guide-system versions are Git source snapshots. Tag the intended upstream commit with `vX.Y.Z` when stable; prereleases may use SemVer tags such as `v1.0.0-rc.1`. Historical draft snapshots are distinguished under `snapshot/` and are not stable adoption versions. A consuming repository records the tag **and peeled commit SHA** and vendors the complete tagged source under `.guide/system/`. The repository itself remains the upstream history source. Version metadata on a development branch or untagged main commit may describe the intended next release; only the stable tag identifies an available stable adoption version. Do not require NuGet/packages, GitHub Releases, a publication pipeline, or any automated cross-repository propagation; the Git tag is sufficient to identify a version. See [Repository-Local Guide Snapshot Model](LOCAL-GUIDE-SNAPSHOT-MODEL.md).
 
 ## Prereleases
 

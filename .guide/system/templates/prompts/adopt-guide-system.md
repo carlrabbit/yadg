@@ -180,9 +180,9 @@ Record the historical research-adoption decision (`none`, `selective`, or `recon
 
 For a substantive adoption milestone, planning seeds a lightweight `.execution/<milestone-id>.md` inventory of stable material obligations before `ready`, including snapshot installation and necessary project-authority changes. Preserve and reconcile it during implementation. Direct adoption without a milestone needs no ledger. Do not create evidence-case mappings, per-row validation gates, or fingerprinted receipts by default.
 
-## Planning/implementation separation
+## Planning/implementation responsibilities
 
-There is no direct synchronization between the planning AI and the implementation AI.
+The planner supplies the condensed context needed for independent delivery, not a script to obey. For every implementation milestone, include the short implementation responsibility section from `templates/milestones/milestone-template.md` and distinguish actual requirements from technical recommendations and assumptions. The implementer owns technical adaptation and delivery; review evaluates material deviations against intent and evidence. No live planner session is required.
 
 Only for substantive adoption requiring an implementation handoff, create an implementation-ready package. The later agent must be able to apply it, open the primary milestone and seeded ledger, read only referenced project authority, implement the agreed outcomes, perform the specified proportionate checks, and finish without reconstructing planning or reading the upstream guide or non-authoritative research for operative rules. Only then generate a concise execution prompt in chat. Direct adoption requires neither a milestone package nor a separate implementation prompt.
 
