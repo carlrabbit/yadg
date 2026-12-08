@@ -410,6 +410,7 @@ public static class GraphicsRenderer
             DrawBackgrounds(root, backgroundLayer);
             DrawConnections(connectionLayer, overlayLayer);
             DrawContents(root, contentLayer);
+            ApplyCanvasInset();
 
             svg.Element(Svg + "desc")!.Value = accessibleText.Length == 0
                 ? $"Graphic {source.FigureId}"
@@ -467,10 +468,21 @@ public static class GraphicsRenderer
 
             foreach (var key in node.Attributes.Keys)
             {
-                if (!allowed.Contains(key))
+                // canvas-inset is a root-only outer canvas property (M0027 B); nested use is inapplicable.
+                if (!allowed.Contains(key) && !(key == "canvas-inset" && parentKind is null))
                 {
                     Fatal(node.Line, $"Unknown or inapplicable attribute '{key}' on {node.Kind}.");
                 }
+            }
+
+            if (parentKind is null
+                && node.Attributes.TryGetValue("canvas-inset", out var rawCanvasInset)
+                && !TryParsePadding(rawCanvasInset, out _))
+            {
+                Fatal(
+                    node.Line,
+                    "Attribute 'canvas-inset' must be one, two, or four finite nonnegative decimal numbers."
+                );
             }
 
             foreach (var key in new[] {
@@ -587,6 +599,11 @@ public static class GraphicsRenderer
 
                     node.Attributes.Remove(key);
                 }
+            }
+
+            if (node.Kind is "waterfall" or "timeline")
+            {
+                RegisterChart(node);
             }
 
             if (node.Id is not null && !ids.Add(node.Id))
@@ -1898,6 +1915,7 @@ public static class GraphicsRenderer
                     gap
                 ),
                 "table" => Math.Max(TableMinimumWidth(node), childWidths.DefaultIfEmpty(0).Max()),
+                "waterfall" or "timeline" => ChartMinimumWidth(node),
                 "stack"
                     or "card"
                     or "text" => Math.Max(textWidth, childWidths.DefaultIfEmpty(0).Max()),
@@ -2019,6 +2037,7 @@ public static class GraphicsRenderer
                 "row" => RowPreferredWidth(node, children, gap),
                 "grid" => GridPreferredTrackWidth(node, children, Number(node.Attributes, "column-gap", gap)),
                 "table" => TablePreferredWidth(node),
+                "waterfall" or "timeline" => ChartPreferredWidth(node),
                 "stack" or "card" => Math.Max(
                     textWidth,
                     children.Select(IntrinsicPreferredWidth).DefaultIfEmpty(0).Max()
@@ -2403,6 +2422,7 @@ public static class GraphicsRenderer
                 "icon" => new[] { "name", "size", "stroke-width" },
                 "shape" => new[] { "kind", "size", "radius" },
                 "bar" => new[] { "value", "segments", "max", "track-color" },
+                "waterfall" => new[] { "unit" },
                 _ => Array.Empty<string>(),
             };
 
@@ -2538,8 +2558,9 @@ public static class GraphicsRenderer
                 {
                     orderedContent.Add((child.Node, []));
                 }
-                else if (item is GraphicMarkdown sourceBlock)
+                else if (item is GraphicMarkdown sourceBlock && node.Kind is not ("waterfall" or "timeline"))
                 {
+                    // Chart bodies are data tables consumed by RegisterChart, never ordinary Markdown content.
                     orderedContent.Add((null, ParseBlocks(sourceBlock)));
                 }
             }
@@ -3147,6 +3168,11 @@ public static class GraphicsRenderer
                 || node.Kind == "shape" && markdown.Count == 0)
             {
                 contentHeight = LeafHeight(node, innerWidth);
+            }
+
+            if (node.Kind is "waterfall" or "timeline")
+            {
+                contentHeight = ChartNaturalHeight(node, innerWidth);
             }
 
             if (node.Kind == "shape" && contentHeight > 0)
@@ -4081,6 +4107,11 @@ public static class GraphicsRenderer
             if (node.Kind == "bar")
             {
                 DrawBar(node, box, parent);
+            }
+
+            if (node.Kind is "waterfall" or "timeline")
+            {
+                DrawChart(node, box, parent);
             }
 
             if (node.Kind == "shape")
@@ -6712,6 +6743,39 @@ public static class GraphicsRenderer
             return new(minX, minY, maxX - minX, maxY - minY);
         }
 
+        /// <summary>
+        /// Adds the optional outer canvas inset after bounds recovery (M0027 B). A local root
+        /// canvas-inset replaces the theme inset as a whole. Root arranged dimensions are not changed.
+        /// </summary>
+        private void ApplyCanvasInset()
+        {
+            var inset = document.Root.Attributes.ContainsKey("canvas-inset")
+                ? Padding(document.Root.Attributes, "canvas-inset", 0)
+                : (
+                    Top: theme.CanvasInset[0],
+                    Right: theme.CanvasInset[1],
+                    Bottom: theme.CanvasInset[2],
+                    Left: theme.CanvasInset[3]
+                );
+
+            var nextMinX = minX - inset.Left;
+            var nextMinY = minY - inset.Top;
+            var nextMaxX = maxX + inset.Right;
+            var nextMaxY = maxY + inset.Bottom;
+
+            if (!double.IsFinite(nextMinX) || !double.IsFinite(nextMinY)
+                || !double.IsFinite(nextMaxX) || !double.IsFinite(nextMaxY))
+            {
+                Fatal(document.Root.Line, "Canvas inset produces a nonfinite canvas extent.");
+                return;
+            }
+
+            minX = nextMinX;
+            minY = nextMinY;
+            maxX = nextMaxX;
+            maxY = nextMaxY;
+        }
+
         private void IncludeBounds(VisualBounds bounds)
         {
             minX = Math.Min(minX, bounds.X);
@@ -7755,6 +7819,129 @@ public static class GraphicsRenderer
         }
 
         private double MeasureText(string text, double size) => MeasureRun(new(text), size);
+
+        /// <summary>
+        /// Parses a native waterfall or timeline body (exactly one Markdown pipe table) and stores its layout (M0027 D1/D2).
+        /// Every malformed authored value is fatal; nothing is dropped or clipped.
+        /// </summary>
+        private void RegisterChart(GraphicNode node)
+        {
+            if (node.Content.Count != 1 || node.Content[0] is not GraphicMarkdown body)
+            {
+                Fatal(node.Line, $"{node.Kind} body must be exactly one Markdown pipe table.");
+                return;
+            }
+
+            List<ChartError> errors = new();
+
+            if (!GraphicChartTables.TryParse(body, out var table, errors) || table is null)
+            {
+                FatalChartErrors(errors);
+                return;
+            }
+
+            var fontSize = Number(node.Attributes, "font-size", theme.FontSize);
+
+            Func<string, double, double> measure = MeasureText;
+
+            if (node.Kind == "waterfall")
+            {
+                if (!WaterfallChart.TryParse(table, node.Attributes.GetValueOrDefault("unit", string.Empty), errors, body.Line, out var chart)
+                    || chart is null)
+                {
+                    FatalChartErrors(errors);
+                    return;
+                }
+
+                chartLayouts[node] = new WaterfallLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight);
+            }
+            else
+            {
+                if (!TimelineChart.TryParse(table, errors, body.Line, out var chart) || chart is null)
+                {
+                    FatalChartErrors(errors);
+                    return;
+                }
+
+                chartLayouts[node] = new TimelineLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight);
+            }
+        }
+
+        private void FatalChartErrors(IEnumerable<ChartError> errors)
+        {
+            foreach (var error in errors)
+            {
+                Fatal(error.Line, error.Message);
+            }
+        }
+
+        private double ChartMinimumWidth(GraphicNode node) => chartLayouts.TryGetValue(node, out var layout)
+            ? layout switch
+            {
+                WaterfallLayout waterfall => waterfall.MinimumWidth,
+                TimelineLayout timeline => timeline.MinimumWidth,
+                _ => 0,
+            }
+            : 0;
+
+        private double ChartPreferredWidth(GraphicNode node) => chartLayouts.TryGetValue(node, out var layout)
+            ? layout switch
+            {
+                WaterfallLayout waterfall => waterfall.PreferredWidth,
+                TimelineLayout timeline => timeline.PreferredWidth,
+                _ => 0,
+            }
+            : 0;
+
+        private double ChartNaturalHeight(GraphicNode node, double width) => chartLayouts.TryGetValue(node, out var layout)
+            ? layout switch
+            {
+                WaterfallLayout waterfall => waterfall.NaturalHeight(width),
+                TimelineLayout timeline => timeline.NaturalHeight(width),
+                _ => 0,
+            }
+            : 0;
+
+        private void DrawChart(GraphicNode node, Box box, XElement parent)
+        {
+            if (!chartLayouts.TryGetValue(node, out var layout))
+            {
+                return;
+            }
+
+            switch (layout)
+            {
+                case WaterfallLayout waterfall:
+                    foreach (var element in waterfall.Draw(box.X, box.Y, box.Width, box.Height))
+                    {
+                        parent.Add(element);
+                    }
+
+                    foreach (var warning in waterfall.Warnings)
+                    {
+                        Warn(node.Line, "YADG-GRAPHIC-WARN-010", warning);
+                    }
+
+                    AppendAccessible(waterfall.Description());
+                    break;
+
+                case TimelineLayout timeline:
+                    foreach (var element in timeline.Draw(box.X, box.Y, box.Width, box.Height))
+                    {
+                        parent.Add(element);
+                    }
+
+                    AppendAccessible(timeline.Description());
+                    break;
+            }
+        }
+
+        private void AppendAccessible(string text)
+        {
+            accessibleText += (accessibleText.Length == 0 ? "" : " ") + text;
+        }
+
+        private readonly Dictionary<GraphicNode, object> chartLayouts = new(ReferenceEqualityComparer.Instance);
 
         private static (double Top, double Right, double Bottom, double Left) Padding(
             IReadOnlyDictionary<string, string> attributes,

@@ -721,13 +721,16 @@ public static class Program
 
                             degradationCount += analysis.Diagnostics.Count(d => d.IsDegradation);
 
-                            WordAuthoring.Author(
+                            foreach (var authorDiagnostic in WordAuthoring.Author(
                                 template,
                                 Path.Combine(stageOutput, Path.GetFileName(template)),
                                 loaded.Document,
                                 loaded.Values.Values,
                                 useYolo
-                            );
+                            ))
+                            {
+                                Console.Error.WriteLine(authorDiagnostic.ToString());
+                            }
 
                             written++;
                         }
@@ -1487,13 +1490,16 @@ public static class Program
                 {
                     Directory.CreateDirectory(directory);
 
-                    WordAuthoring.Author(
+                    foreach (var authorDiagnostic in WordAuthoring.Author(
                         Path.GetFullPath(templates[0]),
                         temporary,
                         analysis.Document,
                         values.Values,
                         useYolo
-                    );
+                    ))
+                    {
+                        Console.Error.WriteLine(authorDiagnostic.ToString());
+                    }
 
                     OperationCancellation.Checkpoint("document-commit");
                     File.Move(temporary, outputPath, true);
