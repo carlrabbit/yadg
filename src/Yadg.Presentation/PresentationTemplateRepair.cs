@@ -37,11 +37,12 @@ public static partial class PresentationAuthoring
         if (columns is < 1 or > 8)
             throw new ArgumentOutOfRangeException(nameof(columns), "PPTX table columns must be from 1 through 8.");
 
-        if (layout is null && component is (
-            "title"
-            or "region"
-            or "prototype"
-        ))
+        if (layout is null
+            && component is (
+                "title"
+                or "region"
+                or "prototype"
+            ))
             throw new ArgumentException($"--layout is required when --component is '{component}'.");
 
         using var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(templatePath, true);
@@ -61,11 +62,12 @@ public static partial class PresentationAuthoring
             && (layout is null || !PresentationLayouts.All[layout].Regions.Values.Contains(PresentationRegionType.Table)))
             throw new ArgumentException("--columns requires --layout targeting a table-bearing layout.");
 
-        if (columns.HasValue && component is not (
-            null
-            or "region"
-            or "prototype"
-        ))
+        if (columns.HasValue
+            && component is not (
+                null
+                or "region"
+                or "prototype"
+            ))
             throw new ArgumentException(
                 "--columns is valid only when the selected repair includes a missing table region."
             );
@@ -156,9 +158,10 @@ public static partial class PresentationAuthoring
                     $"Layout '{layoutId}' has no unique {{title}} shape to repair; select --component title."
                 );
 
-            if (title is not null && (component is null
-                or "title"
-                or "codeInline"))
+            if (title is not null
+                && (component is null
+                    or "title"
+                    or "codeInline"))
                 AddCodeSample(title, $"title {layoutId}", actions);
 
             if (component is "title" or "prototype")
@@ -489,7 +492,8 @@ public static partial class PresentationAuthoring
             }
         }
 
-        slide.Slide = new P.Slide(new P.CommonSlideData(tree), new P.ColorMapOverride(new A.MasterColorMapping())) {
+        slide.Slide = new P.Slide(new P.CommonSlideData(tree), new P.ColorMapOverride(new A.MasterColorMapping()))
+        {
             ShowMasterShapes = false
         };
 

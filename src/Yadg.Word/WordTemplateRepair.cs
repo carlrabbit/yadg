@@ -273,7 +273,8 @@ public static partial class WordAuthoring
             run.AppendChild(new Bold());
 
             run.AppendChild(
-                new FontSize {
+                new FontSize
+                {
                     Val = level == 1
                         ? "28"
                         : level == 2
@@ -370,7 +371,8 @@ public static partial class WordAuthoring
             level.AppendChild(
                 new PreviousParagraphProperties(
                     new Tabs(new TabStop { Val = TabStopValues.Left, Position = left }),
-                    new Indentation {
+                    new Indentation
+                    {
                         Left = left.ToString(System.Globalization.CultureInfo.InvariantCulture),
                         Hanging = "180"
                     }

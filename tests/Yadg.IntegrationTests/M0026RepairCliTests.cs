@@ -222,23 +222,45 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_rejects_an_occupied_missing_pptx_region_without_publishing_or_changing_input()
     {
-        using var root = new TemporaryDirectory();
+        using TemporaryDirectory root = new TemporaryDirectory();
         var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
         var input = Path.Combine(root.Path, "template.pptx");
         var output = Path.Combine(root.Path, "repaired.pptx");
+
         File.Copy(fixture, input);
+
         using (var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(input, true))
         {
-            var slide = document.PresentationPart!.SlideParts.Single(item =>
-                item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:table}}"));
-            var table = slide.Slide.Descendants<P.GraphicFrame>().Single(frame =>
-                frame.Descendants<A.Text>().Any(text => text.Text == "{{table}}"));
+            var slide = document.PresentationPart!.SlideParts.Single(
+                item =>
+                    item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:table}}")
+            );
+
+            var table = slide.Slide.Descendants<P.GraphicFrame>().Single(
+                frame =>
+                    frame.Descendants<A.Text>().Any(text => text.Text == "{{table}}")
+            );
+
             table.Remove();
             slide.Slide.Save();
         }
 
         var before = File.ReadAllBytes(input);
-        var result = RunCli(root.Path, "template", "repair", input, "--component", "region", "--layout", "table", "--columns", "4", "--output", output);
+
+        var result = RunCli(
+            root.Path,
+            "template",
+            "repair",
+            input,
+            "--component",
+            "region",
+            "--layout",
+            "table",
+            "--columns",
+            "4",
+            "--output",
+            output
+        );
 
         Assert.Equal(2, result.ExitCode);
         Assert.Empty(result.Stdout);
