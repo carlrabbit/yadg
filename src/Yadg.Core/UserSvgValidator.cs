@@ -123,7 +123,8 @@ public static class UserSvgValidator
 
         try
         {
-            XmlReaderSettings settings = new XmlReaderSettings {
+            XmlReaderSettings settings = new XmlReaderSettings
+            {
                 DtdProcessing = DtdProcessing.Prohibit,
                 XmlResolver = null,
                 MaxCharactersInDocument = MaximumBytes
@@ -188,11 +189,12 @@ public static class UserSvgValidator
                         System.Text.RegularExpressions.RegexOptions.CultureInvariant
                     )
                     || value.Any(
-                        c => char.IsControl(c) && c is not (
-                            '\t'
-                            or '\n'
-                            or '\r'
-                        )
+                        c => char.IsControl(c)
+                            && c is not (
+                                '\t'
+                                or '\n'
+                                or '\r'
+                            )
                     ))
                     return Invalid($"attribute '{name}' contains unsupported characters");
 

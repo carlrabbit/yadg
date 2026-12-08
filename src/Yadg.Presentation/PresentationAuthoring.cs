@@ -459,7 +459,12 @@ public static partial class PresentationAuthoring
                                         if (!validation.IsValid)
                                             throw new InvalidDataException(validation.Error);
 
-                                        return new PresentationSvgDiagram(content, image.Alt, image.SourcePath, Caption: image.Alt);
+                                        return new PresentationSvgDiagram(
+                                            content,
+                                            image.Alt,
+                                            image.SourcePath,
+                                            Caption: image.Alt
+                                        );
                                     }
                                     catch (Exception ex) when (
                                         ex is IOException
@@ -690,10 +695,17 @@ public static partial class PresentationAuthoring
 
             var markers = markerParagraphs;
             var slideMarkers = markers.Select(text => SlideMarker.Match(text)).Where(match => match.Success).ToArray();
+
             var codeSampleParagraphs = slidePart.Slide.Descendants<A.Paragraph>()
-                .Where(paragraph => paragraph.Descendants<A.Run>().Any(IsCodeSample))
-                .Select(paragraph => paragraph.InnerText)
-                .ToHashSet(StringComparer.Ordinal);
+                .Where(
+                    paragraph => paragraph.Descendants<A.Run>().Any(IsCodeSample)
+                )
+                .Select(
+                    paragraph => paragraph.InnerText
+                )
+                .ToHashSet(
+                    StringComparer.Ordinal
+                );
 
             if (slideMarkers.Length == 0)
             {
@@ -731,7 +743,10 @@ public static partial class PresentationAuthoring
                         && text != "{{title}}"
                         && text != "{{codeInline}}"
                         && !RegionMarker.IsMatch(text)
-                        && !(codeSampleParagraphs.Contains(text) && AnyControl.Matches(text).Cast<Match>().All(match => match.Value == "{{codeInline}}"))
+                        && !(
+                            codeSampleParagraphs.Contains(text)
+                            && AnyControl.Matches(text).Cast<Match>().All(match => match.Value == "{{codeInline}}")
+                        )
                         && !ValueToken.IsMatch(text)
                 ))
             {

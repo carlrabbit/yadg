@@ -142,154 +142,327 @@ public static class Program
     private static Command CreateTemplateCommand(Action fail)
     {
         Command template = new("template", "Inspect and explicitly repair template structure.");
-        Command repair = new("repair", "Add selected missing native structures to one DOCX or PPTX without modifying the input.");
-        Argument<FileInfo> input = new("path") { Description = "One existing local .docx or .pptx template." };
-        Option<FileInfo?> output = new("--output") { Description = "New output path; defaults to a sibling named <stem>.repaired.<extension>." };
-        Option<bool> dryRun = new("--dry-run") { Description = "Run the same repair plan and validation without publishing an output." };
-        Option<string?> component = new("--component") { Description = "Repair one role or component; omitted means the format-specific default selection." };
-        Option<string?> layout = new("--layout") { Description = "Select one PPTX layout, including a missing standard layout." };
-        Option<int?> columns = new("--columns") { Description = "Native table column count (1–8) when creating a table-bearing PPTX layout." };
+
+        Command repair = new(
+            "repair",
+            "Add selected missing native structures to one DOCX or PPTX without modifying the input."
+        );
+
+        Argument<FileInfo> input = new("path")
+        {
+            Description = "One existing local .docx or .pptx template."
+        };
+
+        Option<FileInfo?> output = new("--output")
+        {
+            Description = "New output path; defaults to a sibling named <stem>.repaired.<extension>."
+        };
+
+        Option<bool> dryRun = new("--dry-run")
+        {
+            Description = "Run the same repair plan and validation without publishing an output."
+        };
+
+        Option<string?> component = new("--component")
+        {
+            Description = "Repair one role or component; omitted means the format-specific default selection."
+        };
+
+        Option<string?> layout = new("--layout")
+        {
+            Description = "Select one PPTX layout, including a missing standard layout."
+        };
+
+        Option<int?> columns = new("--columns")
+        {
+            Description = "Native table column count (1–8) when creating a table-bearing PPTX layout."
+        };
+
         repair.Add(input);
         repair.Add(output);
         repair.Add(dryRun);
         repair.Add(component);
         repair.Add(layout);
         repair.Add(columns);
-        repair.SetAction(parse =>
-        {
-            var source = parse.GetValue(input)?.FullName;
-            var requestedOutput = parse.GetValue(output)?.FullName;
-            var isDryRun = parse.GetValue(dryRun);
-            var selectedComponent = parse.GetValue(component);
-            var selectedLayout = parse.GetValue(layout);
-            var selectedColumns = parse.GetValue(columns);
-            if (source is null) { Usage(); return; }
-            if (isDryRun && requestedOutput is not null)
+
+        repair.SetAction(
+            parse =>
             {
-                Console.Error.WriteLine("error YADG-TEMPLATE-REPAIR-001: --output cannot be combined with --dry-run.");
-                Usage();
-                return;
-            }
-            var extension = Path.GetExtension(source);
-            var isDocx = extension.Equals(".docx", StringComparison.OrdinalIgnoreCase);
-            var isPptx = extension.Equals(".pptx", StringComparison.OrdinalIgnoreCase);
-            if (!isDocx && !isPptx)
-            {
-                Console.Error.WriteLine("error YADG-TEMPLATE-REPAIR-001: template path must name a .docx or .pptx file.");
-                Usage();
-                return;
-            }
-            var docxRoles = new HashSet<string>(StringComparer.Ordinal)
-            {
-                "heading1", "heading2", "heading3", "heading4", "heading5", "heading6", "heading7", "heading8", "heading9",
-                "unordered", "ordered", "caption", "generatedTable", "codeInline", "blockquote", "codeBlock"
-            };
-            var pptxComponents = new HashSet<string>(StringComparer.Ordinal)
-            {
-                "plain", "heading", "unordered", "ordered", "codeInline", "title", "region", "prototype"
-            };
-            if (isDocx && (selectedLayout is not null || selectedColumns.HasValue
-                || selectedComponent is not null && !docxRoles.Contains(selectedComponent)))
-            {
-                Console.Error.WriteLine("error YADG-TEMPLATE-REPAIR-001: DOCX repair accepts only a DOCX style role through --component.");
-                Usage();
-                return;
-            }
-            if (isPptx && selectedComponent is not null && !pptxComponents.Contains(selectedComponent))
-            {
-                Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-001: unknown PPTX component '{selectedComponent}'.");
-                Usage();
-                return;
-            }
-            if (isPptx && selectedComponent is "title" or "region" or "prototype" && selectedLayout is null)
-            {
-                Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-001: --layout is required when --component is '{selectedComponent}'.");
-                Usage();
-                return;
-            }
-            if (isPptx && selectedLayout is not null && !PresentationLayouts.All.ContainsKey(selectedLayout))
-            {
-                Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-001: unknown PPTX layout '{selectedLayout}'.");
-                Usage();
-                return;
-            }
-            if (isPptx && selectedColumns is < 1 or > 8)
-            {
-                Console.Error.WriteLine("error YADG-TEMPLATE-REPAIR-001: --columns must be an integer from 1 through 8.");
-                Usage();
-                return;
-            }
-            if (!File.Exists(source))
-            {
-                Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-002: template does not exist: '{source}'.");
-                fail();
-                return;
-            }
-            var target = isDryRun ? null : requestedOutput ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, Path.GetFileNameWithoutExtension(source) + ".repaired" + extension);
-            try
-            {
-                var plan = RunRepairTransaction(source, target, isDryRun, stagedPath =>
+                var source = parse.GetValue(input)?.FullName;
+                var requestedOutput = parse.GetValue(output)?.FullName;
+                var isDryRun = parse.GetValue(dryRun);
+                var selectedComponent = parse.GetValue(component);
+                var selectedLayout = parse.GetValue(layout);
+                var selectedColumns = parse.GetValue(columns);
+
+                if (source is null)
                 {
-                    List<string> warnings = new();
-                    var actions = isDocx
-                        ? WordAuthoring.RepairStyles(stagedPath, selectedComponent is null ? null : [selectedComponent])
-                        : PresentationAuthoring.RepairTemplate(stagedPath, selectedComponent, selectedLayout, selectedColumns, warnings);
-                    return new RepairPlan(actions, warnings);
-                });
-                Console.WriteLine($"template repair: {(isDryRun ? "dry run" : $"output '{target}'")}");
-                Console.WriteLine($"format: {(isDocx ? "DOCX" : "PPTX")}");
-                foreach (var action in plan.Actions) Console.WriteLine($"action: {action}");
-                foreach (var warning in plan.Warnings) Console.Error.WriteLine($"warning YADG-TEMPLATE-REPAIR-003: {warning}");
-                if (plan.Actions.Count == 0) Console.WriteLine("action: no changes required");
+                    Usage();
+                    return;
+                }
+
+                if (isDryRun && requestedOutput is not null)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-TEMPLATE-REPAIR-001: --output cannot be combined with --dry-run."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                var extension = Path.GetExtension(source);
+                var isDocx = extension.Equals(".docx", StringComparison.OrdinalIgnoreCase);
+                var isPptx = extension.Equals(".pptx", StringComparison.OrdinalIgnoreCase);
+
+                if (!isDocx && !isPptx)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-TEMPLATE-REPAIR-001: template path must name a .docx or .pptx file."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                HashSet<string> docxRoles = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    "heading1",
+                    "heading2",
+                    "heading3",
+                    "heading4",
+                    "heading5",
+                    "heading6",
+                    "heading7",
+                    "heading8",
+                    "heading9",
+                    "unordered",
+                    "ordered",
+                    "caption",
+                    "generatedTable",
+                    "codeInline",
+                    "blockquote",
+                    "codeBlock"
+                };
+
+                HashSet<string> pptxComponents = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    "plain",
+                    "heading",
+                    "unordered",
+                    "ordered",
+                    "codeInline",
+                    "title",
+                    "region",
+                    "prototype"
+                };
+
+                if (isDocx
+                    && (
+                        selectedLayout is not null
+                        || selectedColumns.HasValue
+                        || selectedComponent is not null && !docxRoles.Contains(selectedComponent)
+                    ))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-TEMPLATE-REPAIR-001: DOCX repair accepts only a DOCX style role through --component."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                if (isPptx
+                    && selectedComponent is not null
+                    && !pptxComponents.Contains(selectedComponent))
+                {
+                    Console.Error.WriteLine(
+                        $"error YADG-TEMPLATE-REPAIR-001: unknown PPTX component '{selectedComponent}'."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                if (isPptx
+                    && selectedComponent is "title"
+                        or "region"
+                        or "prototype"
+                    && selectedLayout is null)
+                {
+                    Console.Error.WriteLine(
+                        $"error YADG-TEMPLATE-REPAIR-001: --layout is required when --component is '{selectedComponent}'."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                if (isPptx
+                    && selectedLayout is not null
+                    && !PresentationLayouts.All.ContainsKey(selectedLayout))
+                {
+                    Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-001: unknown PPTX layout '{selectedLayout}'.");
+                    Usage();
+                    return;
+                }
+
+                if (isPptx && selectedColumns is < 1 or > 8)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-TEMPLATE-REPAIR-001: --columns must be an integer from 1 through 8."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                if (!File.Exists(source))
+                {
+                    Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-002: template does not exist: '{source}'.");
+                    fail();
+                    return;
+                }
+
+                var target = isDryRun
+                    ? null
+                    : requestedOutput ?? Path.Combine(
+                        Path.GetDirectoryName(Path.GetFullPath(source))!,
+                        Path.GetFileNameWithoutExtension(source) + ".repaired" + extension
+                    );
+
+                try
+                {
+                    var plan = RunRepairTransaction(
+                        source,
+                        target,
+                        isDryRun,
+                        stagedPath =>
+                        {
+                            List<string> warnings = new();
+
+                            var actions = isDocx
+                                ? WordAuthoring.RepairStyles(
+                                    stagedPath,
+                                    selectedComponent is null
+                                        ? null
+                                        : [selectedComponent]
+                                )
+                                : PresentationAuthoring.RepairTemplate(
+                                    stagedPath,
+                                    selectedComponent,
+                                    selectedLayout,
+                                    selectedColumns,
+                                    warnings
+                                );
+
+                            return new RepairPlan(actions, warnings);
+                        }
+                    );
+
+                    Console.WriteLine($"template repair: {(isDryRun ? "dry run" : $"output '{target}'")}");
+                    Console.WriteLine($"format: {(isDocx ? "DOCX" : "PPTX")}");
+
+                    foreach (var action in plan.Actions)
+                        Console.WriteLine($"action: {action}");
+
+                    foreach (var warning in plan.Warnings)
+                        Console.Error.WriteLine($"warning YADG-TEMPLATE-REPAIR-003: {warning}");
+
+                    if (plan.Actions.Count == 0)
+                        Console.WriteLine("action: no changes required");
+                }
+                catch (Exception ex) when (
+                    ex is IOException
+                        or UnauthorizedAccessException
+                        or InvalidDataException
+                        or ArgumentException
+                        or NotSupportedException
+                )
+                {
+                    Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-002: {ex.Message}");
+                    fail();
+                }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
-            {
-                Console.Error.WriteLine($"error YADG-TEMPLATE-REPAIR-002: {ex.Message}");
-                fail();
-            }
-        });
+        );
+
         template.Add(repair);
         return template;
     }
 
     private sealed record RepairPlan(IReadOnlyList<string> Actions, IReadOnlyList<string> Warnings);
 
-    private static RepairPlan RunRepairTransaction(string source, string? target, bool dryRun, Func<string, RepairPlan> repair)
+    private static RepairPlan RunRepairTransaction(
+        string source,
+        string? target,
+        bool dryRun,
+        Func<string, RepairPlan> repair
+    )
     {
         var fullSource = Path.GetFullPath(source);
+
         if (target is not null)
         {
             var fullTarget = Path.GetFullPath(target);
+
             if (!Path.GetExtension(fullTarget).Equals(Path.GetExtension(fullSource), StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Output must use the same file extension as the input.");
+
             if (string.Equals(fullSource, fullTarget, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Output must not alias the input template.");
+
             var directory = Path.GetDirectoryName(fullTarget)!;
-            if (!Directory.Exists(directory)) throw new DirectoryNotFoundException($"Output parent directory does not exist: '{directory}'.");
-            if (Directory.Exists(fullTarget) || File.Exists(fullTarget)) throw new IOException($"Output already exists and will not be overwritten: '{fullTarget}'.");
+
+            if (!Directory.Exists(directory))
+                throw new DirectoryNotFoundException($"Output parent directory does not exist: '{directory}'.");
+
+            if (Directory.Exists(fullTarget) || File.Exists(fullTarget))
+                throw new IOException($"Output already exists and will not be overwritten: '{fullTarget}'.");
+
             if (File.Exists(fullTarget) && (File.GetAttributes(fullTarget) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("Output cannot be a reparse point.");
-            if (HasReparsePointInExistingPath(directory)) throw new IOException("Output path cannot traverse a reparse point.");
+
+            if (HasReparsePointInExistingPath(directory))
+                throw new IOException("Output path cannot traverse a reparse point.");
         }
 
-        var stageDirectory = dryRun ? Path.Combine(Path.GetTempPath(), "yadg-template-repair-" + Guid.NewGuid().ToString("N")) : Path.GetDirectoryName(Path.GetFullPath(target!))!;
-        if (dryRun) Directory.CreateDirectory(stageDirectory);
-        var stage = Path.Combine(stageDirectory, ".yadg-repair-" + Guid.NewGuid().ToString("N") + Path.GetExtension(fullSource));
+        var stageDirectory = dryRun
+            ? Path.Combine(Path.GetTempPath(), "yadg-template-repair-" + Guid.NewGuid().ToString("N"))
+            : Path.GetDirectoryName(Path.GetFullPath(target!))!;
+
+        if (dryRun)
+            Directory.CreateDirectory(stageDirectory);
+
+        var stage = Path.Combine(
+            stageDirectory,
+            ".yadg-repair-" + Guid.NewGuid().ToString("N") + Path.GetExtension(fullSource)
+        );
+
         try
         {
             File.Copy(fullSource, stage, overwrite: false);
             OperationCancellation.Checkpoint("template-repair-plan");
+
             var plan = repair(stage);
-            if (plan.Actions.Count == 0 && !dryRun) File.Copy(fullSource, stage, overwrite: true);
+
+            if (plan.Actions.Count == 0 && !dryRun)
+                File.Copy(fullSource, stage, overwrite: true);
+
             ValidateRepairedPackage(stage);
             OperationCancellation.Checkpoint("template-repair-commit");
-            if (!dryRun) File.Move(stage, target!, overwrite: false);
+
+            if (!dryRun)
+                File.Move(stage, target!, overwrite: false);
+
             return plan;
         }
         finally
         {
-            if (File.Exists(stage)) File.Delete(stage);
-            if (dryRun && Directory.Exists(stageDirectory)) Directory.Delete(stageDirectory, recursive: true);
+            if (File.Exists(stage))
+                File.Delete(stage);
+
+            if (dryRun && Directory.Exists(stageDirectory))
+                Directory.Delete(stageDirectory, recursive: true);
         }
     }
 
@@ -298,12 +471,16 @@ public static class Program
         if (Path.GetExtension(path).Equals(".docx", StringComparison.OrdinalIgnoreCase))
         {
             using var document = WordprocessingDocument.Open(path, false);
-            if (document.MainDocumentPart?.Document?.Body is null) throw new InvalidDataException("Repaired DOCX has no main document body.");
+
+            if (document.MainDocumentPart?.Document?.Body is null)
+                throw new InvalidDataException("Repaired DOCX has no main document body.");
         }
         else
         {
             using var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(path, false);
-            if (document.PresentationPart?.Presentation?.SlideIdList is null) throw new InvalidDataException("Repaired PPTX has no presentation slide list.");
+
+            if (document.PresentationPart?.Presentation?.SlideIdList is null)
+                throw new InvalidDataException("Repaired PPTX has no presentation slide list.");
         }
     }
 
