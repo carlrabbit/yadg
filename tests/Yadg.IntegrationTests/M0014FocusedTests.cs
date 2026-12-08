@@ -363,7 +363,10 @@ public sealed class M0014FocusedTests
 
         var sourceSvg = Path.Combine(fixture.Root, "source.svg");
 
-        File.WriteAllText(sourceSvg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\" viewBox=\"0 0 1 1\"><rect width=\"1\" height=\"1\" fill=\"#123456\"/></svg>");
+        File.WriteAllText(
+            sourceSvg,
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\" viewBox=\"0 0 1 1\"><rect width=\"1\" height=\"1\" fill=\"#123456\"/></svg>"
+        );
 
         YadgFigure fileFigure = new("source", "", "source.svg", Path.Combine(fixture.Root, "content.md"));
 
@@ -377,6 +380,7 @@ public sealed class M0014FocusedTests
         List<Diagnostic> imageDiagnostics = new();
 
         var attached = AssetValidation.AttachAndValidate(imageDocument, fixture.Root, imageDiagnostics);
+
         Assert.Empty(imageDiagnostics);
         Assert.NotNull(Assert.IsType<YadgFigure>(Assert.Single(attached.Blocks)).GeneratedSvg);
     }
