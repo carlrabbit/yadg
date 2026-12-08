@@ -87,4 +87,6 @@ Readiness review: prior draft's unspecified repair scope, transaction failure, s
 
 ## Completion note
 
-Not started.
+Implementation attempt on `planning/M0026-template-repair-svg` from accepted baseline `aab78efce0ab5cd3b63fe3f43321bc33837077b2`. Added a bounded passive user-SVG validator, exact `svg {#id caption="..."}` fence parsing for both parsers, local SVG asset resolution for DOCX/PPTX, and kind-aware PPTX ordered/unordered exemplar selection with legacy fallback. Added focused validator, fence and local-file tests. Affected normative SVG and PPTX presentation contracts were updated.
+
+Focused `M0026UserSvgTests` passed (3/3), and `dotnet build Yadg.slnx --no-restore` passed with zero warnings/errors. The complete milestone is not implemented: repair CLI, transactional CLI behavior, DOCX structural role/numbering repair, PPTX missing samples/code/layout/region/table repair, direct CLI help, required broad package checks, and final canonical validation remain outstanding. Word/PowerPoint executables were not discoverable on PATH and neither application was running during this attempt; representative native smoke checks are unverified. No release qualification or human approval was performed.

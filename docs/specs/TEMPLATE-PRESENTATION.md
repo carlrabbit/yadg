@@ -121,6 +121,12 @@ The same capability classifier is used by:
 
 ## Role contracts
 
+### PPTX list exemplars (M0026)
+
+When a presentation template provides explicit native list exemplars, unordered Markdown lists select an `a:buChar` paragraph and ordered Markdown lists select an `a:buAutoNum` paragraph. Selection prefers the exact effective level, then the first exemplar of the requested kind. Legacy native placeholder exemplars with a level but no explicit kind remain eligible after kind-specific samples; the historical first-exemplar fallback remains when the deck has no kind-specific sample. Explicit `a:buNone` paragraphs are never list exemplars. Nested lists resolve their own kind independently.
+
+This selection only chooses existing native paragraph formatting. It adds no numbering continuation, reset, or sequence semantics and does not change validation's compatibility treatment of legacy generic samples. Missing kinds are addressed only by the explicit `yadg template repair` operation.
+
 ### Ordinary/contextual paragraph
 
 Preferred source:
