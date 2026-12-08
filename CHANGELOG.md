@@ -1,10 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## 1.3.0 — 2026-12-08
 
 ### YADG 1.3.0
 
-This candidate extends the earlier 1.2 release line with a third independent SVG producer and a comprehensive offline example workspace. The publication date is assigned only at explicit publication.
+This release extends the earlier 1.2 release line with a third independent SVG producer and a comprehensive offline example workspace.
+
+Published to NuGet.org on 2026-12-08 at 08:15:23 UTC: [Yadg 1.3.0](https://www.nuget.org/packages/Yadg/1.3.0). The NuGet.org version index and a fresh isolated NuGet.org-only installation were verified; `yadg --version` reported `1.3.0`.
 
 #### Added
 

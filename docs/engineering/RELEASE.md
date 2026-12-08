@@ -261,19 +261,23 @@ Installed help and version must agree with the maintained user guides, including
 
 ## Changelog
 
-Before external publication, keep the prepared 1.3 content under:
+The M0025 candidate was kept under the prepared heading until its separately authorized publication:
 
 ```text
 ## [Unreleased]
 ```
 
-Do not fabricate a release date.
-
-An explicitly authorized publication operation later converts it to:
+The published changelog entry uses the actual date:
 
 ```text
-## 1.3.0 — <actual release date>
+## 1.3.0 — 2026-12-08
 ```
+
+## 1.3.0 NuGet.org publication record
+
+NuGet.org accepted the owner-approved Yadg 1.3.0 package on 2026-12-08 at 08:15:23 UTC. The public package page is [Yadg 1.3.0](https://www.nuget.org/packages/Yadg/1.3.0); the v3 flat-container package is `https://api.nuget.org/v3-flatcontainer/yadg/1.3.0/yadg.1.3.0.nupkg`.
+
+The submitted package was 3,160,084 bytes with SHA-256 `0F0258442C6D4780BB29E634204F712D0624AFF92D2F6BD2DBBDC0392EF570CC`, built from source revision `28849a25ee80a70deb3d8ab40cf1c1ccdc07ba25`. NuGet.org serves a repository-signed archive (3,173,173 bytes; SHA-256 `48E1B72DC03488C919CC1E85648A1881E6F62D859E46B933A33A623E0505C93E`); its 12,985-byte `.signature.p7s` is additional, and all other 45 archive entries match the approved package byte-for-byte. The feed index and package page were verified, and a fresh isolated tool installation using a NuGet.org-only source succeeded with `yadg --version` reporting `1.3.0`. No package was rebuilt or repacked for publication.
 
 ## Release evidence
 
@@ -283,7 +287,7 @@ Write ignored evidence under:
 artifacts/release/evidence/M0025/
 ```
 
-Record the full clean candidate revision, package ID/version/SHA256, DiagramForge pin, package inspection and isolated install, actual checks/results and host/runtime versions, representative native outputs and input identities, applicable reused evidence and remaining limitations, and external publication = none. One concise evidence summary is sufficient; do not require new receipt registries. Copy the exact package, representative native files, actual inputs and review instructions to the owner-designated Transfer directory as specified by M0025; verify copied bytes, keep local original, and record the folder and package hash. No Google conversion or public sharing.
+Record the full clean candidate revision, package ID/version/SHA256, DiagramForge pin, package inspection and isolated install, actual checks/results and host/runtime versions, representative native outputs and input identities, applicable reused evidence and remaining limitations, and publication status at the time of qualification. The separately authorized publication event is recorded below. One concise evidence summary is sufficient; do not require new receipt registries. Copy the exact package, representative native files, actual inputs and review instructions to the owner-designated Transfer directory as specified by M0025; verify copied bytes, keep local original, and record the folder and package hash. No Google conversion or public sharing.
 
 ## Human release review
 
@@ -298,4 +302,4 @@ Excluded from M0025:
 - Git tag;
 - publication workflow changes.
 
-A later explicitly authorized release operation consumes the validated candidate.
+M0025 qualification did not authorize external publication. A separate owner authorization later consumed the validated candidate on 2026-12-08; see the publication record above. No GitHub Release or Git tag was created.
