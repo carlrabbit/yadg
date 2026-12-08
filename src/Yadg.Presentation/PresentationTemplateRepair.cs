@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using Yadg.Core;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -74,12 +75,22 @@ public static partial class PresentationAuthoring
 
         if (layout is not null && !prototypes.ContainsKey(layout))
         {
-            if (component != "prototype")
+            if (component is not (null or "prototype"))
                 throw new InvalidDataException(
                     $"No prototype exists for layout '{layout}'; select --component prototype to create it."
                 );
 
             var created = CreatePrototype(part, layout, columns ?? 3);
+
+            var prototype = DiscoverPrototypes(part, new List<Diagnostic>(), templatePath)[layout];
+
+            if (!IsCompletePrototype(prototype, layout))
+                throw new InvalidDataException($"Created prototype '{layout}' is missing required native examples.");
+
+            var errors = new OpenXmlValidator().Validate(prototype.Slide).ToArray();
+
+            if (errors.Length > 0)
+                throw new InvalidDataException($"Created prototype '{layout}' is structurally invalid: {errors[0].Description}");
 
             part.Presentation.Save();
             return created;
@@ -184,10 +195,19 @@ public static partial class PresentationAuthoring
                     candidate => candidate.Descendants<A.Text>().Any(text => text.Text == marker)
                 ).ToArray();
 
-                if (matchingShapes.Length + matchingFrames.Length > 1)
+                var markerOccurrences = slide.Slide.Descendants<P.Shape>()
+                    .Sum(candidate => CountOccurrences(candidate.TextBody?.InnerText ?? string.Empty, marker))
+                    + slide.Slide.Descendants<P.GraphicFrame>()
+                        .Sum(candidate => CountOccurrences(candidate.Graphic?.GraphicData?.GetFirstChild<A.Table>()?.InnerText ?? string.Empty, marker));
+
+                if (markerOccurrences > 1)
                     throw new InvalidDataException(
                         $"Layout '{layoutId}' has duplicate region markers for '{region.Key}'."
                     );
+
+                if (region.Value == PresentationRegionType.Table && matchingShapes.Length > 0
+                    || region.Value != PresentationRegionType.Table && matchingFrames.Length > 0)
+                    throw new InvalidDataException($"Layout '{layoutId}' has a wrongly typed region marker for '{region.Key}'.");
 
                 if (matchingShapes.Length + matchingFrames.Length == 0
                     && layout is null
@@ -221,11 +241,17 @@ public static partial class PresentationAuthoring
                             CreateTableFrame(part, rect, columns ?? 3, id: NextShapeId(slide.Slide, layoutId))
                         );
 
+                        AddTableCodeSamples(
+                            slide.Slide.Descendants<P.GraphicFrame>().Last(),
+                            layoutId,
+                            actions
+                        );
+
                         actions.Add($"native table region added to {layoutId}/{region.Key}");
                     }
                     else
                     {
-                        AddMissingShape(
+                        var created = AddMissingShape(
                             part,
                             slide,
                             layoutId,
@@ -237,10 +263,22 @@ public static partial class PresentationAuthoring
                         actions.Add(
                             $"{region.Value.ToString().ToLowerInvariant()} region added to {layoutId}/{region.Key}"
                         );
+
+                        if (region.Value == PresentationRegionType.Text)
+                        {
+                            AddPlainSample(created, layoutId, region.Key, actions);
+                            AddHeadingSample(created, layoutId, region.Key, actions);
+                            AddListSample(created, layoutId, region.Key, ordered: false, actions);
+                            AddListSample(created, layoutId, region.Key, ordered: true, actions);
+                            AddCodeSample(created, $"region {layoutId}/{region.Key}", actions);
+                        }
                     }
 
                     continue;
                 }
+
+                if (region.Value != PresentationRegionType.Text)
+                    continue;
 
                 var shape = matchingShapes.SingleOrDefault();
 
@@ -266,7 +304,10 @@ public static partial class PresentationAuthoring
             }
 
             foreach (var frame in slide.Slide.Descendants<P.GraphicFrame>().Where(
-                candidate => candidate.Graphic?.GraphicData?.GetFirstChild<A.Table>() is not null
+                candidate => PresentationLayouts.All[layoutId].Regions.Any(
+                    region => region.Value == PresentationRegionType.Table
+                        && CountOccurrences(candidate.Graphic?.GraphicData?.GetFirstChild<A.Table>()?.InnerText ?? string.Empty, $"{{{{{region.Key}}}}}") == 1
+                )
             ))
             {
                 if (component is null
@@ -274,6 +315,8 @@ public static partial class PresentationAuthoring
                     or "codeInline")
                     AddTableCodeSamples(frame, layoutId, actions);
             }
+
+            ValidateRepairScope(slide, layoutId, component);
 
             slide.Slide.Save();
         }
@@ -922,10 +965,89 @@ public static partial class PresentationAuthoring
         if (shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == expected))
             return;
 
-        var sample = NewSampleFromShape(shape, "List item", 1800, ordered ? 2 : 1);
+        for (var level = 0; level < 9; level++)
+        {
+            var sample = NewSampleFromShape(shape, "List item", 1800, ordered ? 2 : 1);
+            var properties = sample.ParagraphProperties!;
+            properties.Level = level;
+            properties.LeftMargin = (level + 1) * 228600;
+            properties.Indent = -114300;
+            InsertSample(shape, sample);
+        }
 
-        InsertSample(shape, sample);
         actions.Add($"{(ordered ? "ordered" : "unordered")} list sample added to {layout}/{region}");
+    }
+
+    private static int CountOccurrences(string text, string value)
+    {
+        var count = 0;
+        var offset = 0;
+
+        while ((offset = text.IndexOf(value, offset, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            offset += value.Length;
+        }
+
+        return count;
+    }
+
+    private static void ValidateRepairScope(SlidePart slide, string layout, string? component)
+    {
+        var titleOccurrences = slide.Slide.Descendants<P.Shape>()
+            .Sum(shape => CountOccurrences(shape.TextBody?.InnerText ?? string.Empty, "{{title}}"));
+
+        if (component is null or "title" or "prototype" && titleOccurrences > 1)
+            throw new InvalidDataException($"Layout '{layout}' has duplicate title markers.");
+
+        foreach (var region in PresentationLayouts.All[layout].Regions)
+        {
+            var token = $"{{{{{region.Key}}}}}";
+            var shapeCount = slide.Slide.Descendants<P.Shape>()
+                .Sum(shape => CountOccurrences(shape.TextBody?.InnerText ?? string.Empty, token));
+            var tableCount = slide.Slide.Descendants<P.GraphicFrame>()
+                .Sum(frame => CountOccurrences(frame.Graphic?.GraphicData?.GetFirstChild<A.Table>()?.InnerText ?? string.Empty, token));
+            var expected = region.Value == PresentationRegionType.Table ? tableCount : shapeCount;
+            var wrongType = region.Value == PresentationRegionType.Table ? shapeCount : tableCount;
+
+            if (expected > 1 || wrongType > 0)
+                throw new InvalidDataException($"Layout '{layout}' has a duplicate or wrongly typed marker for '{region.Key}'.");
+
+            if (component is "plain" or "heading" or "unordered" or "ordered" or "codeInline"
+                && region.Value != PresentationRegionType.Text)
+                continue;
+
+            if (region.Value != PresentationRegionType.Text || expected == 0)
+                continue;
+
+            var shape = slide.Slide.Descendants<P.Shape>().Single(candidate =>
+                CountOccurrences(candidate.TextBody?.InnerText ?? string.Empty, token) == 1);
+
+            if (component is null or "region" or "prototype" or "plain")
+                if (!RepairSamples(shape).Any(sample => !IsBulletParagraph(sample)))
+                    throw new InvalidDataException($"Repaired text region '{layout}/{region.Key}' has no plain sample.");
+
+            if (component is null or "region" or "prototype" or "heading")
+                if (!HasHeadingExample(shape.TextBody!, region.Key))
+                    throw new InvalidDataException($"Repaired text region '{layout}/{region.Key}' has no heading sample.");
+
+            if (component is null or "region" or "prototype" or "unordered")
+                if (!shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == 1))
+                    throw new InvalidDataException($"Repaired text region '{layout}/{region.Key}' has no unordered-list sample.");
+
+            if (component is null or "region" or "prototype" or "ordered")
+                if (!shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == 2))
+                    throw new InvalidDataException($"Repaired text region '{layout}/{region.Key}' has no ordered-list sample.");
+
+            if (component is null or "region" or "prototype" or "codeInline")
+                if (CountCodeSamples(shape) != 1)
+                    throw new InvalidDataException($"Repaired text region '{layout}/{region.Key}' has no unique inline-code sample.");
+        }
+
+        var errors = new OpenXmlValidator().Validate(slide.Slide).ToArray();
+
+        if (errors.Length > 0)
+            throw new InvalidDataException($"Repaired prototype '{layout}' is structurally invalid: {errors[0].Description}");
     }
 
     private static A.Paragraph NewSample(

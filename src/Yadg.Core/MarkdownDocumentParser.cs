@@ -619,7 +619,7 @@ public static class MarkdownDocumentParser
                 );
 
                 var body = fenced.Lines.ToString();
-                var validation = UserSvgValidator.Validate(body);
+                var validation = GeneratedSvgValidator.Validate(body);
 
                 if (!match.Success || !validation.IsValid)
                 {

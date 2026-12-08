@@ -150,7 +150,9 @@ public static partial class WordAuthoring
         if (finalMetadataDiagnostics.Any(diagnostic => diagnostic.IsError))
             throw new InvalidDataException(string.Join(Environment.NewLine, finalMetadataDiagnostics));
 
-        var expectedVersion = originalMetadata.Version == 0 ? 1 : originalMetadata.Version;
+        var expectedVersion = originalMetadata.Version == 0 && repairedStyleIds.Count > 0
+            ? 1
+            : originalMetadata.Version;
 
         if (finalMetadata.Version != expectedVersion
             || !DictionaryEquals(finalMetadata.PrototypeBindings, originalMetadata.PrototypeBindings))

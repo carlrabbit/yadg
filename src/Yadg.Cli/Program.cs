@@ -170,7 +170,7 @@ public static class Program
 
         Option<string?> layout = new("--layout")
         {
-            Description = "Select one PPTX layout, including a missing standard layout."
+            Description = "Select one PPTX layout; if missing, --layout alone creates its complete standard prototype."
         };
 
         Option<int?> columns = new("--columns")

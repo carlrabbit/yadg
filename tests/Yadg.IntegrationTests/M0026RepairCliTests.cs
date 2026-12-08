@@ -20,6 +20,7 @@ public sealed class M0026RepairCliTests
         Assert.Equal(0, help.ExitCode);
         Assert.Contains("--dry-run", help.Stdout, StringComparison.Ordinal);
         Assert.Contains("--component", help.Stdout, StringComparison.Ordinal);
+        Assert.Contains("complete standard prototype", help.Stdout, StringComparison.Ordinal);
         Assert.Empty(help.Stderr);
         File.WriteAllText(Path.Combine(root.Path, "YADG.md"), "not: [valid workspace configuration");
 
@@ -217,6 +218,104 @@ public sealed class M0026RepairCliTests
 
         Assert.Single(created.GetPartsOfType<SlideLayoutPart>());
         Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(created.Slide));
+    }
+
+    [Fact]
+    public void Repair_cli_creates_missing_layout_without_component_and_word_noop_without_frontmatter_is_byte_identical()
+    {
+        using TemporaryDirectory root = new TemporaryDirectory();
+        var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
+        var input = Path.Combine(root.Path, "template.pptx");
+        var output = Path.Combine(root.Path, "repaired.pptx");
+        File.Copy(fixture, input);
+
+        using (var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(input, true))
+        {
+            var contentSlide = document.PresentationPart!.SlideParts.Single(slide =>
+                slide.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:content}}"));
+            foreach (var shape in contentSlide.Slide.Descendants<P.Shape>().Where(shape => shape.TextBody?.InnerText.Contains("{{", StringComparison.Ordinal) == true).ToArray())
+                shape.Remove();
+            foreach (var frame in contentSlide.Slide.Descendants<P.GraphicFrame>().Where(frame => frame.Descendants<A.Text>().Any(text => text.Text.Contains("{{", StringComparison.Ordinal))).ToArray())
+                frame.Remove();
+            contentSlide.Slide.Save();
+
+            document.PresentationPart.Presentation.Save();
+        }
+
+        var repaired = RunCli(root.Path, "template", "repair", input, "--layout", "content", "--output", output);
+        Assert.Equal(0, repaired.ExitCode);
+        Assert.Contains("native prototype slide added for content", repaired.Stdout, StringComparison.Ordinal);
+        using (var package = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(output, false))
+            Assert.Contains(package.PresentationPart!.SlideParts, slide => slide.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:content}}"));
+
+        var formatOnlyOutput = Path.Combine(root.Path, "formatting-only.pptx");
+        var formatOnly = RunCli(root.Path, "template", "repair", input, "--layout", "content", "--component", "plain", "--output", formatOnlyOutput);
+        Assert.Equal(2, formatOnly.ExitCode);
+        Assert.False(File.Exists(formatOnlyOutput));
+
+        var wordFixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0010", "word-origin.docx");
+        var wordInput = Path.Combine(root.Path, "no-frontmatter.docx");
+        var wordOutput = Path.Combine(root.Path, "no-frontmatter-repaired.docx");
+        File.Copy(wordFixture, wordInput);
+        using (var document = WordprocessingDocument.Open(wordInput, true))
+        {
+            var body = document.MainDocumentPart!.Document!.Body!;
+            foreach (var paragraph in body.Elements<Paragraph>().Where(paragraph => paragraph.InnerText.Contains("{{yadg:", StringComparison.Ordinal)).ToArray())
+                paragraph.Remove();
+            document.MainDocumentPart.Document.Save();
+        }
+
+        var wordBefore = File.ReadAllBytes(wordInput);
+        var noOp = RunCli(root.Path, "template", "repair", wordInput, "--component", "heading1", "--output", wordOutput);
+        Assert.Equal(0, noOp.ExitCode);
+        Assert.Contains("no changes required", noOp.Stdout, StringComparison.Ordinal);
+        Assert.Equal(wordBefore, File.ReadAllBytes(wordInput));
+        Assert.Equal(wordBefore, File.ReadAllBytes(wordOutput));
+    }
+
+    [Fact]
+    public void Repair_cli_rejects_duplicate_single_shape_marker_and_wrong_typed_region_transactionally()
+    {
+        using TemporaryDirectory root = new TemporaryDirectory();
+        var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
+
+        foreach (var duplicate in new[] { true, false })
+        {
+            var input = Path.Combine(root.Path, duplicate ? "duplicate.pptx" : "wrong-type.pptx");
+            var output = Path.Combine(root.Path, duplicate ? "duplicate-out.pptx" : "wrong-type-out.pptx");
+            File.Copy(fixture, input);
+
+            using (var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(input, true))
+            {
+                if (duplicate)
+                {
+                    var slide = document.PresentationPart!.SlideParts.Single(item => item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:content}}"));
+                    var text = slide.Slide.Descendants<A.Text>().Single(item => item.Text == "{{content}}");
+                    text.Text = "{{content}}{{content}}";
+                    slide.Slide.Save();
+                }
+                else
+                {
+                    var slide = document.PresentationPart!.SlideParts.Single(item => item.Slide.Descendants<P.Shape>().Any(shape => shape.TextBody?.InnerText == "{{slide:table}}"));
+                    slide.Slide.Descendants<P.GraphicFrame>().Single(frame => frame.Graphic?.GraphicData?.GetFirstChild<A.Table>()?.InnerText.Contains("{{table}}", StringComparison.Ordinal) == true).Remove();
+                    var title = (P.Shape)slide.Slide.Descendants<P.Shape>().Single(shape => shape.TextBody?.InnerText.Contains("{{title}}", StringComparison.Ordinal) == true).CloneNode(true);
+                    title.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = slide.Slide.Descendants<P.Shape>().Max(shape => shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id!.Value) + 1;
+                    title.TextBody!.Descendants<A.Text>().First().Text = "{{table}}";
+                    slide.Slide.CommonSlideData!.ShapeTree!.Append(title);
+                    slide.Slide.Save();
+                }
+            }
+
+            var before = File.ReadAllBytes(input);
+            var result = duplicate
+                ? RunCli(root.Path, "template", "repair", input, "--layout", "content", "--component", "plain", "--output", output)
+                : RunCli(root.Path, "template", "repair", input, "--layout", "table", "--component", "region", "--output", output);
+
+            Assert.Equal(2, result.ExitCode);
+            Assert.Empty(result.Stdout);
+            Assert.False(File.Exists(output));
+            Assert.Equal(before, File.ReadAllBytes(input));
+        }
     }
 
     [Fact]

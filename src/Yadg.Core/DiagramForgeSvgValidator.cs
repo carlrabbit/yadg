@@ -23,7 +23,7 @@ public static class GeneratedSvgValidator
 }
 
 /// <summary>
-/// Validates SVG produced by the embedded DiagramForge renderer as passive, self-contained vector art.
+/// Validates SVG as passive, self-contained vector art for both generated producers and user-authored embedding.
 /// Legitimate local features (defs, gradients, markers, text/tspan, transforms, local fragment references)
 /// are accepted; scripts, event handlers, foreignObject, external or non-fragment URL references, DTDs and
 /// invalid intrinsic dimensions are rejected rather than stripped.
@@ -56,6 +56,10 @@ public static partial class DiagramForgeSvgValidator
     private static readonly Regex UrlFunction = UrlFunctionPattern();
     private static readonly Regex LocalUrlTarget = LocalUrlTargetPattern();
     private static readonly Regex ViewBox = ViewBoxPattern();
+    private static readonly Regex XmlEncoding = new(
+        @"\A<\?xml\s+[^?]*\bencoding\s*=\s*(['""])(?<encoding>[^'""]+)\1[^?]*\?>",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+    );
 
     public static SvgValidationResult Validate(string svg)
     {
@@ -63,6 +67,12 @@ public static partial class DiagramForgeSvgValidator
         {
             return Invalid("the output is empty");
         }
+
+        var declaration = XmlEncoding.Match(svg);
+
+        if (declaration.Success
+            && !string.Equals(declaration.Groups["encoding"].Value, "UTF-8", StringComparison.OrdinalIgnoreCase))
+            return Invalid("the XML declaration must match UTF-8 SVG content");
 
         XDocument document;
 
@@ -131,6 +141,11 @@ public static partial class DiagramForgeSvgValidator
 
                 var name = attribute.Name.LocalName;
                 var value = attribute.Value;
+
+                if (attribute.Name == XName.Get("base", "http://www.w3.org/XML/1998/namespace"))
+                {
+                    return Invalid("xml:base can redirect local SVG references");
+                }
 
                 if (attribute.Name.NamespaceName.Length == 0
                     && name.StartsWith("on", StringComparison.OrdinalIgnoreCase))

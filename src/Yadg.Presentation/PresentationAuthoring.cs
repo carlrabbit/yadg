@@ -439,9 +439,6 @@ public static partial class PresentationAuthoring
 
                                             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                                             {
-                                                if (memory.Length + read > UserSvgValidator.MaximumBytes)
-                                                    throw new InvalidDataException("SVG exceeds the 2 MiB limit.");
-
                                                 memory.Write(buffer, 0, read);
                                             }
 
@@ -454,7 +451,7 @@ public static partial class PresentationAuthoring
                                             bytes.AsSpan(offset)
                                         );
 
-                                        var validation = UserSvgValidator.Validate(content);
+                                        var validation = GeneratedSvgValidator.Validate(content);
 
                                         if (!validation.IsValid)
                                             throw new InvalidDataException(validation.Error);

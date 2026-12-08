@@ -492,7 +492,7 @@ public static class PresentationMarkdownParser
             {
                 var match = SvgInfo.Match(info);
                 var svg = fenced.Lines.ToString();
-                var validation = UserSvgValidator.Validate(svg);
+                var validation = GeneratedSvgValidator.Validate(svg);
 
                 if (!match.Success || !validation.IsValid)
                 {

@@ -139,18 +139,15 @@ public static class AssetValidation
                     figure.SourcePath
                 ));
 
-            if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || info.Length > UserSvgValidator.MaximumBytes)
+            if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
                 return (null, new(
                     "YADG-SVG-USER-002",
-                    "SVG asset is linked or exceeds the 2 MiB limit.",
+                    "SVG asset is linked.",
                     true,
                     fullPath
                 ));
 
             using FileStream stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-            if (stream.Length > UserSvgValidator.MaximumBytes)
-                return (null, new("YADG-SVG-USER-002", "SVG asset exceeds the 2 MiB limit.", true, fullPath));
 
             using MemoryStream memory = new MemoryStream();
             byte[] buffer = new byte[8192];
@@ -158,9 +155,6 @@ public static class AssetValidation
 
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
             {
-                if (memory.Length + read > UserSvgValidator.MaximumBytes)
-                    return (null, new("YADG-SVG-USER-002", "SVG asset exceeds the 2 MiB limit.", true, fullPath));
-
                 memory.Write(buffer, 0, read);
             }
 
@@ -178,7 +172,7 @@ public static class AssetValidation
                 return (null, new("YADG-SVG-USER-001", "SVG file must be UTF-8 encoded.", true, fullPath));
             }
 
-            var validation = UserSvgValidator.Validate(content);
+            var validation = GeneratedSvgValidator.Validate(content);
 
             return validation.IsValid
                 ? (content, null)
