@@ -134,4 +134,27 @@ Update directly affected normative native graphics overview, grammar/layout/them
 
 ## Completion note
 
-Pending implementation.
+**Status:** implemented on `planning/M0027-graphics-followup`; the DiagramForge pin is `1f79fa8d34974a20e7566f9bdb90ccbf38d6dbf4` (previous pin `cbb84ee`, recorded in the Transfer `RESULTS.md`).
+
+**Verification**
+
+- `./eng/validate.ps1` exits 0: Yadg.IntegrationTests 311/311 passed (includes the new `M0027A2StateLabelTests`); M0012 fixture provenance and hashes verified; repository hygiene verified.
+- `./eng/check-diagramforge.ps1 -Strict` passes at `1f79fa8`; the fork submodule is clean at that commit.
+- Fork focused tests cover the state-label viewport, corridor routing (three three-segment paths for the milestone fixture) and the no-marker flowchart case; the fork suite reported 1134 passing.
+- Independent Chromium measurement of the pinned state fixture: labels inside the viewBox, no label/node or label/label overlaps for the reported case, reverse transitions distinguishable.
+- Visual evidence: state before/after, inset comparison, positive and crossing-zero waterfall, and timeline SVGs were produced under `G:/My Drive/Transfer/YADG-M0027/svg/`; representative `office/report.docx` and `office/overview.pptx` plus `review/embedded-figures-gallery.png` were produced and checked against the embedded SVG bytes.
+
+**Limitations**
+
+- Labels that cross unrelated edge paths are not systematically avoided; the placement search resolves node, lane and connector-strip overlaps only.
+- No fixture currently produces the unresolved-label warning path, so the forwarded warning is covered by code inspection, not by a test. The warning code is retained.
+- The packaged DiagramForge.dll was initially built from a stale fork build (hash `6ccf…`). A fresh pack from the same sources produces `f003…`, and the embedded output is then correct. `validate.ps1` does not detect a stale embedded DLL; this is recorded as a gap, not a fixed check.
+- PowerPoint visual inspection of the generated deck was not completed in this session; the PPTX validates structurally and contains the native waterfall slide, but its rendered appearance is unverified.
+- The M0026 user-SVG drawing-ID discriminator is not part of this branch; the later M0026 integration owns that check.
+
+**Workbench outcome**
+
+- The M0027 session was exported and sanitized: `workbench/M0027-session-report.md` and `workbench/M0027-session-export.json` are in `G:/My Drive/Transfer/YADG-M0027/`, with a local copy under `C:/AgentTrace/YADG/reports/`.
+- Commits on this branch omit a model-identifier co-author line, because repository rules forbid model identifiers in committed artifacts; this is disclosed here rather than added to commits.
+
+**Ledger:** the nine seeded IDs (AC-01 to AC-07, DOC-01, DOC-02) are reconciled against this note in the local `.execution/M0027.md`, which remains untracked by design.

@@ -43,7 +43,7 @@ Theme additions to consolidate: icon default size 24, strokeWidth 1.5, inlineSiz
 
 ## Agreed final primitive scope — shape and bar
 
-Owner accepted both additions on 2026-12-06. Ten directive kinds are the v1 design boundary; no more specialized primitives without an identified reference need. The following rules define the v1 target contract.
+Owner accepted both additions on 2026-12-06. Ten directive kinds were the v1 design boundary. M0027 extends it by exactly two discrete leaves, `waterfall` and `timeline` (see below); no other specialized primitives are added without an identified reference need. Arbitrary charts, XY plots, Gantt charts and calendar or elapsed-time axes remain excluded. The following rules define the v1 target contract.
 
 ### Shapes
 
@@ -76,3 +76,14 @@ Empty body, exactly one value or segments, required max. All finite invariant-de
 ### Theme additions
 
 Shape default fill=$surface, stroke=$border, strokeWidth=1, padding=8, inherited base text; same card semantic fills/strokes for accent/positive/updated/negative/error (text color inherited). Bar defaults fill=$accent, trackColor=$subtle, height=12; role fill palette accent/positive/updated/negative (error same negative), muted=$border, summary=$connector. Theme can patch shape paint/text/padding and bar fill/trackColor/height; not shape kind, circle size, data or max. Shape local style/fill/stroke/stroke-width/padding/font-role/font-size/font-weight/font-style/color; bar local style/fill/track-color and structural sizing. Resolve defaults before measurement. Built-in palettes share geometry. Preserve earlier warning policy. No new dedicated badge, timeline or annotation primitive.
+
+## M0027 discrete leaves: waterfall and timeline
+
+Owner-accepted under M0027 (D1 and D2). Both are composable leaves under existing containers. Neither is a new root kind. Both use the ordinary leaf sizing, placement, identity, side anchors and inherited typography. Both use only the existing palette roles (accent, positive/negative, muted, connector and rule colours).
+
+- `waterfall`: exactly one pipe table with the case-sensitive header `Label | Kind | Value`. `Kind` is `start`, `change`, `subtotal` or `end`. The first row is `start`, the last is `end`, there is at least one `change`, and `subtotal` rows may appear only between them. `start`, `subtotal` and `end` are absolute balances. `change` is a signed delta. A `subtotal` or `end` must equal the running balance exactly, using checked decimal arithmetic; a mismatch is fatal at the row's location. Values are invariant signed decimals with no separators or exponents. The vertical axis includes zero and every interval endpoint and uses 1, 2 or 5 times a power of ten, with about four to six intervals. An all-zero figure uses `[-1, 1]`. Bars span zero to their absolute value, changes span previous to next, and connectors run between successive steps. A change too small to resolve at SVG precision keeps its exact label and raises a presentation warning. Its ticks are never inflated.
+- `timeline`: exactly one pipe table. The first header is `Lane`. The remaining headers are unique, nonempty slot labels, kept as literal strings with no date parsing or chronology. Each lane is unique and nonempty. An empty cell draws no marker. A cell with a literal label, including `0`, draws one marker. Slots have equal width. Markers are opaque and mask the lane rules. The accessible description records lane, slot and literal event value.
+
+Both leaves reject excess or missing cells with the existing Markdig pipe-table discriminator, and both reject non-plain inline markup. Neither infers domain sign, status or colour.
+
+Excluded from both: arbitrary charts, XY plots, Gantt charts, calendar axes, per-record colours, per-event anchors, and any new annotation language.
