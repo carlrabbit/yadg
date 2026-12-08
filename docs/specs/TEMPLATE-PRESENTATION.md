@@ -127,6 +127,16 @@ When a presentation template provides explicit native list exemplars, unordered 
 
 This selection only chooses existing native paragraph formatting. It adds no numbering continuation, reset, or sequence semantics and does not change validation's compatibility treatment of legacy generic samples. Missing kinds are addressed only by the explicit `yadg template repair` operation.
 
+## Explicit PPTX structural repair (M0026)
+
+`yadg template repair <template.pptx>` is opt-in. By default it fills missing plain-text, heading, unordered-list, ordered-list and inline-code examples in recognized existing prototypes, without rewriting present examples, slide order, masters, layouts, themes, or unrelated shapes. It warns when a recognized prototype lacks a title or region marker; use `--layout <id>` to explicitly repair all missing structures in that layout. `--component plain|heading|unordered|ordered|codeInline` selects one formatting sample; `--component title|region` requires `--layout`. Malformed or duplicate markers within the selected prototype are conflicts. Existing unknown/unmarked slides remain in place.
+
+`--component prototype --layout <id>` creates only a missing standard prototype. It adds a native editable slide related to an existing blank layout when available, otherwise the first layout in the first presentation master. It does not import masters or clone another prototype. The new slide suppresses master shapes, uses the approved normalized title and region geometry, and contains only native PowerPoint text shapes and editable tables. All sixteen standard layout IDs are supported. A missing selected layout with a formatting-only component fails; an existing incomplete prototype requires an explicit `title` or `region` repair.
+
+New text-region examples use plain `Body text` at 18 pt, a bold 22 pt `Content heading`, and explicit native level-zero U+2022 and Arabic-period list paragraphs. Their geometry uses 228,600 EMU left margin and −114,300 EMU hanging indent; newly added nested levels use the same per-level margin increments. A separate code-only paragraph contains exactly one Consolas 18 pt `{{codeInline}}` run. Table regions are native 2-row, unmerged tables with an equal-width grid, a top-left `{{table}}` marker, sample text elsewhere, and code examples in each cell. `--columns` accepts 1–8 only when a selected table-bearing layout needs a table; existing tables are never resized.
+
+When explicitly adding a title or region to an existing prototype, repair uses the same normalized rectangles as a new prototype and never repositions existing shapes. If the proposed area overlaps bounded content, a grouped shape or unknown bounds prevent a safe placement, repair fails with placement guidance. New structures use the selected layout and its existing theme relationship. Strict authoring remains the independent check that the resulting prototype can serve authored content.
+
 ### Ordinary/contextual paragraph
 
 Preferred source:

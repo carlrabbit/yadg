@@ -2,6 +2,8 @@
 
 **M0019 specialization:** `docs/specs/CROSS-FORMAT-AUTHORING.md` supersedes this M0018 contract solely for the explicitly added shared Markdown policies and value/diagram/YOLO handling, optional explicitly configured direct commands, and selected-deck CLI. The M0019 statement that an explicit `--config` may authorize producer execution is retired by M0021: no external producer runs, and DiagramForge renders in process. All other prototype, layout, typed-region, geometry and result-set rules remain unchanged.
 
+**M0026 specialization:** The opt-in `yadg template repair` command may add native prototype structures and formatting samples under the bounded construction rules in [template presentation](TEMPLATE-PRESENTATION.md). Normal `check` and `build` remain non-repairing, and repair does not automate Office or recover arbitrary package corruption.
+
 ## Ownership and boundary
 
 YADG creates editable PPTX presentations from Markdown and ordinary prepared PPTX templates. Markdown owns slide order, titles, semantic content and logical layout/region selection. A reusable prototype slide in the PPTX owns shape positions, page/master/theme styling, static artwork, fonts and formatting examples. YADG duplicates the selected prototype in source order and fills designated regions; it does not generate CSS/HTML slides, rasterize a slide, require Office to author PPTX, or derive geometry from Markdown. This is a presentation output path, not a change to existing DOCX semantics.

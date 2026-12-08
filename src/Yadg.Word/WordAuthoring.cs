@@ -141,7 +141,7 @@ public sealed class WordAuthoringException(Diagnostic diagnostic) : Exception(di
     public Diagnostic Diagnostic { get; } = diagnostic;
 }
 
-public static class WordAuthoring
+public static partial class WordAuthoring
 {
     private static readonly Regex TagLike = new(@"\{\{[^{}]*\}\}", RegexOptions.Compiled);
 

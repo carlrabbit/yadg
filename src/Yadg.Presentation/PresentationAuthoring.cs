@@ -27,7 +27,7 @@ public sealed record PresentationAnalysis(PresentationDocument Document, IReadOn
     public bool IsValid => Diagnostics.All(diagnostic => !diagnostic.IsError) && Document.IsValid;
 }
 
-public static class PresentationAuthoring
+public static partial class PresentationAuthoring
 {
     private static readonly Regex SlideMarker = new(
         @"^\{\{slide:(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\}$",
@@ -459,7 +459,7 @@ public static class PresentationAuthoring
                                         if (!validation.IsValid)
                                             throw new InvalidDataException(validation.Error);
 
-                                        return new PresentationSvgDiagram(content, image.Alt, image.SourcePath);
+                                        return new PresentationSvgDiagram(content, image.Alt, image.SourcePath, Caption: image.Alt);
                                     }
                                     catch (Exception ex) when (
                                         ex is IOException
@@ -690,6 +690,10 @@ public static class PresentationAuthoring
 
             var markers = markerParagraphs;
             var slideMarkers = markers.Select(text => SlideMarker.Match(text)).Where(match => match.Success).ToArray();
+            var codeSampleParagraphs = slidePart.Slide.Descendants<A.Paragraph>()
+                .Where(paragraph => paragraph.Descendants<A.Run>().Any(IsCodeSample))
+                .Select(paragraph => paragraph.InnerText)
+                .ToHashSet(StringComparer.Ordinal);
 
             if (slideMarkers.Length == 0)
             {
@@ -727,6 +731,7 @@ public static class PresentationAuthoring
                         && text != "{{title}}"
                         && text != "{{codeInline}}"
                         && !RegionMarker.IsMatch(text)
+                        && !(codeSampleParagraphs.Contains(text) && AnyControl.Matches(text).Cast<Match>().All(match => match.Value == "{{codeInline}}"))
                         && !ValueToken.IsMatch(text)
                 ))
             {

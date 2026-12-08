@@ -477,6 +477,11 @@ public static class PresentationMarkdownParser
         if (block is FencedCodeBlock fenced)
         {
             var info = fenced.Info?.Trim() ?? string.Empty;
+            if (sourceLines is not null && block.Line >= 0 && block.Line < sourceLines.Length)
+            {
+                var opening = Regex.Match(sourceLines[block.Line], @"^\s*(?:`{3,}|~{3,})(?<info>.*)$");
+                if (opening.Success) info = opening.Groups["info"].Value.Trim();
+            }
 
             if (info.StartsWith("svg", StringComparison.Ordinal))
             {

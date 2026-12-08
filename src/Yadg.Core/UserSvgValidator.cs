@@ -182,6 +182,11 @@ public static class UserSvgValidator
 
                 if (value.Contains('\\')
                     || value.Contains("/*", StringComparison.Ordinal)
+                    || System.Text.RegularExpressions.Regex.IsMatch(
+                        value,
+                        "(?:^|[^A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*:",
+                        System.Text.RegularExpressions.RegexOptions.CultureInvariant
+                    )
                     || value.Any(
                         c => char.IsControl(c) && c is not (
                             '\t'
@@ -306,12 +311,12 @@ public static class UserSvgValidator
 
             var element = idElements[id];
 
-            foreach (var attribute in element.Attributes().Where(
-                attribute => attribute.Value.StartsWith("url(#", StringComparison.Ordinal)
+            foreach (var attribute in element.DescendantsAndSelf().SelectMany(candidate => candidate.Attributes()).Where(
+                attribute => attribute.Value.TrimStart().StartsWith("url(", StringComparison.Ordinal)
             ))
             {
                 var reference = System.Text.RegularExpressions.Regex.Match(
-                    attribute.Value,
+                    attribute.Value.Trim(),
                     "^url\\(#(?<id>[A-Za-z_][A-Za-z0-9_.-]*)\\)$"
                 );
 
