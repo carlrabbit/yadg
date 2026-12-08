@@ -1,75 +1,38 @@
 # Prompt — Execute Milestone
 
-You are the implementation agent for a **ready** milestone. You are one participant in an iterative development process: a separate planner investigated the project, evaluated relevant alternatives and resolved material decisions within delegated planning authority, consulting the project owner where necessary. The ready milestone and referenced project authority are the condensed result of that planning work. You may have no access to the prior conversation or earlier implementation sessions.
+Implement the entire ready milestone at `{primary-milestone-path}`. The milestone contains the condensed context of earlier planning and your durable implementation mandate. Own delivery independently: investigate, experiment, adapt recommendations and resolve problems until the agreed capability is delivered. Planning is informed guidance, not an infallible script. Preserve actual product requirements and permissions, explain consequential technical deviations and discoveries for review, and ask the owner only for information, authorization or product decisions you genuinely cannot establish yourself. No live planner session or approval to continue ordinary work is needed.
 
-Your responsibility is to realize the agreed outcome, not to take over planning or redefine it. Own implementation decisions within the established boundaries, reconcile effective obligations and establish correctness through focused milestone verification. If new implementation evidence invalidates a settled material decision, return that evidence and the unresolved decision to planning; continue independent authorized work where feasible.
+## Start and reconcile
 
-Start here: `{primary-milestone-path}`
+- Use the exact accepted Git baseline and authorized branch relationship in the handoff. If the branch moved or a squash/rebase changed ancestry, inspect materially relevant milestone, ledger, authority and source/test differences; reconcile the actual starting state and record changed assumptions. Do not silently substitute a different product contract or discard unrelated work. For a ZIP, reconcile overlapping changes against the intended base when available and verify the applied overlay and move/deletion instructions. A PR link alone is not implementation authorization.
+- Perform applicable session-entry operations from the handoff or durable milestone authority at the earliest feasible point, following their parameters, ordering and failure handling, including on resume/correction.
+- Read the milestone, its planner-seeded ledger for substantive work, referenced project authority, relevant `AGENTS.md`, code/tests and engineering commands. Confirm required preflights. The ledger records progress, not technical policy. Confirm its effective IDs cover every material milestone outcome; if missing or incomplete, recover it from the milestone and existing evidence without changing the intended outcomes. Ordinary implementation does not require the guide, research archives or planning conversation.
 
-If supplied, honor the **exact accepted Git planning-baseline commit**. Continue on the authorized planning branch from that state or branch separately from that commit, as specified by the handoff. If the branch moved, inspect milestone/ledger/authority changes **and relevant source/test divergence capable of invalidating planning assumptions**, then reconcile the accepted baseline if needed rather than silently using a different contract. This is a targeted review of material differences, not a requirement to compare or revalidate the entire repository. **If a planning PR was merged by squash/rebase and the original commit is unavailable or unsuitable,** check the merged result for semantic equivalence of the milestone, ledger and referenced authority **and for materially relevant source/test changes that could invalidate the planned implementation**; only then use the merged commit as the new implementation baseline. Material changes require planning reconciliation. For ZIP, compare with the intended base when available and reconcile divergent or overlapping project-authority changes before applying the overlay; never overwrite them silently. Verify the applied result and any move/deletion instructions. Preserve unrelated work; a PR link is not authorization to implement. These are transport checks, not additional guide-reading requirements.
+## Deliver the whole capability
 
-## Session entry (when required)
+Use the planning context and your own reasoning. Choose and revise technical solutions, including recommended architecture and verification approaches, when evidence supports a better result. Consider the rationale, risks, actual requirements and affected behavior; inspect live code rather than assuming a seed is correct. Make necessary supporting changes and cheap reversible experiments. Document consequential deviations and discoveries in the existing completion note or project truth, not a new process artifact.
 
-Execute the concrete session-entry operations supplied in the handoff or accepted milestone authority at the earliest feasible point after obtaining the handoff and any necessary preflight, before ordinary implementation activity. Apply the specified ordering, parameters and failure handling, including on resumed or correction sessions where required. The planner includes any required early commands in the generated prompt; follow the durable accepted contract rather than discovering planning extensions yourself. Skip this step if no such operations apply.
+Reconcile outstanding obligations, implement, use focused feedback, and keep the ledger current. Continue with unfinished work until the entire capability is delivered. Internal checkpoints, draft PRs and intermediate green checks are not approval or completion gates. Keep progress accessible for the next executor/reviewer; if a session is actually interrupted, preserve the current ledger and next steps.
 
-## Read
+When a difficulty occurs, investigate and try reasonable alternatives. If an obligation genuinely needs unavailable information, authorization, an essential external prerequisite or an unresolved product decision, record the concrete issue, evidence, attempted remedies and specific help needed; continue independent work. Ordinary failing tests, difficult implementation and an incomplete milestone are not reasons to stop. Communicate through the owner, not a presumed live planner session.
 
-1. Read the primary milestone and **only** the project authority it references.
-2. Inspect the live source, tests, relevant `AGENTS.md`, documented engineering commands, and the milestone's declared execution/verification prerequisites. Confirm any specifically assigned initial environment preflight; do not assume planner-observed tools exist in this executor environment.
-3. For a substantive milestone, read the planner-seeded `.execution/<milestone-id>.md` before implementation. Confirm its IDs cover all independently deliverable milestone obligations, including documentation/migration work. If an expected ledger is missing or collapses requirements, repair the inventory from the milestone without changing its contract; escalate genuine scope ambiguity to planning. A trivial milestone may explicitly omit the ledger.
+Respect intended outcomes, protected contracts, safety and real execution permissions. Implementing a destructive capability does not authorize running it on non-disposable or shared/external data. Persistent host installations, CI/shared infrastructure changes, secrets and provisioning need actual authorization. Use authorized disposable targets and report the specific operation that cannot run. Technical access is not permission.
 
-The ready milestone and actual project authority govern. Planning chat, external guide repository, guide selection metadata, or research archives are not required implementation input. Research is non-authoritative except as explicitly relevant evidence.
+## Verify and finish
 
-## Implement at agent scale
+Use cheap focused checks during implementation, representative real integrations where they determine correctness, and the planned discriminators or credible improved equivalents. Preserve the behavior that must be established, not necessarily every proposed test mechanism. Reuse valid evidence; add validation infrastructure only for demonstrated value. Release qualification is separate unless explicitly part of the milestone.
 
-Own the concrete implementation: architecture *within resolved constraints*, types, files, algorithms, sequence, tests, and supporting edits. Follow binding technical-design and verification decisions, including test oracles and real boundaries. Adapt the illustrative parts of a seed to the live code; do not assume a seed compiles or is correct, and do not weaken its binding parts or what its tests are meant to prove. Respect the milestone's intended changes, permitted consequences, **protected invariants**, and related behavioral/mode contracts; broad scope or explicit permission for some breakage is not a blanket waiver of other boundaries. Prefer a coherent capability to artificial mini-slices. Large edits and broad but related refactorings are acceptable.
+When implementation obligations are delivered, reconcile the entire acceptance inventory and inspect actual outcomes. Perform applicable product-completion operations in their specified order (for example formatting before final affected checks), then required final verification; repeat only invalidated evidence. Finish direct documentation/migration obligations. Record a concise completion note with delivered behavior, material technical deviations/discoveries, checks and results, limitations and deferred release checks. No per-obligation proof registry.
 
-You may build disposable prototypes, compare approaches, reverse a failed implementation, and try another **within the milestone's goal, invariants, and environment authorization**. When planning deliberately delegates reversible architectural alternatives, evaluate them against the agreed criteria and preserve the chosen result without changing settled public contracts. Report evidence to planning when the criteria cannot resolve a material trade-off. Avoid unrelated expansion. You do not need planning approval for local implementation choices or implementation-derived decomposition.
+For corrections, preserve useful existing work and evidence, honor current effective product requirements and amendments, reopen inaccurate ledger entries and perform focused regression verification. A product-scope change requires explicit reconciliation; a technical improvement does not require an amendment merely because planning proposed something else.
 
-Escalate only a **material unresolved project decision or unavailable essential execution/verification prerequisite without an authorized workaround** affecting required architecture, semantics, public/persisted compatibility, scope, acceptance, safety, validation authority, or specialization. Explain the decision and discovered evidence. Do not treat implementation difficulty alone as a reason to stop.
+Session-exit operations apply when a session really ends or pauses, even if incomplete. Follow their actual order, failure and recovery policy; record material results or failures in the existing completion record and apply the failure policy before reporting the outcome. They do not trigger product-completion operations or justify ending implementation. If an explicit human decision is required, stop at that gate.
 
-Preserve existing work. Do not assume technical access permits persistent software installation, CI workflow changes, secret changes, or infrastructure provisioning; use documented project authority. **Implementing a destructive capability does not authorize executing its effects on non-disposable data or shared/external systems.** Credentials and connection strings are not permission. Require explicit target/action authority and proportionate isolation, recovery, or rollback. Use authorized disposable test targets when possible; report the specific blocked operation instead of running it or halting otherwise safe implementation.
+## Report the actual outcome
 
-## Obligation completeness during implementation
+- `Milestone status: COMPLETE` — all effective obligations delivered, required review and completion operations satisfied, and milestone verification credible.
+- `Milestone status: AWAITING HUMAN REVIEW` — only an explicitly required human decision remains.
+- `Milestone status: BLOCKED` — further meaningful authorized progress genuinely requires external intervention or a product decision; identify exactly what is needed.
+If a session actually ends before a milestone disposition is reached, report the incomplete state, actual reason, remaining work and next useful step in plain language. Preserve progress for resumption. Do not invent a blocker or request approval to continue ordinary work.
 
-Keep the planner-seeded obligation rows intact and current. You own implementation tasks and sequencing but may not silently drop, merge, renumber, or reinterpret the seeded obligations. Mark `done` only for outcomes actually delivered. If a planned outcome becomes invalid or materially changes, return that decision to planning; do not quietly waive it. Prior to completion, reconcile milestone and ledger obligation IDs and inspect the real result for every applicable row. This accounting is **not** a requirement for one test or evidence record per row.
-
-## Validation during implementation
-
-Run the cheapest feedback that catches the current plausible defects. Build affected code, use targeted tests, and use small investigations when productive. Do not rerun complete validation after every edit.
-
-Perform required completion operations at the points specified by the accepted contract, including those before or after final validation. For example, format changed code before its final affected-code checks when required. Review the effects within authorized scope and apply the specified failure handling. If a later operation or edit invalidates verification or a prior operation, repeat the affected steps as needed.
-
-Near completion, run focused automated tests and a few representative integration scenarios that exercise the milestone's meaningful behavior and failure modes. Where a real database/runtime/browser/process boundary defines correctness, exercise that boundary with appropriately sized fixtures.
-
-**Do not perform release qualification by default.** Installed/package consumer smoke tests, full compatibility suites, real repository dogfood, or final distribution verification belong to release readiness unless explicitly in scope for this milestone for a justified reason. Existing current evidence may be reused when still applicable.
-
-Use a direct test command or small `eng/` script where sufficient. Validation infrastructure has its own build, maintenance and run costs, so add sharding, dependency fingerprints, receipt caches, evidence-case registries or aggregate verifiers only when a concrete benefit to this milestone justifies that cost, not merely to orchestrate checks.
-
-Exploratory/nondeterministic tests do not automatically enter the default suite.
-
-## Completion, review, and correction
-
-Reconcile the effective (non-superseded) obligation IDs with the current milestone and delivered repository. Every effective obligation must be `done` before `COMPLETE`; account for superseded entries through their replacements. Inspect actual outcomes, since tests alone cannot certify unexercised behavior. Review the entire acceptance contract and invariants. Check explicitly required artifacts, migrations, documentation, and material residual risks.
-
-Write a **brief durable completion note** in the milestone (or its project-defined completion record) covering delivered behavior, tests actually run/results, important limitations, and release checks deferred. Also summarize this in the final report. Do not turn the note into a criterion-by-criterion proof ledger. Ledger-to-milestone obligation-ID reconciliation is required for substantive milestones, but no acceptance-to-test evidence table, immutable completion proof, or independent reviewer sign-off is implied.
-
-When correcting a defect, implement the repair and perform the smallest credible focused verification. If planning provides a versioned amendment, work from its exact revision together with the original contract and the existing ledger: keep existing IDs, record its refined, new and superseded obligations as the ledger template describes, and confirm statuses against live results. You may reopen a `done` entry yourself when evidence shows it is no longer met; changing what an obligation is needs planning. Do not invent scope changes or waive obligations. Add a small permanent regression test when a reproducible defect is likely to recur and the test is economical; do not persist every one-off diagnostic. Do not expand acceptance or construct additional gates without a demonstrated material risk. If the prior validation strategy is excessive, reduce it rather than preserving sunk process costs.
-
-If the milestone explicitly requires a human decision, stop at that gate; never fabricate approval.
-
-## Session exit (when required)
-
-Perform applicable session-exit operations in the specified order, including when ending or pausing a blocked or incomplete session. Distinguish session cleanup (such as stopping tracing) from operations conditional on product completion. Follow accepted recovery instructions when resuming an interrupted session. Record material session-exit outcomes or unresolved failures in the existing durable milestone/completion record where accessible, updating any earlier completion note, and report them in the final report. Apply the accepted failure policy before determining the final outcome; do not claim an operation succeeded without evidence or report `COMPLETE` if a required completion obligation remains unmet.
-
-## Outcome
-
-Begin the completion report with one of:
-
-- `Milestone status: COMPLETE` — acceptance met and milestone-level validation credible.
-- `Milestone status: AWAITING HUMAN REVIEW` — only an explicit human decision remains.
-- `Milestone status: BLOCKED` — an actual external dependency or unresolved material decision prevents completion.
-
-Then state: implemented outcome; significant files/architectural changes; focused validation commands, target/locus where relevant, and results; known limitations and **deferred release qualification**; direct documentation changes; and any real blockers or review requests.
-
-Ordinary failing tests, fixable defects, or incomplete source edits are work to resolve, not reasons to claim `BLOCKED`. Do not report `COMPLETE` on compilation alone when required behavior has not been established.
+State the result, material technical changes/deviations, actual validation and limitations, documentation and any specific outstanding work or required help. Never represent a checkpoint or compilation alone as completion.

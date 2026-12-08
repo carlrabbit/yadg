@@ -4,8 +4,8 @@
 
 For implementation work:
 
-1. Read `docs/ENGINEERING.md`.
-2. Read the active milestone in `docs/milestones/`.
+1. Read the active milestone in `docs/milestones/`, including its implementation responsibility and planning context.
+2. Read `docs/ENGINEERING.md`.
 3. Read only the project-authority documents explicitly listed by that milestone.
 4. Inspect relevant source and test files.
 5. For a substantive milestone, use its planner-seeded obligation ledger `.execution/<milestone-id>.md`: preserve every seeded obligation ID, update statuses as work proceeds, and reconcile every obligation before declaring completion. Work-package decomposition is yours.
@@ -37,4 +37,4 @@ Do not:
 - introduce a generic test pyramid requirement; YADG uses integration-first validation where boundary behavior materially determines correctness;
 - perform broad documentation synchronization unless explicitly requested.
 
-If implementation requires a new material decision about architecture, semantics, compatibility, scope, acceptance criteria, or validation policy, return that decision to planning instead of silently choosing it.
+Own technical delivery and reason independently. Adapt technical recommendations, architecture and verification when live evidence warrants it, preserving actual product requirements, compatibility commitments and authorization. Explain consequential deviations and evidence. Seek owner clarification only for a specific unresolved product-intent or authorization issue; continue independent work. Preserve current ledger progress across resumed or detached handoffs.

@@ -4,13 +4,17 @@
 **State:** draft | ready | implementing | done
 **Type:** feature | migration | investigation | documentation | release
 
+## Implementation responsibility
+
+You own delivery of this milestone as a whole. It contains the condensed results of earlier planning: product intent, project knowledge, design rationale, findings, assumptions and expected outcomes. Use that context to think independently, investigate, experiment and adapt. Planning is informed guidance, not an infallible implementation script. Choose the technical approach that best achieves the intended outcomes within actual project constraints; explain consequential choices and discoveries for review and future planning. Continue useful work through difficulties and checkpoints; seek owner clarification only when progress genuinely needs information, authorization or a product decision you cannot reasonably establish. You do not need a live planner session.
+
 ## Goal and target capability
 
 <Describe the coherent observable outcome. Agent-sized scope is encouraged; do not split solely because it is large for human implementation.>
 
 ## Architecture and invariants
 
-<Document the results of rigorous change-impact analysis where material: intended behavioral changes, explicitly permitted secondary consequences or incompatibilities, protected existing contracts/invariants, and interactions among affected subsystems or operating modes. Make consequential boundaries precise; permission for a broad rewrite is not permission for unrelated changes. For consequential external or persistent mutations, identify authorized targets/actions and proportionate recovery/isolation precautions; implementation alone never implies execution authority. Bounded reversible architectural alternatives may be delegated with evaluation criteria and invariants. Resolve quality-critical internal design choices when material and specify the required approach, criteria or reviewed seed; distinguish binding design from adaptable details. Translate applicable rules into concrete obligations or precise accessible authority. Do not prescribe speculative implementation mechanics or invent extra sections merely to record analysis.>
+<Document the results of rigorous change-impact analysis where material: intended behavioral changes, explicitly permitted secondary consequences or incompatibilities, protected existing contracts/invariants, and interactions among affected subsystems or operating modes. Make consequential boundaries precise; permission for a broad rewrite is not permission for unrelated changes. For consequential external or persistent mutations, identify authorized targets/actions and proportionate recovery/isolation precautions; implementation alone never implies execution authority. Explain relevant architectural alternatives and evaluation criteria; reversible experiments and better technical approaches are welcome. Investigate quality-critical internal design choices and supply recommended approaches, reasons, criteria, assumptions or reviewed seeds suited to the executor. Distinguish real requirements from recommendations; allow evidence-based technical adaptation. Translate applicable rules into concrete obligations or precise accessible authority. Do not prescribe speculative implementation mechanics or invent extra sections merely to record analysis.>
 
 ## Scope and exclusions
 
@@ -30,7 +34,7 @@
 
 **Ledger:** `.execution/<milestone-id>.md` <planner-seeded for substantive implementation milestones; or briefly justify omission for a genuinely trivial indivisible task>.
 
-<Ensure all independently deliverable acceptance obligations are represented with the same stable IDs before `ready`. Implementers may choose implementation steps; they cannot silently discard seeded obligations.>
+<Ensure all independently deliverable acceptance obligations are represented with the same stable IDs before `ready`. Use the ledger to select outstanding work, preserve progress across detached sessions, and account for every outcome. Technical approaches may evolve; do not silently discard seeded outcomes.>
 
 ## Validation
 
@@ -46,7 +50,7 @@
 
 ## Operational instructions (if material)
 
-<Specify or reference accepted session-entry operations, ordered post-change operations and session-exit operations, including applicable resume/correction behavior, parameters, ordering relative to validation and reporting, and failure handling. Include only operations that apply; routine execution operations need not have independent acceptance IDs. Omit this section when none apply.>
+<Specify or reference accepted session-entry operations, ordered post-change operations and session-exit operations, including applicable resume/correction behavior, parameters, ordering relative to validation and reporting, and failure handling. Distinguish product-completion operations from actual session cleanup; checkpoints do not trigger final verification or approval. Include only operations that apply; routine execution operations need not have independent acceptance IDs. Omit this section when none apply.>
 
 ## Documentation and other obligations (if material)
 
@@ -54,4 +58,4 @@
 
 ## Completion note (filled after implementation)
 
-<Write a concise durable record here, or link to the project-defined completion record: delivered outcome, focused checks/results, known limitations, and deferred release checks. No evidence-case ledger, proof register, or fingerprinted receipts by default.>
+<Write a concise durable record here, or link to the project-defined completion record: delivered outcome, consequential technical deviations/discoveries and their rationale, focused checks/results, known limitations, and deferred release checks. No evidence-case ledger, proof register, or fingerprinted receipts by default.>
