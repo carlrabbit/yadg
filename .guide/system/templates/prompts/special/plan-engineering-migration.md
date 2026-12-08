@@ -24,9 +24,9 @@ Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extension
 
 For a substantive engineering migration, seed `.execution/<milestone-id>.md` before `ready` with stable IDs for every material acceptance and documentation/migration obligation. The implementer preserves and reconciles all entries. This is completeness accounting, not a test matrix; no evidence-case registry, proof mapping, validation-gate table, or receipt infrastructure by default.
 
-## Planning/implementation separation
+## Planning/implementation responsibilities
 
-There is no direct synchronization between the planning AI and the implementation AI.
+The planner supplies the condensed context needed for independent delivery, not a script to obey. For every implementation milestone, include the short implementation responsibility section from `templates/milestones/milestone-template.md` and distinguish actual requirements from technical recommendations and assumptions. The implementer owns technical adaptation and delivery; review evaluates material deviations against intent and evidence. No live planner session is required.
 
 Create an implementation-ready package. The later implementation agent must be able to:
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 (minor)
+
+Reorient V1 around planner preparation and autonomous implementation. Existing accepted product contracts remain valid; no mandatory product migration or new infrastructure.
+
+Migration required: conditional for affected active local instructions and handoffs; ordinary snapshot and metadata update for adoption. Affected areas: planning, implementation, review, verification, handoff and session operations. Affected repositories: all adopters of this workflow. Deprecated concepts: none; exclusive planner control of technical choices is corrected. Manual review: distinguish actual constraints from recommendations, reconcile local role instructions and ensure resumable progress transfer.
+
+- Planning transfers useful knowledge, rationale, alternatives, assumptions, actual constraints, design recommendations and credible verification suited to the executor, rather than restricting technical judgment.
+- Put a concise implementation responsibility context in each new milestone. Simplify the ordinary execution prompt; allow evidence-based deviations from technical recommendations and evaluate them on their merits in review.
+- Use outstanding obligations to drive delivery, report genuinely incomplete sessions without inventing a blocker, and separate session cleanup from product completion. Preserve the current ledger across detached handoffs.
+- Keep existing product requirements, security, external execution authorization, risk-proportionate verification, and lossless outcome accounting. No additional gate, artifact, mandatory runtime or orchestration system.
+
+See `migrations/guide-system-v1.2.0-to-v1.3.0.md` and `decisions/ADR-0036-planning-context-and-autonomous-implementation.md`. This is a methodological correction motivated by observed premature closeout and escalation in consuming projects; causal attribution and effectiveness remain to be established in use.
+
+---
+
 ## 1.2.0 (minor)
 
 Migration required: conditional for projects adopting extensions; otherwise only the usual pinned snapshot and metadata update. Existing milestones remain valid.

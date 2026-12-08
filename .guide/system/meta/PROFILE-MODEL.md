@@ -126,7 +126,7 @@ Repository-wide example:
 ```json
 {
   "id": "dotnet-library",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "scopes": [
     { "kind": "repository" }
   ]
@@ -149,7 +149,7 @@ Scoped example:
 ```json
 {
   "id": "source-generator",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "scopes": [
     {
       "kind": "component",

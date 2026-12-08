@@ -20,7 +20,7 @@ Read the minimum relevant product authority: README, AGENTS, release/packaging e
 
 ## Ready release contract
 
-Use the ordinary milestone template, with release-specific content:
+Use the ordinary milestone template, including its implementation responsibility section, with release-specific content. Distinguish required consumer/qualification guarantees from recommended technical verification mechanisms; improved equivalent evidence is welcome, but do not waive a required distribution or real boundary. 
 - **Goal:** exact candidate/version and supported distribution surfaces.
 - **Invariants:** required API, persisted data, public CLI/configuration, platform/security and compatibility commitments.
 - **Scope:** packages/executables, documentation, examples, installers, relevant integrations; exclude publication unless specifically requested and authorized.

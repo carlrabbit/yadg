@@ -16,16 +16,16 @@ It does not define a single universal repository template or maintain a catalog 
 Guide repository owns methodology and reusable engineering shapes.
 Product repositories contain project truth and concrete specializations.
 Product repositories may retain selective non-authoritative planning research.
-Milestones separate rigorous planning from economical agent-scale implementation: planning investigates material change impacts and resolves intended outcomes, permitted consequences, protected invariants, and affected interactions before the handoff. Reversible implementation experimentation remains allowed; a small planner-seeded obligation ledger prevents dropped requirements.
+Milestones connect rigorous planning with autonomous agent-scale implementation. Planning transfers condensed product intent, relevant knowledge, rationale, recommendations, assumptions and real constraints. Implementation owns delivery, thinks independently and adapts technical approaches as evidence emerges. A small planner-seeded obligation ledger prevents dropped requirements.
 Planning may consume durable research and promote conclusions into project authority.
-Implementation agents read product repository authority and ready milestones, not planning context.
+Implementation agents read the condensed planning context in ready milestones and referenced project truth, not the planning conversation or methodology corpus.
 Planning enables the configured executor to deliver and verify the intended outcome independently; it supplies the material reasoning, designs and verification methods that the executor cannot reasonably be expected to derive. Milestone assurance remains risk-proportionate; distribution qualification belongs to release readiness by default.
 Planning and documentation-sync agents use this guide system through the product repository's pinned `.guide/system/` snapshot. The upstream guide repository uses its root directly for its own maintenance.
 ```
 
 ## Executor-oriented planning
 
-Start with the configured implementation model and its actual execution environment. Ask throughout planning: *What can this executor reasonably accomplish independently, and what must planning provide to enable it to succeed?* Transfer the necessary decisions, design constraints, examples, reviewed technical seeds and discriminating verification methods into the existing contract. Calibrate planning depth to task novelty, difficulty, expected quality, executor capability and the cost of mistakes, rather than milestone size alone. Leave equivalent local mechanics and credible bounded experiments to implementation. See [Executor feasibility and pre-ready assessment](MILESTONE-EXECUTION-MODEL.md#executor-feasibility-and-pre-ready-assessment).
+Start with the configured implementation model and its actual execution environment. Ask throughout planning: *What can this executor reasonably accomplish independently, and what must planning provide to enable it to succeed?* Transfer necessary knowledge, reasons, actual requirements, recommended designs, examples, reviewed technical seeds and discriminating verification methods into the existing contract. Improve planner preparation rather than restricting implementer reasoning. Calibrate planning depth to task novelty, difficulty, expected quality, executor capability and the cost of mistakes, rather than milestone size alone. Implementation may improve or replace technical recommendations; review evaluates the outcome and the evidence, not obedience to a proposed mechanism. See [Executor feasibility and pre-ready assessment](MILESTONE-EXECUTION-MODEL.md#executor-feasibility-and-pre-ready-assessment).
 
 ## Methodological economy
 
@@ -98,7 +98,7 @@ Research remains non-authoritative. If a conclusion constrains implementation, v
 
 Planning should load relevant research selectively rather than reading the complete research corpus by default.
 
-Ordinary implementation agents should not require research to reconstruct planning decisions. An implementation or diagnostic milestone may explicitly inspect or produce research when investigation itself is part of the assigned work, but any material new decision still returns to planning.
+Ordinary implementation agents should not require research to reconstruct planning decisions. An implementation or diagnostic milestone may explicitly inspect or produce research when investigation itself is part of the assigned work, and may make evidence-based technical decisions. Clarify a change to actual product intent or constraints with the owner when needed.
 
 ### Historical research adoption
 
@@ -200,18 +200,7 @@ Milestone work has two distinct phases independent of the human, model, interfac
 
 Planning agents read the task-specific guidance from the product repository's pinned `.guide/system/` snapshot (or this repository's root when maintaining the guide itself). They inspect product-repository truth and relevant planning research to resolve implementation-affecting uncertainty and produce a ready milestone.
 
-Planning owns decisions that materially affect:
-
-- architecture;
-- semantics, including intended behavioral changes and permitted secondary consequences;
-- protected invariants and existing contracts, including those that must survive a broad rewrite;
-- compatibility and cross-component or cross-mode interactions;
-- scope and non-goals;
-- acceptance criteria;
-- validation and review policy;
-- applicable profiles and their semantic scopes;
-- conflicts between applicable profile obligations;
-- required project-local specializations.
+Planning is responsible for investigating and providing enough context for sound decisions about architecture, semantics, invariants, compatibility, scope, acceptance, verification, profiles and specializations. Resolve product intent and true constraints with the owner where necessary. Explain quality-critical technical choices and trade-offs, distinguish recommendations from actual requirements, and make uncertainty visible. This responsibility to prepare is not exclusive authority over implementation decisions.
 
 Planning also decides whether investigation evidence should be persisted for future planning, revalidated, promoted into authority, superseded, deleted, or adopted from historical material according to `meta/RESEARCH-MODEL.md`.
 
@@ -219,7 +208,7 @@ Planning may create or update durable project-truth documents when those decisio
 
 For substantive AI-executed milestones, planning preserves every independently deliverable material obligation under a stable ID and seeds a compact `.execution/<milestone-id>.md` ledger before `ready`; a trivial indivisible task may explicitly omit it. This prevents dropped work, **not** a one-to-one criterion/test/evidence/gate registry. Release qualification of distributable artifacts belongs to the release boundary unless the milestone explicitly requires otherwise for material risk.
 
-Planning should investigate material product and behavioral consequences **and relevant executor/environment capabilities** thoroughly rather than shifting unresolved semantics or unavailable toolchains to implementation. **Optimize the total development outcome; a short plan is not a goal in itself.** Deep investigation and precise handoff authority may be valuable even when implementation and validation are deliberately inexpensive. Planning actively identifies unmade quality-critical technical and verification decisions, resolves them or bounds their evaluation, and translates applicable project guidance into concrete obligations. Review target-state completeness and conformance before readiness. Leave interchangeable mechanics to implementation; prescribe a concrete approach or reviewed technical seed only where needed for the quality of the result. See the [Milestone Execution Model](MILESTONE-EXECUTION-MODEL.md) and [Validation Model](VALIDATION-MODEL.md).
+Planning should investigate material product and behavioral consequences **and relevant executor/environment capabilities** thoroughly rather than shifting unresolved semantics or unavailable toolchains to implementation. **Optimize the total development outcome; a short plan is not a goal in itself.** Deep investigation and precise handoff authority may be valuable even when implementation and validation are deliberately inexpensive. Planning actively identifies missing quality-critical knowledge and decisions, investigates alternatives and provides concrete direction, rationale, examples and discriminating verification suited to the executor. Review target-state completeness and conformance before readiness. A concrete approach or seed supports implementation judgment rather than replacing it. See the [Milestone Execution Model](MILESTONE-EXECUTION-MODEL.md) and [Validation Model](VALIDATION-MODEL.md).
 
 Implementation agents execute a ready milestone. They inspect the live source and tests, derive concrete edits, implement, validate, and produce evidence. They should not load the vendored methodology or external guide repository unless explicitly assigned planning, guide migration, documentation synchronization, or release documentation work.
 
@@ -227,6 +216,6 @@ Ordinary implementation must not depend on `docs/research/` to recover operative
 
 The implementation handoff must not depend on the planning conversation. Everything required to execute must exist in the ready milestone or its referenced project authority.
 
-Implementation may explore and replace reversible approaches within the accepted goal and invariants. If it discovers a material unresolved architectural, semantic, compatibility, scope, acceptance, validation, profile-applicability/conflict, or specialization decision, that decision returns to planning. Implementation must not silently create new project policy from research or other evidence.
+Implementation owns the technical solution: choose, explore and refine approaches, including material internal designs and verification mechanisms, using the planning context and live evidence. Preserve actual product intent and constraints. Preserve and explain consequential choices and discoveries for review and future planning; returning knowledge does not transfer execution control. Clarify with the owner only when meaningful progress requires an unresolved product decision, missing information or authorization that cannot reasonably be established. Do not silently change actual requirements or permissions. The milestone itself carries this role context; session prompts and supporting operations do not redefine it.
 
 Planning may deliver repository-relative milestone, documentation, or migration work using **authorized Git commits** or **ZIP overlays** under [Planning Handoff Transport Model](HANDOFF-TRANSPORT-MODEL.md). A Git milestone handoff identifies the exact accepted planning commit rather than only a mutable branch name. A ZIP handoff identifies its target base when known and provides move/deletion instructions. Neither transport changes the milestone, obligation ledger, or permission to implement. A planning PR or merge is not implied by using Git.

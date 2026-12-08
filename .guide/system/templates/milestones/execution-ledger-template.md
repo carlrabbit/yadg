@@ -21,7 +21,7 @@ Status values:
 - `reopened` — a `done` entry turned out not to be met (for example a later regression or a review finding); work on it again. The implementer sets this; no amendment is needed.
 - `superseded` — a planning amendment replaced this entry; the result column names the replacing ID(s) and the amendment label.
 
-Planning owns what an obligation is (identity, meaning, applicability); the implementer owns its status.
+Planning seeds the intended outcomes; implementation accounts for them truthfully. Several obligations may be satisfied by the same solution. Record evidence of redundancy or incorrect formulation instead of silently dropping an outcome. Internal tasks and decomposition may evolve freely.
 
 ## Amendments (only when a planning amendment changes obligations)
 
@@ -41,6 +41,6 @@ Identify amendments with a local label such as `A1 (2026-11-28)`, not a commit S
 
 The ledger is the history: it keeps every ID ever issued. The **effective** obligations are the entries that are not `superseded`.
 
-Before `COMPLETE`, check that the effective obligation IDs equal the obligation IDs of the current (possibly amended) milestone, and that every entry has a truthful disposition against the delivered result. Every effective obligation must be `done`; none may stay `pending`, `in progress` or `reopened`, and a genuine blocker ends the run as `BLOCKED`, not `COMPLETE`. Each `superseded` entry must name replacements that are themselves effective (or superseded in turn), so it cannot hide unfinished work. Resolve scope changes with planning. Use this ledger to account for delivered outcomes. Run proportionate focused correctness checks separately, without per-obligation proof mappings.
+Before `COMPLETE`, check that the effective obligation IDs equal the obligation IDs of the current (possibly amended) milestone, and that every entry has a truthful disposition against the delivered result. Every effective obligation must be `done`; none may stay `pending`, `in progress` or `reopened`, and any blocked or unfinished entry prevents `COMPLETE`. Work on independent outstanding entries before escalating; an actual interruption preserves pending work rather than inventing a blocker. Each `superseded` entry must name replacements that are themselves effective (or superseded in turn), so it cannot hide unfinished work. Reconcile genuine changes to intended outcomes or requirement applicability with the owner and preserve the amendment; no amendment is needed for internal work decomposition or another technical solution satisfying the same outcomes. Use this ledger to account for delivered outcomes. Run proportionate focused correctness checks separately, without per-obligation proof mappings.
 
-Keep this ledger through implementation/review. Afterward retain or archive per project policy; place a short durable completion summary in the milestone.
+Keep this ledger current during implementation and accessible to detached executors and reviewers through implementation/review. Use the existing tracked ledger or reliably transfer its current contents when using ignored local storage; a checkpoint is not an approval gate. Afterward retain or archive per project policy; place a short durable completion summary in the milestone.

@@ -274,7 +274,7 @@ Ordinary implementation agents should not use `docs/research/` as project author
 
 Planning must promote every implementation-affecting conclusion required for execution into the ready milestone or referenced project authority.
 
-An implementation or diagnostic milestone may explicitly require inspecting or producing research/evidence when investigation itself is part of the assigned work. Even then, research findings do not silently amend project authority; any material new decision returns to planning.
+An implementation or diagnostic milestone may explicitly require inspecting or producing research/evidence when investigation itself is part of the assigned work. Even then, distinguish newly discovered technical knowledge and justified implementation decisions from a change to actual product requirements. Record consequential findings in normal project truth; clarify genuine changes of product intent with the owner when necessary.
 
 This preserves the boundary:
 
@@ -289,14 +289,7 @@ When a material planning decision cannot be resolved without new evidence, plann
 
 The milestone should define the evidence to obtain and how success is observed without pre-deciding the conclusion.
 
-After the evidence exists:
-
-1. persist reusable findings under `docs/research/` when justified;
-2. return to planning;
-3. promote resulting project decisions into authority;
-4. produce or revise the implementation milestone.
-
-Do not use an investigation milestone as a mechanism for an implementation agent to invent project policy.
+After the evidence exists, preserve reusable findings under `docs/research/` when justified and communicate the conclusion, uncertainty and implications for future planning. For a milestone whose intended deliverable is the investigation itself, that evidence is the completed outcome; subsequent capability work may be planned separately. For investigation within a delivery milestone, use the findings to continue implementation and update relevant project truth where appropriate. Clarify genuine changes to product intent with the owner when needed. New technical knowledge does not itself require a new planning cycle.
 
 ## No generic planning ledger
 

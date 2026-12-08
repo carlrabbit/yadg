@@ -20,9 +20,9 @@ Apply `meta/PLANNING-EXTENSION-MODEL.md`: discover registered planning extension
 
 For a substantive documentation synchronization milestone, seed `.execution/<milestone-id>.md` before `ready` with stable IDs for every material documentation deliverable. The implementer preserves and reconciles the entries. Do not require evidence cases, test-to-criterion mappings, validation-gate tables, or proof receipts.
 
-## Planning/implementation separation
+## Planning/implementation responsibilities
 
-There is no direct synchronization between the planning AI and the implementation AI.
+The planner supplies the condensed context needed for independent delivery, not a script to obey. For every implementation milestone, include the short implementation responsibility section from `templates/milestones/milestone-template.md` and distinguish actual requirements from technical recommendations and assumptions. The implementer owns technical adaptation and delivery; review evaluates material deviations against intent and evidence. No live planner session is required.
 
 Create an implementation-ready package. The later implementation agent must be able to apply the package, open the primary milestone document, read only the authority documents explicitly listed in that milestone, implement the focus areas, run the specified validation tiers, and finish without reconstructing planning context or reading the external guide repository.
 
