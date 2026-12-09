@@ -547,14 +547,14 @@ try {
     Add-Check 'authored-outputs-exist' ((Test-Path $authoredDocx) -and (Test-Path $authoredDeck)) 'Authored DOCX and PPTX exist.'
     $docxArchive = [IO.Compression.ZipFile]::OpenRead($authoredDocx)
     try {
-        $documentXml = Read-ZipText $docxArchive 'word/document.xml'
+        $documentText = Read-ZipText $docxArchive 'word/document.xml'
         $svgParts = @($docxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' })
         $svgText = (@($svgParts | ForEach-Object { $r = [IO.StreamReader]::new($_.Open()); try { $r.ReadToEnd() } finally { $r.Dispose() } })) -join "`n"
-        $hasNativeSvgBlip = $documentXml.IndexOf('svgBlip', [StringComparison]::OrdinalIgnoreCase) -ge 0
+        $hasNativeSvgBlip = $documentText.IndexOf('svgBlip', [StringComparison]::OrdinalIgnoreCase) -ge 0
         Add-Check 'docx-native-svg' (($svgParts.Count -ge 2) -and $hasNativeSvgBlip) "SVG parts: $($svgParts.Count); native SVG reference: $hasNativeSvgBlip."
         Add-Check 'docx-svg-labels' (($svgText -match 'Service') -and ($svgText -match 'Worker') -and ($svgText -match 'Plan') -and ($svgText -match 'Build') -and ($svgText -match 'Release')) 'Built-in and DiagramForge SVG labels, including separate-edge flow nodes, are present.'
-        Add-Check 'docx-value-and-no-tags' (($documentXml -match [regex]::Escape($releaseStoryValue)) -and ($documentXml -notmatch '\{\{')) 'Workspace value substituted; no unresolved visible tags in body.'
-        Add-Check 'docx-caption-references' (($documentXml -match 'Figure') -and ($documentXml -match 'SEQ')) 'Numbered figure caption fields are present.'
+        Add-Check 'docx-value-and-no-tags' (($documentText -match [regex]::Escape($releaseStoryValue)) -and ($documentText -notmatch '\{\{')) 'Workspace value substituted; no unresolved visible tags in body.'
+        Add-Check 'docx-caption-references' (($documentText -match 'Figure') -and ($documentText -match 'SEQ')) 'Numbered figure caption fields are present.'
     } finally { $docxArchive.Dispose() }
     $deckArchive = [IO.Compression.ZipFile]::OpenRead($authoredDeck)
     try {
