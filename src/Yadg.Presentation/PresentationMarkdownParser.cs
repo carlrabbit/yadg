@@ -24,6 +24,11 @@ public static class PresentationMarkdownParser
         RegexOptions.Compiled
     );
 
+    private static readonly Regex SvgInfo = new(
+        "^svg\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
+        RegexOptions.Compiled
+    );
+
     private static readonly Regex DiagramInfo = new(
         "^diagram\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
         RegexOptions.Compiled
@@ -472,6 +477,46 @@ public static class PresentationMarkdownParser
         if (block is FencedCodeBlock fenced)
         {
             var info = fenced.Info?.Trim() ?? string.Empty;
+
+            if (sourceLines is not null
+                && block.Line >= 0
+                && block.Line < sourceLines.Length)
+            {
+                var opening = Regex.Match(sourceLines[block.Line], @"^\s*(?:`{3,}|~{3,})(?<info>.*)$");
+
+                if (opening.Success)
+                {
+                    info = opening.Groups["info"].Value.Trim();
+                }
+            }
+
+            if (info.StartsWith("svg", StringComparison.Ordinal))
+            {
+                var match = SvgInfo.Match(info);
+                var svg = fenced.Lines.ToString();
+                var validation = GeneratedSvgValidator.Validate(svg);
+
+                if (!match.Success || !validation.IsValid)
+                {
+                    diagnostics.Add(
+                        new(
+                            "YADG-SVG-USER-001",
+                            match.Success
+                                ? validation.Error ?? "SVG is invalid."
+                                : "SVG fence requires a stable ID and optional caption.",
+                            true,
+                            Location(sourcePath, block.Line)
+                        )
+                    );
+
+                    return null;
+                }
+
+                var id = match.Groups["id"].Value;
+                var caption = match.Groups["caption"].Success ? match.Groups["caption"].Value : null;
+
+                return new PresentationSvgDiagram(svg, caption ?? id, sourcePath, id, caption);
+            }
 
             if (sourceLines is not null
                 && block.Line >= 0
@@ -985,7 +1030,8 @@ public static class PresentationMarkdownParser
             && !path.Contains('?')
             && Path.GetExtension(path).ToLowerInvariant() is ".png"
                 or ".jpg"
-                or ".jpeg";
+                or ".jpeg"
+                or ".svg";
 
     private static string InlineText(ContainerInline? inline) =>
         inline is null

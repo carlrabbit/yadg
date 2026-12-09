@@ -27,7 +27,7 @@ public sealed record PresentationAnalysis(PresentationDocument Document, IReadOn
     public bool IsValid => Diagnostics.All(diagnostic => !diagnostic.IsError) && Document.IsValid;
 }
 
-public static class PresentationAuthoring
+public static partial class PresentationAuthoring
 {
     private static readonly Regex SlideMarker = new(
         @"^\{\{slide:(?<id>[A-Za-z][A-Za-z0-9_-]*)\}\}$",
@@ -412,6 +412,71 @@ public static class PresentationAuthoring
                                     return block;
                                 }
 
+                                if (Path.GetExtension(image.Path).Equals(".svg", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var svgPath = ResolveUserSvgPath(root, image, out var svgError);
+
+                                    if (svgPath is null)
+                                    {
+                                        diagnostics.Add(new("YADG-SVG-USER-002", svgError!, true, image.SourcePath));
+                                        return image;
+                                    }
+
+                                    try
+                                    {
+                                        byte[] bytes;
+
+                                        using (var stream = new FileStream(
+                                            svgPath,
+                                            FileMode.Open,
+                                            FileAccess.Read,
+                                            FileShare.Read
+                                        ))
+                                        using (var memory = new MemoryStream())
+                                        {
+                                            byte[] buffer = new byte[8192];
+                                            int read;
+
+                                            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                                            {
+                                                memory.Write(buffer, 0, read);
+                                            }
+
+                                            bytes = memory.ToArray();
+                                        }
+
+                                        var offset = bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }) ? 3 : 0;
+
+                                        var content = new System.Text.UTF8Encoding(false, true).GetString(
+                                            bytes.AsSpan(offset)
+                                        );
+
+                                        var validation = GeneratedSvgValidator.Validate(content);
+
+                                        if (!validation.IsValid)
+                                        {
+                                            throw new InvalidDataException(validation.Error);
+                                        }
+
+                                        return new PresentationSvgDiagram(
+                                            content,
+                                            image.Alt,
+                                            image.SourcePath,
+                                            Caption: image.Alt
+                                        );
+                                    }
+                                    catch (Exception ex) when (
+                                        ex is IOException
+                                            or UnauthorizedAccessException
+                                            or System.Text.DecoderFallbackException
+                                            or InvalidDataException
+                                    )
+                                    {
+                                        diagnostics.Add(new("YADG-SVG-USER-001", ex.Message, true, svgPath));
+                                        return image;
+                                    }
+                                }
+
                                 var path = ResolveImage(root, image, out var error);
 
                                 if (path is not null)
@@ -455,6 +520,59 @@ public static class PresentationAuthoring
             Slides = slides,
             Diagnostics = diagnostics
         };
+    }
+
+    private static string? ResolveUserSvgPath(
+        string root,
+        PresentationImage image,
+        out string? error
+    )
+    {
+        error = null;
+
+        if (Path.IsPathRooted(image.Path)
+            || image.Path.Contains("://", StringComparison.Ordinal)
+            || image.Path.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+            || image.Path.Contains('*')
+            || image.Path.Contains('?'))
+        {
+            error = "SVG image path must be a local relative path.";
+            return null;
+        }
+
+        var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(image.SourcePath) ?? root, image.Path));
+        var relative = Path.GetRelativePath(Path.GetFullPath(root), full);
+
+        if (relative == ".."
+            || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            || Path.IsPathRooted(relative))
+        {
+            error = "SVG image path must remain within the workspace.";
+            return null;
+        }
+
+        if (!File.Exists(full))
+        {
+            error = $"SVG asset does not exist: '{full}'.";
+            return null;
+        }
+
+        for (var current = new DirectoryInfo(Path.GetDirectoryName(full)!); current is not null; current = current.Parent)
+        {
+            if (current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                error = "SVG asset paths cannot traverse reparse points.";
+                return null;
+            }
+        }
+
+        if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0)
+        {
+            error = "SVG asset paths cannot traverse reparse points.";
+            return null;
+        }
+
+        return full;
     }
 
     private static readonly Regex ValueToken = new(
@@ -577,6 +695,17 @@ public static class PresentationAuthoring
             var markers = markerParagraphs;
             var slideMarkers = markers.Select(text => SlideMarker.Match(text)).Where(match => match.Success).ToArray();
 
+            var codeSampleParagraphs = slidePart.Slide.Descendants<A.Paragraph>()
+                .Where(
+                    paragraph => paragraph.Descendants<A.Run>().Any(IsCodeSample)
+                )
+                .Select(
+                    paragraph => paragraph.InnerText
+                )
+                .ToHashSet(
+                    StringComparer.Ordinal
+                );
+
             if (slideMarkers.Length == 0)
             {
                 if (markers.Any(
@@ -613,6 +742,10 @@ public static class PresentationAuthoring
                         && text != "{{title}}"
                         && text != "{{codeInline}}"
                         && !RegionMarker.IsMatch(text)
+                        && !(
+                            codeSampleParagraphs.Contains(text)
+                            && AnyControl.Matches(text).Cast<Match>().All(match => match.Value == "{{codeInline}}")
+                        )
                         && !ValueToken.IsMatch(text)
                 ))
             {
@@ -1305,7 +1438,7 @@ public static class PresentationAuthoring
                 {
                     output.Add(
                         NewParagraph(
-                            ListExemplarForLevel(bulletExamples, fallbackExemplar, level),
+                            ListExemplarForLevel(bulletExamples, fallbackExemplar, level, list.Ordered),
                             paragraph.Inlines,
                             level,
                             slidePart,
@@ -1339,13 +1472,55 @@ public static class PresentationAuthoring
     private static A.Paragraph ListExemplarForLevel(
         IReadOnlyList<A.Paragraph> bulletExamples,
         A.Paragraph fallbackExemplar,
-        int level
+        int level,
+        bool ordered
     )
     {
         var target = Math.Clamp(level, 0, 8);
+        var explicitKind = bulletExamples.Where(example => ListKind(example) == (ordered ? 2 : 1)).ToArray();
+        var exact = explicitKind.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target);
 
-        return bulletExamples.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target) ?? fallbackExemplar;
+        if (exact is not null)
+        {
+            return exact;
+        }
+
+        if (explicitKind.Length > 0)
+        {
+            return explicitKind[0];
+        }
+
+        var legacy = bulletExamples.Where(example => ListKind(example) == 0).ToArray();
+
+        return legacy.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target)
+            ?? legacy.FirstOrDefault()
+            ?? bulletExamples.FirstOrDefault(example => !IsNoBullet(example))
+            ?? fallbackExemplar;
     }
+
+    // 0 is an old native placeholder exemplar with no explicit kind, 1 is unordered, 2 is ordered, -1 is explicitly plain.
+    private static int ListKind(A.Paragraph paragraph)
+    {
+        if (IsNoBullet(paragraph))
+        {
+            return -1;
+        }
+
+        if (paragraph.ParagraphProperties?.Elements<A.CharacterBullet>().Any() == true)
+        {
+            return 1;
+        }
+
+        if (paragraph.ParagraphProperties?.Elements<A.AutoNumberedBullet>().Any() == true)
+        {
+            return 2;
+        }
+
+        return 0;
+    }
+
+    private static bool IsNoBullet(A.Paragraph paragraph) =>
+        paragraph.ParagraphProperties?.ChildElements.Any(child => child.LocalName == "buNone") == true;
 
     private static A.Paragraph NewParagraph(
         A.Paragraph exemplar,
@@ -1564,6 +1739,11 @@ public static class PresentationAuthoring
 
     private static bool IsBulletParagraph(A.Paragraph paragraph)
     {
+        if (IsNoBullet(paragraph))
+        {
+            return false;
+        }
+
         if (paragraph.ParagraphProperties?.Elements<A.CharacterBullet>().Any() == true
             || paragraph.ParagraphProperties?.Elements<A.AutoNumberedBullet>().Any() == true)
         {

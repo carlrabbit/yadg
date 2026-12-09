@@ -15,6 +15,8 @@ namespace Yadg.IntegrationTests;
 public sealed class M0027A1FocusedTests
 {
     private const string Box = "┌────────────┐\n│ Outer      │\n│ ┌──────┐   │\n│ │Inner │   │\n│ └──────┘   │\n└────────────┘";
+    private const string FencedSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\" viewBox=\"0 0 120 60\"><rect width=\"120\" height=\"60\" fill=\"#123456\"/></svg>";
+    private const string LocalSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\" viewBox=\"0 0 80 40\"><circle cx=\"20\" cy=\"20\" r=\"10\" fill=\"#abcdef\"/></svg>";
 
     [Fact]
     public void Authored_diagrams_receive_distinct_positive_ids_avoiding_retained_template_ids()
@@ -55,6 +57,97 @@ public sealed class M0027A1FocusedTests
 
         Assert.Equal(2, authored.Length);
         Assert.All(authored, id => Assert.DoesNotContain(id, new[] { 1U, 3U, 7U }));
+    }
+
+    [Fact]
+    public void Word_origin_template_and_mixed_generated_and_user_images_receive_distinct_drawing_ids()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "yadg-m0027-a1-m0026-svg-" + Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            var repository = FindRepositoryRoot();
+            var fixture = Path.Combine(repository, "tests", "fixtures", "m0010", "libreoffice-origin.docx");
+            var template = Path.Combine(root, "template.docx");
+            var sourcePath = Path.Combine(root, "source.md");
+            var assets = Path.Combine(root, "assets");
+            var fixtureHash = Sha256(fixture);
+
+            Directory.CreateDirectory(assets);
+            File.Copy(fixture, template);
+
+            File.Copy(
+                Path.Combine(repository, "tests", "fixtures", "m0018", "images", "native-office-sample.png"),
+                Path.Combine(assets, "sample.png")
+            );
+
+            File.WriteAllText(Path.Combine(assets, "user.svg"), LocalSvg, new System.Text.UTF8Encoding(false));
+            AddFigureMarkersToDisposableTemplate(template, "local-svg", "generated-svg", "raster-png");
+
+            string markdown =
+                $"```svg {{#sample-figure}}\n{FencedSvg}\n```\n\n"
+                + "![Local SVG](assets/user.svg){#local-svg}\n\n"
+                + $"```diagram {{#generated-svg}}\n{Box}\n```\n\n"
+                + "![Raster](assets/sample.png){#raster-png}\n\n"
+                + "# Architecture {#architecture}\n\nArchitecture content.";
+
+            var parsed = MarkdownDocumentParser.Parse(markdown, sourcePath);
+
+            Assert.True(parsed.IsValid, string.Join(Environment.NewLine, parsed.Diagnostics));
+
+            List<Diagnostic> assetDiagnostics = new();
+            var attached = AssetValidation.AttachAndValidate(parsed.Document!, root, assetDiagnostics);
+
+            Assert.Empty(assetDiagnostics);
+
+            var output = Path.Combine(root, "authored.docx");
+
+            var diagnostics = WordAuthoring.Author(
+                template,
+                output,
+                attached,
+                new Dictionary<string, string> { ["story-value"] = "Retained template value" }
+            );
+
+            Assert.Empty(diagnostics);
+
+            using var document = WordprocessingDocument.Open(output, false);
+            var all = AllPackageDrawingProperties(document).ToArray();
+            var ids = all.Select(properties => properties.Id?.Value ?? 0U).ToArray();
+
+            Assert.True(
+                all.Length == 5,
+                string.Join("; ", all.Select(properties => $"{properties.Id?.Value}:{NameOf(properties)}"))
+            );
+
+            Assert.All(ids, id => Assert.True(id > 0));
+            Assert.Equal(ids.Length, ids.Distinct().Count());
+
+            Assert.Contains(all, properties => properties.Id?.Value == 1U && NameOf(properties) == "Frame1");
+
+            foreach (var authoredName in new[] { "sample-figure", "local-svg", "generated-svg", "raster-png" })
+            {
+                Assert.Single(all, properties => NameOf(properties) == authoredName && properties.Id?.Value > 0);
+            }
+
+            var svgContents = document.MainDocumentPart!.ImageParts
+                .Where(part => part.ContentType == "image/svg+xml")
+                .Select(
+                    ReadPartText
+                )
+                .ToArray();
+
+            Assert.Contains(FencedSvg, svgContents);
+            Assert.Contains(LocalSvg, svgContents);
+            Assert.Single(document.MainDocumentPart.ImageParts, part => part.ContentType == "image/png");
+            Assert.Equal(fixtureHash, Sha256(fixture));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     [Fact]
@@ -160,6 +253,82 @@ public sealed class M0027A1FocusedTests
     }
 
     private static string NameOf(DW.DocProperties properties) => properties.Name?.Value ?? string.Empty;
+
+    private static IEnumerable<DW.DocProperties> AllPackageDrawingProperties(WordprocessingDocument document)
+    {
+        var main = document.MainDocumentPart!;
+        HashSet<OpenXmlPart> visited = new(ReferenceEqualityComparer.Instance);
+        Stack<OpenXmlPart> pending = new();
+
+        pending.Push(main);
+
+        while (pending.TryPop(out var part))
+        {
+            if (!visited.Add(part))
+            {
+                continue;
+            }
+
+            if (part.RootElement is { } root)
+            {
+                foreach (var properties in root.Descendants<DW.DocProperties>())
+                {
+                    yield return properties;
+                }
+            }
+
+            foreach (var child in part.Parts.Select(pair => pair.OpenXmlPart))
+            {
+                pending.Push(child);
+            }
+        }
+    }
+
+    private static string ReadPartText(ImagePart part)
+    {
+        using var stream = part.GetStream();
+        using StreamReader reader = new(stream);
+
+        return reader.ReadToEnd();
+    }
+
+    private static void AddFigureMarkersToDisposableTemplate(string template, params string[] figureIds)
+    {
+        using var document = WordprocessingDocument.Open(template, true);
+        var body = document.MainDocumentPart!.Document.Body!;
+
+        var anchor = Assert.Single(
+            body.Elements<Paragraph>(),
+            paragraph => paragraph.InnerText == "{{section:architecture}}"
+        );
+
+        Paragraph marker = new(new Run(new Text("{{figure:sample-figure}}")));
+
+        anchor.InsertBeforeSelf(marker);
+
+        foreach (var figureId in figureIds)
+        {
+            Paragraph next = new(new Run(new Text($"{{{{figure:{figureId}}}}}")));
+
+            marker.InsertAfterSelf(next);
+            marker = next;
+        }
+
+        document.MainDocumentPart.Document.Save();
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Yadg.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Repository root containing Yadg.slnx was not found.");
+    }
 
     private static string Sha256(string path)
     {

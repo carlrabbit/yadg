@@ -155,6 +155,14 @@ If numbering resolution is absent or ambiguous for a selected style, `check` exp
 
 YADG does not synthesize an arbitrary new numbering definition merely to make an invalid style work.
 
+## Explicit DOCX style repair (M0026)
+
+`yadg template repair <template.docx>` adds only independent styles for strict role selectors that do not currently resolve. It does not create defaults during check/build or mutate any existing style or numbering definition. Existing valid selectors and precedence remain authoritative. A broken explicit list/caption prototype or an ambiguous style selector is a repair conflict; resolve that binding explicitly before retrying. For an unresolved role, the selected/default selector line is rebound to a unique `YadgRepair<Role>` style identity; any replaced resource remains in the package and is reported.
+
+New heading styles are paragraph styles with outline levels 0–8, keep-next, bold, and sizes 28/24/22 half-points for levels 1/2/3–9. Caption uses italic 18 half-points; blockquote uses left indent 360 twips and italic; codeBlock uses Consolas 20 half-points and 240-twip left indent; codeInline is a Consolas character style; generatedTable is a table style with single auto-color 4-eighth-point borders on all six edges. New list paragraph styles bind to independent native nine-level Word numbering definitions: unordered uses U+2022 bullets and ordered uses decimal periods, with 360-twip per-level indents and 180-twip hanging indents. Document defaults are inherited by omission. Repair never mutates an existing style or numbering resource, even when its ID resembles the intended role.
+
+Front matter is edited only in the selected style binding lines. Missing metadata is inserted as the existing visible body control format; unrelated controls, prototypes, formatting and ordering are preserved. Duplicate selected role keys and malformed front matter fail before output publication. Strict resolution is rerun against the repaired package; no claim is made that an arbitrary template passes unrelated authoring requirements.
+
 ## List item prototype escape hatch
 
 A template may avoid style-to-numbering discovery entirely by binding:

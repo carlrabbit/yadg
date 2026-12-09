@@ -610,6 +610,40 @@ public static class MarkdownDocumentParser
                 };
             }
 
+            if (string.Equals(language, "svg", StringComparison.Ordinal))
+            {
+                var match = Regex.Match(
+                    info,
+                    "^svg\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
+                    RegexOptions.CultureInvariant
+                );
+
+                var body = fenced.Lines.ToString();
+                var validation = GeneratedSvgValidator.Validate(body);
+
+                if (!match.Success || !validation.IsValid)
+                {
+                    diagnostics.Add(
+                        Positioned(
+                            "YADG-SVG-USER-001",
+                            match.Success
+                                ? validation.Error ?? "SVG is invalid."
+                                : "SVG fence requires a stable ID and optional caption. Example: svg {#figure caption=\"Caption\"}.",
+                            block,
+                            location
+                        )
+                    );
+
+                    return null;
+                }
+
+                return new YadgFigure(match.Groups["id"].Value, match.Groups["caption"].Value, "<user-svg>", location)
+                {
+                    GeneratedSvg = body,
+                    SourceLine = block.Line + 1
+                };
+            }
+
             if (!string.Equals(language, "diagramforge", StringComparison.Ordinal))
             {
                 return new YadgCodeBlock(fenced.Lines.ToString(), fenced.Info?.Trim());

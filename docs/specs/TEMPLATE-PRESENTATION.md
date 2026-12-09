@@ -121,6 +121,24 @@ The same capability classifier is used by:
 
 ## Role contracts
 
+### PPTX list exemplars (M0026)
+
+When a presentation template provides explicit native list exemplars, unordered Markdown lists select an `a:buChar` paragraph and ordered Markdown lists select an `a:buAutoNum` paragraph. Selection prefers the exact effective level, then the first exemplar of the requested kind. Legacy native placeholder exemplars with a level but no explicit kind remain eligible after kind-specific samples; the historical first-exemplar fallback remains when the deck has no kind-specific sample. Explicit `a:buNone` paragraphs are never list exemplars. Nested lists resolve their own kind independently.
+
+This selection only chooses existing native paragraph formatting. It adds no numbering continuation, reset, or sequence semantics and does not change validation's compatibility treatment of legacy generic samples. Missing kinds are addressed only by the explicit `yadg template repair` operation.
+
+## Explicit PPTX structural repair (M0026)
+
+`yadg template repair <template.pptx>` is opt-in. By default it fills missing plain-text, heading, unordered-list, ordered-list and inline-code examples in recognized existing prototypes, without rewriting present examples, slide order, masters, layouts, themes, or unrelated shapes. It warns when a recognized prototype lacks a title or region marker; use `--layout <id>` to explicitly repair all missing structures in that layout. `--component plain|heading|unordered|ordered|codeInline` selects one formatting sample; `--component title|region` requires `--layout`. Malformed or duplicate markers within the selected prototype are conflicts. Existing unknown/unmarked slides remain in place.
+
+`--component prototype --layout <id>` or `--layout <id>` without a component creates a missing standard prototype. It adds a native editable slide related to an existing blank layout when available, otherwise the first layout in the first presentation master. It does not import masters or clone another prototype. The new slide suppresses master shapes, uses the approved normalized title and region geometry, and contains only native PowerPoint text shapes and editable tables. All sixteen standard layout IDs are supported. A missing selected layout with a formatting-only component fails; an existing incomplete prototype requires an explicit `title` or `region` repair.
+
+New text-region examples use plain `Body text` at 18 pt, a bold 22 pt `Content heading`, and nine explicit native examples for each list kind. Level `n` uses `(n + 1) × 228,600` EMU left margin and −114,300 EMU hanging indent for levels 0–8. Unordered levels use U+2022; ordered levels use Arabic-period numbering. A separate code-only paragraph contains exactly one Consolas 18 pt `{{codeInline}}` run. Table regions are native 2-row, unmerged tables with an equal-width grid, a top-left `{{table}}` marker, sample text elsewhere, and code examples in each cell. `--columns` accepts 1–8 only when a selected table-bearing layout needs a table; existing tables are never resized.
+
+Formatting samples are added only to semantic text regions; table examples are added only to the recognized native table region. Image marker shapes and unmarked static tables remain untouched. Newly added text and table regions receive their complete required examples. Repair counts literal marker occurrences, including repeats within one shape, and rejects malformed or wrongly typed selected structures before publishing. Constructed and affected structures receive scoped strict structural preflight; unrelated missing structures do not block targeted formatting repair.
+
+When explicitly adding a title or region to an existing prototype, repair uses the same normalized rectangles as a new prototype and never repositions existing shapes. If the proposed area overlaps bounded content, a grouped shape or unknown bounds prevent a safe placement, repair fails with placement guidance. New structures use the selected layout and its existing theme relationship. Strict authoring remains the independent check that the resulting prototype can serve authored content.
+
 ### Ordinary/contextual paragraph
 
 Preferred source:
