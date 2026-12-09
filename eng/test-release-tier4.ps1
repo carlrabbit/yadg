@@ -550,7 +550,8 @@ try {
         $documentXml = Read-ZipText $docxArchive 'word/document.xml'
         $svgParts = @($docxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' })
         $svgText = (@($svgParts | ForEach-Object { $r = [IO.StreamReader]::new($_.Open()); try { $r.ReadToEnd() } finally { $r.Dispose() } })) -join "`n"
-        Add-Check 'docx-native-svg' (($svgParts.Count -ge 2) -and ($documentXml -match 'svgBlip')) "SVG parts: $($svgParts.Count)."
+        $hasNativeSvgBlip = $documentXml.IndexOf('svgBlip', [StringComparison]::OrdinalIgnoreCase) -ge 0
+        Add-Check 'docx-native-svg' (($svgParts.Count -ge 2) -and $hasNativeSvgBlip) "SVG parts: $($svgParts.Count); native SVG reference: $hasNativeSvgBlip."
         Add-Check 'docx-svg-labels' (($svgText -match 'Service') -and ($svgText -match 'Worker') -and ($svgText -match 'Plan') -and ($svgText -match 'Build') -and ($svgText -match 'Release')) 'Built-in and DiagramForge SVG labels, including separate-edge flow nodes, are present.'
         Add-Check 'docx-value-and-no-tags' (($documentXml -match [regex]::Escape($releaseStoryValue)) -and ($documentXml -notmatch '\{\{')) 'Workspace value substituted; no unresolved visible tags in body.'
         Add-Check 'docx-caption-references' (($documentXml -match 'Figure') -and ($documentXml -match 'SEQ')) 'Numbered figure caption fields are present.'
