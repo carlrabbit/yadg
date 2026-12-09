@@ -1,7 +1,7 @@
 # Milestone — Template structural repair and user-supplied SVG
 
 **ID:** M0026
-**State:** implementation complete — M0027 integrated; final planner review pending
+**State:** complete — planner accepted 2026-12-09; not released
 **Type:** feature
 
 ## Goal and target capability
@@ -145,3 +145,10 @@ After repository-wide `dotnet autoformat normalize` and diff inspection, focused
 Earlier M0026 Word/PowerPoint checks and M0027 native Office evidence were reused because this integration changes only DOCX drawing-ID coverage and accepted docs. No new broad Office matrix, release qualification, package publication, merge or release was performed. Final planner review of PR #37 remains pending.
 
 The current native Codex session `codex:01a25641-b781-7752-8944-35991e8a87ac` was inspected without stopping the hook. Sanitized attempt `20261209T101029Z` report and JSON export are transferred to `G:\My Drive\Transfer\YADG-M0026` as `M0026-final-integration-attempt-20261209T101029Z-codex-01a25641-sanitized.md` and `.json`; the export contains 1,637 events for the observed 2026-12-08 15:24:38–2026-12-09 10:10:28 UTC window. Command coverage was 02:48:46.017, declared operation coverage 00:09:03.530, combined coverage 02:54:26.563, and unattributed gaps 15:51:23.036. Sensitive command fingerprints and ephemeral invocation identifiers were removed; no missing events were reconstructed.
+
+
+## Planner acceptance and closeout (2026-12-09)
+
+Accepted implementation revision `cf599100e0c82c38edd9ba0dcc21cca878b00e1c` (PR #37) against planning baseline `aab78efce0ab5cd3b63fe3f43321bc33837077b2` and A1. All eight effective obligations (AC-01–06, AC-07.1, DOC-01) are accepted; original AC-07 remains superseded by AC-07.1. The user-owned SVG boundary, selected-scope non-destructive template repair, and M0027 drawing identity integration are accepted on inspected code/tests and recorded execution evidence. The new combined application-origin DOCX regression verifies retained and newly authored positive distinct drawing IDs, unchanged user SVG source strings in image parts and unchanged canonical fixture hash. Canonical clean-worktree validation reports 339/339 passing, focused integration 24/24 and strict DiagramForge pin verification at `1f79fa8d34974a20e7566f9bdb90ccbf38d6dbf4`. The known local M0018 historical review-manifest mismatch remains disclosed, not a product regression; no historical evidence was modified.
+
+The planner inspected repository changes and the actual combined regression test, but did not independently rerun Windows validation or inspect the latest trace export. The ignored local execution ledger is not remotely accessible; retain it under existing policy, with effective obligation acceptance durably recorded here. Preserve prior and integrated attempt evidence in Transfer. Public user guide/changelog/example synchronization remains a planner-owned release preparation pass, as recorded in `.guide-sync/pending/M0026.md`. No release or package publication authorization follows from this acceptance.
