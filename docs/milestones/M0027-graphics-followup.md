@@ -1,7 +1,7 @@
 # Milestone — Graphics follow-up: correctness, clearance and quantitative compositions
 
 **ID:** M0027
-**State:** ready — planner readiness reconciliation, 2026-12-08
+**State:** complete — planner accepted 2026-12-09; not released
 **Type:** feature
 
 ## Implementation responsibility
@@ -180,3 +180,10 @@ Reviewed revision 3249da6 is corrected on the same branch (PR #40): functional c
 - **Word not visually verified.** The corrected DOCX finalizes through desktop Word 16.0, but the figure page could not be captured (no rasteriser; empty clipboard). This remains a disclosed gap.
 - **Validation:** `./eng/validate.ps1` exit 0, 319/319 integration tests.
 - **Still open:** labels crossing unrelated edges are not systematically avoided (routing scope, for planner decision).
+
+
+### Planner acceptance and closeout (2026-12-09)
+
+Accepted implementation revision `276fdb300ce25bfe9f9a5626e36ebb00df75a988` (PR #40), against the ready planning baseline `31b9798a38f6e2a695ff1e04fdd79f8ad9ebfb3a`. All nine effective obligations (AC-01–07, DOC-01–02) are accepted on inspected source/test changes and recorded execution evidence. The four review findings are resolved: exact scaled-integer waterfall axis and balance, truthful small-interval recovery and inherited chart typography. Canonical validation reports 319/319 tests passing; the focused unresolved-state-label warning test and corrected PowerPoint inspection supersede the corresponding earlier limitations. The dependency gitlink and JSON pin identify `1f79fa8d34974a20e7566f9bdb90ccbf38d6dbf4`, verified reachable on the fork's `yadg` branch.
+
+Accept the residual state-label crossings of unrelated edges as a bounded routing limitation; no general routing expansion is required. Word finalization was reported successful, but independent figure-page visual capture remains unavailable. The stale incremental Release DLL observation was clarified by the fresh build/package comparison; broader build reliability and release qualification are separate work. The planner reviewed actual code and regression tests and the initial transferred results report, not a fresh Windows run, corrected Office visuals or latest trace export. Preserve the earlier and correction-attempt evidence in Transfer. The ignored local ledger is not remotely accessible; its nine accepted obligations are reconciled durably here, without re-tracking operational state. Retain the local ledger under existing policy. M0026 combined user-SVG drawing-ID regression remains assigned to later integration. No release or package publication authorization follows from this acceptance.
