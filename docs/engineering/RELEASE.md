@@ -287,7 +287,7 @@ Write ignored evidence under:
 artifacts/release/evidence/M0028/
 ```
 
-Record the full clean candidate revision, package ID/version/SHA256, DiagramForge pin, package inspection and isolated install, actual checks/results and host/runtime versions, representative native outputs and input identities, applicable reused evidence and remaining limitations, and publication status at the time of qualification. The separately authorized publication event is recorded below. One concise evidence summary is sufficient; do not require new receipt registries. Copy the exact package, representative native files, actual inputs and review instructions to the owner-designated Transfer directory as specified by M0025; verify copied bytes, keep local original, and record the folder and package hash. No Google conversion or public sharing.
+Record the full clean candidate revision, package ID/version/SHA256, DiagramForge pin, package inspection and isolated install, actual checks/results and host/runtime versions, representative native outputs and input identities, applicable reused evidence and remaining limitations, and publication status at the time of qualification. The separately authorized publication event is recorded below. One concise evidence summary is sufficient; do not require new receipt registries. Copy the exact package, representative native files, actual inputs and review instructions to the owner-designated Transfer directory as specified by the active release milestone; verify copied bytes, keep local original, and record the folder and package hash. No Google conversion or public sharing.
 
 ## Human release review
 

@@ -28,6 +28,15 @@ if ($LASTEXITCODE -ne 0) { throw "DiagramForge dependency check failed with exit
 if ($LASTEXITCODE -ne 0) { throw "NuGet restore failed with exit code $LASTEXITCODE." }
 & dotnet build $solution --configuration Release --no-restore
 if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
+
+# DiagramForge is a pinned ProjectReference but is not a solution member. Build its
+# Release output explicitly so a clean solution build never leaves pack dependent
+# on a Release DLL from an earlier invocation.
+$diagramForgeProject = Join-Path $repo 'third-party/DiagramForge/src/DiagramForge/DiagramForge.csproj'
+if (-not (Test-Path -LiteralPath $diagramForgeProject)) { throw "Pinned DiagramForge project is missing: $diagramForgeProject" }
+& dotnet build $diagramForgeProject --configuration Release
+if ($LASTEXITCODE -ne 0) { throw "DiagramForge Release build failed with exit code $LASTEXITCODE." }
+
 & dotnet pack $project --configuration Release --no-build --output $output
 if ($LASTEXITCODE -ne 0) { throw "Pack failed with exit code $LASTEXITCODE." }
 

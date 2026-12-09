@@ -2,7 +2,10 @@
 param(
     [Parameter(Mandatory = $true)][string] $PackagePath,
     [string] $EvidenceRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/release/evidence/M0028'),
-    [string] $LibreOfficePath = 'C:\Program Files\LibreOffice\program\soffice.com'
+    [string] $LibreOfficePath = 'C:\Program Files\LibreOffice\program\soffice.com',
+    [switch] $SupplementalOnly,
+    [string] $InstalledToolPath,
+    [string] $ExpectedPackageSha256
 )
 
 $ErrorActionPreference = 'Stop'
@@ -87,6 +90,261 @@ function Get-ZipEntrySha256($entry) {
     $memory = [IO.MemoryStream]::new()
     try { $stream.CopyTo($memory); [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($memory.ToArray())) }
     finally { $memory.Dispose(); $stream.Dispose() }
+}
+
+if ($SupplementalOnly) {
+    try {
+        if ([string]::IsNullOrWhiteSpace($InstalledToolPath)) { throw '-InstalledToolPath is required with -SupplementalOnly.' }
+        if ($ExpectedPackageSha256 -notmatch '^[A-Fa-f0-9]{64}$') { throw 'A 64-character -ExpectedPackageSha256 is required with -SupplementalOnly.' }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $candidatePackage = [IO.Path]::GetFullPath($PackagePath)
+        $candidateSha = Get-Sha256 $candidatePackage
+        Add-Check 'supplemental-reviewed-package-hash' ($candidateSha -eq $ExpectedPackageSha256.ToUpperInvariant()) "Package SHA-256=$candidateSha."
+
+        $script:yadg = [IO.Path]::GetFullPath($InstalledToolPath)
+        $toolRoot = Split-Path -Parent $script:yadg
+        $installedPackage = Get-ChildItem -LiteralPath (Join-Path $toolRoot '.store') -Recurse -File -Filter 'yadg.1.4.0.nupkg' | Select-Object -First 1
+        Add-Check 'supplemental-installed-package-identity' ($null -ne $installedPackage -and (Get-Sha256 $installedPackage.FullName) -eq $candidateSha) 'The existing isolated tool store contains byte-identical reviewed candidate bytes.'
+        $versionResult = Invoke-Yadg 'supplemental-version' $root @('--version')
+        Add-Check 'supplemental-installed-version' ($versionResult.ExitCode -eq 0 -and $versionResult.Stdout.Trim() -eq '1.4.0') "Installed command reported '$($versionResult.Stdout.Trim())'."
+
+        # A. Repair the absent unordered prototype on a disposable showcase copy,
+        # then author the complete example strictly through the repaired template.
+        $wordRepairInput = Join-Path $root 'repair-docx-missing-unordered.docx'
+        $wordRepairOutput = Join-Path $outputs 'repaired-unordered.docx'
+        $wordRepairFixture = Join-Path $showcaseSource 'YadgTemplates/report.docx'
+        Copy-Item -LiteralPath $wordRepairFixture -Destination $wordRepairInput
+        $wordArchive = [IO.Compression.ZipFile]::Open($wordRepairInput, [IO.Compression.ZipArchiveMode]::Update)
+        try {
+            [xml] $wordDocument = Read-ZipText $wordArchive 'word/document.xml'
+            $wordNs = [Xml.XmlNamespaceManager]::new($wordDocument.NameTable)
+            $wordNs.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+            $paragraphs = @($wordDocument.SelectNodes('//w:body//w:p', $wordNs))
+            $start = -1
+            $end = -1
+            for ($index = 0; $index -lt $paragraphs.Count; $index++) {
+                if ($paragraphs[$index].InnerText.Trim() -eq '{{yadg:prototype:bullet-item}}') { $start = $index; break }
+            }
+            if ($start -lt 0) { throw 'Application-origin showcase has no unordered prototype marker.' }
+            for ($index = $start + 1; $index -lt $paragraphs.Count; $index++) {
+                if ($paragraphs[$index].InnerText.Trim() -eq '{{/yadg:prototype:bullet-item}}') { $end = $index; break }
+            }
+            if ($end -lt $start) { throw 'Application-origin showcase unordered prototype has no closing marker.' }
+            for ($index = $end; $index -ge $start; $index--) { $paragraphs[$index].ParentNode.RemoveChild($paragraphs[$index]) | Out-Null }
+            foreach ($binding in @($wordDocument.SelectNodes('//w:body//w:p[.//w:t[contains(.,"unorderedListItem: bullet-item")]]', $wordNs))) { $binding.ParentNode.RemoveChild($binding) | Out-Null }
+            Set-ZipText $wordArchive 'word/document.xml' $wordDocument.OuterXml
+        } finally { $wordArchive.Dispose() }
+        $wordRepairInputSha = Get-Sha256 $wordRepairInput
+        $wordRepair = Invoke-Yadg 'supplemental-repair-docx' $root @('template','repair',$wordRepairInput,'--component','unordered','--output',$wordRepairOutput)
+        Add-Check 'supplemental-repair-docx' ($wordRepair.ExitCode -eq 0 -and (Test-Path $wordRepairOutput) -and (Get-Sha256 $wordRepairInput) -eq $wordRepairInputSha) 'Repair created an output and preserved its disposable input bytes.'
+        $repairedArchive = [IO.Compression.ZipFile]::OpenRead($wordRepairOutput)
+        try {
+            $stylesXml = Read-ZipText $repairedArchive 'word/styles.xml'
+            $numberingXml = Read-ZipText $repairedArchive 'word/numbering.xml'
+            Add-Check 'supplemental-repair-docx-native-numbering' (($stylesXml -match 'YadgRepairUnordered') -and ($numberingXml -match 'w:numFmt w:val="bullet"') -and ([regex]::Matches($numberingXml, '<w:lvl\b').Count -ge 9)) 'Repaired template has its native unordered style and nine-level bullet numbering.'
+        } finally { $repairedArchive.Dispose() }
+        $repairWorkspace = Join-Path $root 'repair-docx-strict-workspace'
+        Copy-Item -Path $showcaseSource -Destination $repairWorkspace -Recurse
+        Copy-Item -LiteralPath $wordRepairOutput -Destination (Join-Path $repairWorkspace 'YadgTemplates/report.docx') -Force
+        $repairCheck = Invoke-Yadg 'supplemental-repaired-docx-check' $repairWorkspace @('check')
+        $repairBuild = Invoke-Yadg 'supplemental-repaired-docx-build' $repairWorkspace @('build')
+        Add-Check 'supplemental-repaired-docx-strict-authoring' ($repairCheck.ExitCode -eq 0 -and $repairBuild.ExitCode -eq 0) "Strict check/build exits=$($repairCheck.ExitCode)/$($repairBuild.ExitCode)."
+        Copy-Item -LiteralPath (Join-Path $repairWorkspace 'YadgPreWords/report.docx') -Destination (Join-Path $outputs 'repaired-template-authored.docx')
+
+        # B. An existing valid application-origin PPTX destination remains byte-for-byte unchanged.
+        $pptFixture = Join-Path $repo 'tests/fixtures/m0018/powerpoint-origin.pptx'
+        $pptInput = Join-Path $root 'repair-pptx-missing-content.pptx'
+        $pptOccupied = Join-Path $outputs 'repair-pptx-existing-destination.pptx'
+        Copy-Item -LiteralPath $pptFixture -Destination $pptInput
+        Copy-Item -LiteralPath $pptFixture -Destination $pptOccupied
+        $pptArchive = [IO.Compression.ZipFile]::Open($pptInput, [IO.Compression.ZipArchiveMode]::Update)
+        try {
+            $pptNs = [Xml.XmlNamespaceManager]::new([Xml.NameTable]::new())
+            $pptNs.AddNamespace('p', 'http://schemas.openxmlformats.org/presentationml/2006/main')
+            $pptNs.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
+            $targetSlide = $null
+            foreach ($entry in @($pptArchive.Entries | Where-Object { $_.FullName -match '^ppt/slides/slide\d+\.xml$' })) {
+                if ((Read-ZipText $pptArchive $entry.FullName).Contains('{{slide:content}}')) { $targetSlide = $entry.FullName; break }
+            }
+            if (-not $targetSlide) { throw 'Application-origin PPTX has no content prototype slide.' }
+            [xml] $contentSlide = Read-ZipText $pptArchive $targetSlide
+            $contentNs = [Xml.XmlNamespaceManager]::new($contentSlide.NameTable)
+            $contentNs.AddNamespace('p', 'http://schemas.openxmlformats.org/presentationml/2006/main')
+            $contentNs.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
+            foreach ($shape in @($contentSlide.SelectNodes('//p:sp[.//a:t[contains(.,"{{")]] | //p:graphicFrame[.//a:t[contains(.,"{{")]]', $contentNs))) { $shape.ParentNode.RemoveChild($shape) | Out-Null }
+            Set-ZipText $pptArchive $targetSlide $contentSlide.OuterXml
+        } finally { $pptArchive.Dispose() }
+        $pptInputSha = Get-Sha256 $pptInput
+        $pptOccupiedSha = Get-Sha256 $pptOccupied
+        $pptConflict = Invoke-Yadg 'supplemental-repair-pptx-existing-destination' $root @('template','repair',$pptInput,'--layout','content','--output',$pptOccupied)
+        Add-Check 'supplemental-repair-pptx-no-overwrite' ($pptConflict.ExitCode -eq 2 -and (Get-Sha256 $pptOccupied) -eq $pptOccupiedSha -and (Get-Sha256 $pptInput) -eq $pptInputSha) "Repair exit=$($pptConflict.ExitCode); existing destination and input hashes were preserved."
+
+        # C. Compare identical native graphic content with canvas-inset 0 and 16.
+        $insetSource0 = Join-Path $root 'canvas-inset-zero.md'
+        $insetSource16 = Join-Path $root 'canvas-inset-16.md'
+        $insetBase = @'
+version: 1
+::: stack {#root width=260 canvas-inset=0}
+  ::: card {#source}
+    ## Source
+    Body text
+  :::
+:::
+'@
+        $insetWith16 = $insetBase.Replace('canvas-inset=0', 'canvas-inset=16')
+        Set-Content -LiteralPath $insetSource0 -Value ('```graphic {#canvas-comparison}' + [Environment]::NewLine + $insetBase + [Environment]::NewLine + '```') -Encoding utf8NoBOM -NoNewline
+        Set-Content -LiteralPath $insetSource16 -Value ('```graphic {#canvas-comparison}' + [Environment]::NewLine + $insetWith16 + [Environment]::NewLine + '```') -Encoding utf8NoBOM -NoNewline
+        $insetSvg0 = Join-Path $outputs 'canvas-inset-zero.svg'
+        $insetSvg16 = Join-Path $outputs 'canvas-inset-16.svg'
+        $preview0 = Invoke-Yadg 'supplemental-canvas-inset-zero' $root @('graphics','preview','--source',$insetSource0,'--id','canvas-comparison','--output',$insetSvg0)
+        $preview16 = Invoke-Yadg 'supplemental-canvas-inset-16' $root @('graphics','preview','--source',$insetSource16,'--id','canvas-comparison','--output',$insetSvg16)
+        Add-Check 'supplemental-canvas-previews' ($preview0.ExitCode -eq 0 -and $preview16.ExitCode -eq 0 -and (Test-Path $insetSvg0) -and (Test-Path $insetSvg16)) 'Installed candidate rendered both inset variants.'
+        [xml] $svgZero = Get-Content -LiteralPath $insetSvg0 -Raw
+        [xml] $svgSixteen = Get-Content -LiteralPath $insetSvg16 -Raw
+        $viewZero = @($svgZero.DocumentElement.GetAttribute('viewBox').Split(' ', [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { [double]::Parse($_, [Globalization.CultureInfo]::InvariantCulture) })
+        $viewSixteen = @($svgSixteen.DocumentElement.GetAttribute('viewBox').Split(' ', [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { [double]::Parse($_, [Globalization.CultureInfo]::InvariantCulture) })
+        $viewExpanded = $viewSixteen.Count -eq 4 -and $viewZero.Count -eq 4 -and [math]::Abs($viewSixteen[0] - ($viewZero[0] - 16)) -lt 0.001 -and [math]::Abs($viewSixteen[1] - ($viewZero[1] - 16)) -lt 0.001 -and [math]::Abs($viewSixteen[2] - ($viewZero[2] + 32)) -lt 0.001 -and [math]::Abs($viewSixteen[3] - ($viewZero[3] + 32)) -lt 0.001
+        $zeroContent = $svgZero.DocumentElement.CloneNode($true)
+        $sixteenContent = $svgSixteen.DocumentElement.CloneNode($true)
+        foreach ($rootCopy in @($zeroContent, $sixteenContent)) {
+            $rootCopy.RemoveAttribute('width'); $rootCopy.RemoveAttribute('height'); $rootCopy.RemoveAttribute('viewBox')
+            $background = @($rootCopy.ChildNodes | Where-Object { $_.NodeType -eq [Xml.XmlNodeType]::Element -and $_.LocalName -eq 'rect' } | Select-Object -First 1)
+            if ($background.Count -eq 1) { $rootCopy.RemoveChild($background[0]) | Out-Null }
+        }
+        $contentGeometryUnchanged = $zeroContent.InnerXml -ceq $sixteenContent.InnerXml
+        Add-Check 'supplemental-canvas-inset-geometry' ($contentGeometryUnchanged -and $viewExpanded) "Content XML unchanged=$contentGeometryUnchanged; viewBox zero=[$($viewZero -join ',')] inset16=[$($viewSixteen -join ',')]."
+
+        # D. An invalid reconciliation fails before replacing an existing SVG result.
+        $invalidSource = Join-Path $root 'invalid-waterfall.md'
+        $invalidSvg = Join-Path $outputs 'invalid-waterfall-existing.svg'
+        $invalidGraphic = @'
+version: 1
+::: stack {width=640}
+  ::: waterfall {#invalid-waterfall unit=BT}
+    | Label | Kind | Value |
+    |---|---|---:|
+    | Opening | start | 560 |
+    | Addition | change | 10 |
+    | Subtotal | subtotal | 999 |
+    | Closing | end | 999 |
+  :::
+:::
+'@
+        Set-Content -LiteralPath $invalidSource -Value ('```graphic {#invalid-waterfall}' + [Environment]::NewLine + $invalidGraphic + [Environment]::NewLine + '```') -Encoding utf8NoBOM -NoNewline
+        Set-Content -LiteralPath $invalidSvg -Value '<svg data-preserve="supplemental-sentinel" />' -Encoding utf8NoBOM -NoNewline
+        $invalidSvgSha = Get-Sha256 $invalidSvg
+        $invalidPreview = Invoke-Yadg 'supplemental-invalid-waterfall' $root @('graphics','preview','--source',$invalidSource,'--id','invalid-waterfall','--output',$invalidSvg)
+        Add-Check 'supplemental-invalid-waterfall-preserves-output' ($invalidPreview.ExitCode -eq 2 -and $invalidPreview.Stderr -match 'YADG-GRAPHIC-002' -and (Get-Sha256 $invalidSvg) -eq $invalidSvgSha) "Preview exit=$($invalidPreview.ExitCode); prior output hash unchanged."
+
+        # E. Render the exact four-transition M0027 regression using this installed
+        # package, inspect both Office packages, and export one native PowerPoint view.
+        $stateSlideSource = Join-Path $root 'm0027-four-transition-state-slide.md'
+        $stateSlideText = @'
+# M0027 state label regression {#image}
+
+## image {#image}
+
+```diagramforge {#m27-a2-state}
+stateDiagram-v2
+  Geladen --> Wird_entladen: Kein aktiver Updatelauf und Konsistenzprüfung
+  Wird_entladen --> Entladen: Erfolgreich entladen
+  Entladen --> Wird_geladen: Laden
+  Wird_geladen --> Geladen: Erfolgreich geladen
+```
+'@
+        Set-Content -LiteralPath $stateSlideSource -Value $stateSlideText -Encoding utf8NoBOM -NoNewline
+        $stateWorkspace = Join-Path $root 'm0027-state-workspace'
+        Copy-Item -Path $showcaseSource -Destination $stateWorkspace -Recurse
+        $stateChapterPath = Join-Path $stateWorkspace 'chapters/07-diagrams.md'
+        $stateChapterAppend = @'
+
+
+## M0027 state label regression
+
+```diagramforge {#m27-a2-state}
+stateDiagram-v2
+  Geladen --> Wird_entladen: Kein aktiver Updatelauf und Konsistenzprüfung
+  Wird_entladen --> Entladen: Erfolgreich entladen
+  Entladen --> Wird_geladen: Laden
+  Wird_geladen --> Geladen: Erfolgreich geladen
+```
+'@
+        Add-Content -LiteralPath $stateChapterPath -Value $stateChapterAppend -Encoding utf8NoBOM -NoNewline
+        $stateDocx = Join-Path $outputs 'm0027-four-transition-state.docx'
+        $statePptx = Join-Path $outputs 'm0027-four-transition-state.pptx'
+        $stateCheck = Invoke-Yadg 'supplemental-m0027-state-workspace-check' $stateWorkspace @('check')
+        $stateDocxBuild = Invoke-Yadg 'supplemental-m0027-state-workspace-build' $stateWorkspace @('build')
+        $authoredStateDocx = Join-Path $stateWorkspace 'YadgPreWords/report.docx'
+        Add-Check 'supplemental-m0027-state-docx-render' ($stateCheck.ExitCode -eq 0 -and $stateDocxBuild.ExitCode -eq 0 -and (Test-Path $authoredStateDocx)) "Installed workspace check/build exits=$($stateCheck.ExitCode)/$($stateDocxBuild.ExitCode)."
+        Copy-Item -LiteralPath $authoredStateDocx -Destination $stateDocx
+        $statePptxBuild = Invoke-Yadg 'supplemental-m0027-state-pptx-render' $root @('presentation','build','--template',(Join-Path $showcaseSource 'YadgTemplates/overview.pptx'),'--source',$stateSlideSource,'--output',$statePptx)
+        Add-Check 'supplemental-m0027-state-pptx-render' ($statePptxBuild.ExitCode -eq 0 -and (Test-Path $statePptx)) "Installed presentation build exit=$($statePptxBuild.ExitCode)."
+
+        $stateSvgText = $null
+        $stateDocxArchive = [IO.Compression.ZipFile]::OpenRead($stateDocx)
+        try {
+            $svgCandidate = @($stateDocxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' } | ForEach-Object { $text = Read-ZipText $stateDocxArchive $_.FullName; if ($text.Contains('Kein aktiver Updatelauf und Konsistenzprüfung')) { $text } }) | Select-Object -First 1
+            $stateSvgText = [string]$svgCandidate
+        } finally { $stateDocxArchive.Dispose() }
+        $stateLabels = @('Kein aktiver Updatelauf und Konsistenzprüfung','Erfolgreich entladen','Laden','Erfolgreich geladen')
+        $labelsRetained = $null -ne $stateSvgText -and @($stateLabels | Where-Object { -not $stateSvgText.Contains($_) }).Count -eq 0
+        [xml] $stateSvgXml = $stateSvgText
+        $stateSvgRoot = $stateSvgXml.DocumentElement
+        $stateView = @($stateSvgRoot.GetAttribute('viewBox').Split(' ', [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { [double]::Parse($_, [Globalization.CultureInfo]::InvariantCulture) })
+        $shiftGroup = $stateSvgXml.SelectSingleNode('//*[local-name()="g" and @data-label-extent="shift"]')
+        $shiftMatch = if ($null -ne $shiftGroup) { [regex]::Match($shiftGroup.GetAttribute('transform'), 'translate\((?<x>-?[0-9.]+),(?<y>-?[0-9.]+)\)') } else { [regex]::Match('', 'x') }
+        $longLabel = $stateSvgXml.SelectSingleNode('//*[local-name()="text" and contains(.,"Kein aktiver Updatelauf und Konsistenzprüfung")]')
+        $longLabelX = if ($null -ne $longLabel -and $shiftMatch.Success) { [double]::Parse($longLabel.GetAttribute('x'), [Globalization.CultureInfo]::InvariantCulture) + [double]::Parse($shiftMatch.Groups['x'].Value, [Globalization.CultureInfo]::InvariantCulture) } else { [double]::NaN }
+        $markerPathCount = [regex]::Matches($stateSvgText, 'marker-end="url\(#arrowhead\)"').Count
+        $containedAndBounded = $stateView.Count -eq 4 -and $stateView[2] -gt 0 -and $stateView[3] -gt 0 -and $shiftMatch.Success -and $longLabelX -ge $stateView[0] -and $longLabelX -lt ($stateView[0] + $stateView[2]) -and $markerPathCount -eq 4
+        Add-Check 'supplemental-m0027-state-labels-and-bounds' ($labelsRetained -and $containedAndBounded) "All transition labels retained=$labelsRetained; long-label x after bounded extent shift=$longLabelX; viewBox=[$($stateView -join ',')]; transition paths=$markerPathCount."
+
+        $statePptxArchive = [IO.Compression.ZipFile]::OpenRead($statePptx)
+        try {
+            $stateSlideText = (@($statePptxArchive.Entries | Where-Object { $_.FullName -match '^ppt/slides/slide\d+\.xml$' } | ForEach-Object { Read-ZipText $statePptxArchive $_.FullName })) -join "`n"
+            $pptxSvgParts = @($statePptxArchive.Entries | Where-Object { $_.FullName -match '^ppt/media/[^/]+\.svg$' })
+            $pptxStateSvg = @($pptxSvgParts | ForEach-Object { $text = Read-ZipText $statePptxArchive $_.FullName; if ($text.Contains('Kein aktiver Updatelauf und Konsistenzprüfung')) { $text } }) | Select-Object -First 1
+            $pptxLabelsRetained = $null -ne $pptxStateSvg -and @($stateLabels | Where-Object { -not $pptxStateSvg.Contains($_) }).Count -eq 0
+            $pptxBoundedExtent = $null -ne $pptxStateSvg -and $pptxStateSvg.Contains('data-label-extent="shift"') -and [regex]::Matches($pptxStateSvg, 'marker-end="url\(#arrowhead\)"').Count -eq 4
+            Add-Check 'supplemental-m0027-state-pptx-svg' (($stateSlideText -match '<p:pic') -and ($stateSlideText -match 'svgBlip') -and $pptxLabelsRetained -and $pptxBoundedExtent) "Editable PowerPoint SVG retained all transition labels=$pptxLabelsRetained, bounded label shift=$pptxBoundedExtent."
+        } finally { $statePptxArchive.Dispose() }
+        Copy-Item -LiteralPath $stateDocx -Destination (Join-Path $outputs 'state-regression.docx')
+        Copy-Item -LiteralPath $statePptx -Destination (Join-Path $outputs 'state-regression.pptx')
+
+        $powerPoint = New-Object -ComObject PowerPoint.Application
+        try {
+            $powerPointVersion = [string]$powerPoint.Version
+            $statePresentation = $powerPoint.Presentations.Open($statePptx, $true, $false, $false)
+            try {
+                $stateSlideCount = $statePresentation.Slides.Count
+                $statePng = Join-Path $outputs 'm0027-four-transition-state-powerpoint.png'
+                $statePresentation.Slides.Item(1).Export($statePng, 'PNG', 1280, 720)
+            } finally { $statePresentation.Close() }
+        } finally { $powerPoint.Quit() }
+        Add-Check 'supplemental-m0027-state-powerpoint-consumer' ($stateSlideCount -eq 1 -and (Test-Path $statePng)) "PowerPoint $powerPointVersion opened/exported the one-slide installed render."
+
+        $status = 'passed'
+    } catch {
+        $failure = $_.Exception.Message
+        Write-Error $failure
+    } finally {
+        $supplementalRecord = [ordered]@{
+            milestone = 'M0028'
+            qualification = 'supplemental-only'
+            status = $status
+            failure = $failure
+            candidatePackageSha256 = if (Test-Path -LiteralPath $PackagePath) { Get-Sha256 $PackagePath } else { $null }
+            installedCommand = $InstalledToolPath
+            installedPackageSha256 = if ($null -ne $installedPackage) { Get-Sha256 $installedPackage.FullName } else { $null }
+            checks = $checks
+            outputs = @(Get-ChildItem -LiteralPath $outputs -File | ForEach-Object { [ordered]@{ name = $_.Name; sha256 = Get-Sha256 $_.FullName } })
+            run = [IO.Path]::GetRelativePath($repo, $run).Replace('\', '/')
+        }
+        $supplementalRecord | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $run 'supplemental-evidence.json') -Encoding utf8
+        Write-Output "Supplemental evidence: $(Join-Path $run 'supplemental-evidence.json') ($status)."
+    }
+    if ($status -ne 'passed') { exit 2 }
+    exit 0
 }
 
 try {
@@ -405,13 +663,25 @@ try {
         $wordNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
         foreach ($style in @($stylesXml.SelectNodes('//w:style[starts-with(@w:styleId,"ListBullet")]', $wordNamespaces))) { $style.ParentNode.RemoveChild($style) | Out-Null }
         Set-ZipText $wordArchive 'word/styles.xml' $stylesXml.OuterXml
-        # The showcase template has a valid bound prototype that correctly outranks
-        # its named style. Remove that binding and prototype from this disposable
-        # repair fixture so the missing style is genuinely the unresolved resource.
+        # The showcase template has a valid bound unordered prototype that correctly
+        # outranks its named style. Remove the complete unordered prototype and only
+        # its binding from this disposable fixture so repair is genuinely exercised.
         [xml] $documentXml = Read-ZipText $wordArchive 'word/document.xml'
         $documentNamespaces = [Xml.XmlNamespaceManager]::new($documentXml.NameTable)
         $documentNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-        foreach ($paragraph in @($documentXml.SelectNodes('//w:p[.//w:t[contains(.,"{{yadg:prototype:") or contains(.,"{{/yadg:prototype:") or contains(.,"unorderedListItem:") or contains(.,"orderedListItem:") or contains(.,"figureCaption:") or contains(.,"tableCaption:")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
+        $prototypeParagraphs = @($documentXml.SelectNodes('//w:body//w:p', $documentNamespaces))
+        $prototypeStart = -1
+        $prototypeEnd = -1
+        for ($index = 0; $index -lt $prototypeParagraphs.Count; $index++) {
+            if ($prototypeParagraphs[$index].InnerText.Trim() -eq '{{yadg:prototype:bullet-item}}') { $prototypeStart = $index; break }
+        }
+        if ($prototypeStart -lt 0) { throw 'Showcase Word template has no unordered-list prototype to remove from the disposable repair fixture.' }
+        for ($index = $prototypeStart + 1; $index -lt $prototypeParagraphs.Count; $index++) {
+            if ($prototypeParagraphs[$index].InnerText.Trim() -eq '{{/yadg:prototype:bullet-item}}') { $prototypeEnd = $index; break }
+        }
+        if ($prototypeEnd -lt $prototypeStart) { throw 'Showcase Word unordered-list prototype has no closing marker.' }
+        for ($index = $prototypeEnd; $index -ge $prototypeStart; $index--) { $prototypeParagraphs[$index].ParentNode.RemoveChild($prototypeParagraphs[$index]) | Out-Null }
+        foreach ($paragraph in @($documentXml.SelectNodes('//w:body//w:p[.//w:t[contains(.,"unorderedListItem: bullet-item")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
         Set-ZipText $wordArchive 'word/document.xml' $documentXml.OuterXml
     } finally { $wordArchive.Dispose() }
     $repairDocOriginalSha = Get-Sha256 $repairDocInput
@@ -428,6 +698,12 @@ try {
     $repairDocConflictBefore = Get-Sha256 $repairDocOutput
     $repairDocConflict = Invoke-Yadg 'repair-docx-unordered-no-overwrite' $root @('template','repair',$repairDocInput,'--component','unordered','--output',$repairDocOutput)
     Add-Check 'repair-docx-no-overwrite' (($repairDocConflict.ExitCode -eq 2) -and ((Get-Sha256 $repairDocOutput) -eq $repairDocConflictBefore)) 'Repair refuses an existing destination and preserves its bytes.'
+    $repairDocWorkspace = Join-Path $root 'repair-docx-authoring'
+    Copy-Item -Path $exampleWorkspace -Destination $repairDocWorkspace -Recurse
+    Copy-Item -LiteralPath $repairDocOutput -Destination (Join-Path $repairDocWorkspace 'YadgTemplates/report.docx') -Force
+    $repairDocCheck = Invoke-Yadg 'repair-docx-strict-authoring-check' $repairDocWorkspace @('check')
+    $repairDocBuild = Invoke-Yadg 'repair-docx-strict-authoring-build' $repairDocWorkspace @('build')
+    Add-Check 'repair-docx-strict-authoring' (($repairDocCheck.ExitCode -eq 0) -and ($repairDocBuild.ExitCode -eq 0)) "Repaired template strict check/build exits=$($repairDocCheck.ExitCode)/$($repairDocBuild.ExitCode)."
     Copy-Item -LiteralPath $repairDocOutput -Destination (Join-Path $outputs 'repaired-unordered.docx')
 
     $repairPptInput = Join-Path $root 'repair-pptx-missing-content-prototype.pptx'
