@@ -1,7 +1,7 @@
 # Milestone — Template structural repair and user-supplied SVG
 
 **ID:** M0026
-**State:** ready
+**State:** implementation complete — M0027 integrated; final planner review pending
 **Type:** feature
 
 ## Goal and target capability
@@ -133,4 +133,13 @@ Focused verification passed: M0026 integration scenarios 19/19 and M0021 shared-
 
 A repaired application-origin PPTX and an authored nested ordered-list PPTX opened in Microsoft PowerPoint without a repair prompt; the authored output exposed editable title, text, and native list items. Earlier Word-origin repaired/authored smoke evidence from the original completion attempt was reused. No full Office compatibility matrix, release qualification, package publication, or release was performed. Planner review remains pending.
 
-The native AgentTrace session `codex:01a25641-b781-7752-8944-35991e8a87ac` was inspected without stopping it. Sanitized Markdown and JSON exports, attempt `20261208T223254Z`, are transferred to `G:\My Drive\Transfer\YADG-M0026` as `M0026-A1-attempt-20261208T223254Z-codex-01a25641-sanitized.md` and `M0026-A1-attempt-20261208T223254Z-codex-01a25641-sanitized.json`. The export contains 1,446 events covering 2026-12-08 15:24:38–22:33:06 UTC; command coverage is 02:33:18.354, declared operation coverage 00:07:48.485, combined observed coverage 02:37:43.854, with 04:30:43.338 unattributed gaps. Sensitive command fingerprints and ephemeral invocation identifiers were removed from the transferred artifacts; missing events were not reconstructed. The runtime session is continuous across the Codex work and report window, and the report does not claim complete event coverage.
+
+## Final integration with M0027 (2026-12-09)
+
+Integrated current `main` commit `7b0d4c6` into PR #37 at merge checkpoint `1a376f8`, retaining M0027's accepted graphics behavior, CLI diagnostics, completion record and exact DiagramForge pin `1f79fa8d34974a20e7566f9bdb90ccbf38d6dbf4`. The native graphics overview now presents both M0026's user-owned SVG policy and M0027 additions; obsolete user-SVG allowlist, paint/reference rules and arbitrary limits are absent.
+
+Extended the M0027 drawing-ID regression using a disposable copy of the application-origin LibreOffice DOCX fixture. The authored package contains the retained template drawing `Frame1` with ID 1 and four newly authored drawings from generated DiagramForge SVG, fenced SVG, a local SVG file and PNG. All five `wp:docPr` identifiers are positive and distinct; the fixture's original SHA-256 is unchanged, and the two user SVG payloads exactly match their source strings in the DOCX image parts.
+
+After repository-wide `dotnet autoformat normalize` and diff inspection, focused M0026 and M0027 A1 tests passed 24/24. `./eng/check-diagramforge.ps1 -Strict` passed at the exact pin above. Final `./eng/validate.ps1` passed in a clean agent-owned worktree: Release build succeeded, 339/339 integration tests passed, M0012 fixture provenance/hashes and both M0018 fixture provenance/hashes passed. The script deferred M0018 review-manifest consistency because origin-specific Tier 3 evidence is absent. A run in the existing workspace encountered the known local historical M0018 review-manifest mismatch after the same 339 tests and fixture checks passed; no historical evidence, fixture or validation script was altered. The only other formatter edits were under the DiagramForge submodule checkout; those generated working-tree edits were discarded and the accepted gitlink and JSON pin remain aligned.
+
+Earlier M0026 Word/PowerPoint checks and M0027 native Office evidence were reused because this integration changes only DOCX drawing-ID coverage and accepted docs. No new broad Office matrix, release qualification, package publication, merge or release was performed. Final planner review of PR #37 remains pending.

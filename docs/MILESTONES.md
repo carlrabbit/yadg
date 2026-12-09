@@ -29,6 +29,6 @@
 | M0025 | YADG 1.3.0 integrated release readiness | complete (A3) — HR-M0025-01 approved 2026-12-08; 274/274 tests, 141/141 installed checks; PR #36; publication pending | Exact candidate `28849a25ee80a70deb3d8ab40cf1c1ccdc07ba25` (SHA256 `0F025844…570CC`) approved; preserve bytes and review evidence. NuGet publication is a separate authorized operation. |
 | M0027 | Graphics follow-up | complete — planner accepted 2026-12-09; 319/319 tests reported passed; strict pin 1f79fa8; PR #40; not released | Drawing identity, DiagramForge state-label pin, opt-in final canvas inset, native waterfall and discrete timeline leaves. |
 
-| M0026 | [Template structural repair and user-supplied SVG](milestones/M0026-template-repair-svg.md) | ready | Add non-destructive DOCX/PPTX repair, explicit ordered/unordered PPTX exemplar selection, and bounded passive fenced/local SVG in both formats. |
+| M0026 | [Template structural repair and user-supplied SVG](milestones/M0026-template-repair-svg.md) | implementation complete — M0027 integrated; final planner review pending | Add non-destructive DOCX/PPTX repair, explicit ordered/unordered PPTX exemplar selection, and user-owned fenced/local SVG using shared passive validation. |
 
 Milestone implementation starts from the active milestone document and its explicitly listed authority.
