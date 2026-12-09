@@ -67,6 +67,8 @@ These are alternatives, not successive mandatory operations. `--workspace` selec
 | icon | Empty | Fixed square Heroicons symbol |
 | shape | Empty or one inline-rich paragraph | Circle, ellipse, diamond or hexagon |
 | bar | Empty | Single or segmented proportional track |
+| waterfall | Exactly one pipe table with columns Label, Kind, Value | Signed bridge from start balance through changes to subtotals and end |
+| timeline | Exactly one pipe table with first header Lane and discrete slot headers | Lanes of explicit discrete events across categorical slots |
 
 The following attribute groups describe the closed vocabulary. Keys not permitted on an element cannot be treated as arbitrary CSS or metadata.
 
@@ -91,8 +93,12 @@ The following attribute groups describe the closed vocabulary. Keys not permitte
 | shape circle | P except weight; B F S; kind=circle, size (symmetric padding only) |
 | shape ellipse/diamond/hexagon | P D B F S; kind (symmetric padding only) |
 | bar | P D S; max (required), value or segments (exactly one), fill, track-color |
+| waterfall | P D S; unit (optional literal string) |
+| timeline | P D S; no additional keys |
 
 Every directive may have a local ID. Placement attributes do not apply to the root. A fixed width (including fixed-square icons/circles) is incompatible with row weight. A table's columns attribute is a track list, not the grid column-count shorthand. See the [complete grammar](../specs/native-graphics-grammar.md) and [binding corrections](../specs/native-graphics-corrections.md) for exact attribute applicability and recovery rules.
+
+**Canvas inset (root only).** The root directive may set `canvas-inset` to add breathing room around the finished figure. Use a scalar (`canvas-inset=8`) or a quoted space-separated list of two values (vertical, horizontal) or four values (top, right, bottom, left): `canvas-inset="8 12 16 20"`. The default is zero, so existing figures keep their geometry. A theme may set a default with the top-level `canvasInset` field; a local `canvas-inset` replaces the whole theme value. Nested use is an error. Malformed values are fatal, and an invalid theme value warns and keeps the default.
 
 ### Markdown inside graphics
 
@@ -246,6 +252,65 @@ Use `row-styles="2:updated,4:summary"` and `cell-styles="2.4:positive,4.4:positi
 ### Bars
 
 `value=640 max=800` draws one track with the authored ratio. `max=640 segments="600:accent,40:updated"` draws ordered segments of one shared scale. Provide visible labels and a legend as ordinary text. No automatic sums, percentages, axis, legend or status classification. The maximum must be positive, values nonnegative, and their sum within the scale. Invalid finite ratios remain visible as text with a warning, not a misleading full bar. Malformed/nonfinite data fails. `height` selects track height (default 12); `fill` and `track-color` select paint; segments reference applicable bar roles.
+
+### Waterfall and timeline
+
+`waterfall` draws a signed bridge from an opening balance through changes to subtotals and an end balance. Each row's `Kind` is one of `start`, `change`, `subtotal` or `end`. `start`, `subtotal` and `end` are absolute balances. `change` is a signed delta. A `subtotal` or `end` must equal the running balance exactly, or the figure is rejected with the row's location. Arithmetic is exact: a running balance that cannot be represented exactly as a decimal (scale up to 28 digits, magnitude up to 79228162514264337593543950335) is rejected at its row rather than rounded. Values are plain signed decimals with no thousands separators, exponents or formulas. A change too small to draw at SVG precision keeps its exact label, is marked by a level tick, and raises a warning. Chart text follows the font role, size, weight, style and colour of its surrounding block, and a chart can set its own `font-style`, `font-weight`, `font-role` or `color`.
+
+```graphic {#bridge caption="Bridge from opening to closing balance"}
+version: 1
+
+::: stack {width=560 padding=12 gap=16}
+  ::: waterfall {#bridge unit=BT}
+    | Label | Kind | Value |
+    |---|---|---:|
+    | Opening | start | 560 |
+    | K001 | change | 10 |
+    | K002 | change | 20 |
+    | K003 | change | 25 |
+    | F001 | change | -606 |
+    | Closing | end | 9 |
+  :::
+:::
+```
+
+Negative values and zero crossings are drawn on the same axis, which includes zero:
+
+```graphic {#crossing caption="Waterfall crossing zero"}
+version: 1
+
+::: stack {width=560 padding=12 gap=16 canvas-inset="8 12 16 20"}
+  ::: waterfall {#crossing unit=EUR}
+    | Label | Kind | Value |
+    |---|---|---:|
+    | Start | start | -5 |
+    | Up | change | 8 |
+    | Mid | subtotal | 3 |
+    | Down | change | -7 |
+    | End | end | -4 |
+  :::
+:::
+```
+
+`timeline` shows discrete events in lanes across categorical slots. The first header is `Lane`. The other headers are slot labels, in the order you author them. Each cell is either empty (no event) or one marker label, which may be `0`. Slot headers are literal text. YADG does not parse dates, infer durations or sort slots.
+
+```graphic {#payment-views caption="Discrete payment views"}
+version: 1
+
+::: stack {width=600 padding=12 gap=16}
+  ::: timeline {#payment-views}
+    | Lane | 31.03.2027 | 05.04.2027 | 30.04.2027 |
+    |---|---|---|---|
+    | Contractual | +25 | | |
+    | Expected | +25 | | |
+    | Delayed | | | +25 |
+    | Default | 0 | | |
+    | Partial payments | +10 | +15 | |
+  :::
+:::
+```
+
+These two leaves are the only chart-like primitives in native graphics. There are no arbitrary charts, XY plots, Gantt charts or calendar axes.
 
 ### Shapes and icons
 

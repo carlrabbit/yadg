@@ -1125,7 +1125,7 @@ public static class WordAuthoring
         };
     }
 
-    public static void Author(
+    public static IReadOnlyList<Diagnostic> Author(
         string templatePath,
         string outputPath,
         YadgDocument model,
@@ -1153,6 +1153,10 @@ public static class WordAuthoring
 
         RemoveControlRegion(metadata);
         document.MainDocumentPart.Document.Save();
+
+        // Capture after the last save before insertion: Document.Save re-materializes the element tree,
+        // so identity captured earlier would not match the retained drawings at normalization time.
+        var drawingIdentifiers = WordDrawingIdentifiers.Capture(document);
 
         var analysisOutput = AnalyzeOpen(document, outputPath, model, values, metadata, yolo);
 
@@ -1252,7 +1256,44 @@ public static class WordAuthoring
         }
 
         ReplaceValues(document, values);
+        drawingIdentifiers.Normalize(document);
         document.MainDocumentPart!.Document.Save();
+
+        return DrawingIdentifierDiagnostics(drawingIdentifiers, outputPath);
+    }
+
+    private static IReadOnlyList<Diagnostic> DrawingIdentifierDiagnostics(
+        WordDrawingIdentifiers identifiers,
+        string outputPath
+    )
+    {
+        List<Diagnostic> diagnostics = new();
+
+        foreach (var id in identifiers.DuplicateRetainedIds)
+        {
+            diagnostics.Add(
+                new Diagnostic(
+                    "YADG-WORD-DRAWING-001",
+                    $"Template contains duplicate retained drawing identifier {id}; the template drawings were preserved unchanged.",
+                    false,
+                    outputPath
+                )
+            );
+        }
+
+        if (identifiers.InvalidRetainedCount > 0)
+        {
+            diagnostics.Add(
+                new Diagnostic(
+                    "YADG-WORD-DRAWING-002",
+                    $"Template contains {identifiers.InvalidRetainedCount} retained drawing(s) with an absent or zero identifier; they were preserved unchanged.",
+                    false,
+                    outputPath
+                )
+            );
+        }
+
+        return diagnostics;
     }
 
     private static IReadOnlyDictionary<string, string> CreateExternalHyperlinks(YadgDocument model, MainDocumentPart main)
@@ -4150,7 +4191,7 @@ public static class WordAuthoring
         Drawing drawing = new(
             new DW.Inline(
                 new DW.Extent { Cx = width, Cy = height },
-                new DW.DocProperties { Id = 1U, Name = figure.Id },
+                new DW.DocProperties { Id = 0U, Name = figure.Id },
                 new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks { NoChangeAspect = true }),
                 new A.Graphic(
                     new A.GraphicData(
@@ -4247,7 +4288,7 @@ public static class WordAuthoring
         Drawing drawing = new(
             new DW.Inline(
                 new DW.Extent { Cx = width, Cy = height },
-                new DW.DocProperties { Id = 1U, Name = name },
+                new DW.DocProperties { Id = 0U, Name = name },
                 new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks { NoChangeAspect = true }),
                 new A.Graphic(
                     new A.GraphicData(picture) { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }

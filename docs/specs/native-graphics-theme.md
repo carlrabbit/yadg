@@ -570,3 +570,9 @@ The following contrast ratios are computed from the proposed literal sRGB palett
 | text / negativeSurface | 12.28 | 10.43 |
 
 Do not impose a new contrast validator or warnings-as-errors gate for custom styles in v1. Review visual hierarchy, physical text size and readability in representative reference outputs. Use status labels/values in addition to colors; no auto classification by role. Two presets should produce identical measured geometry for identical source if only palette differs and stroke presence is unchanged. No obligation to test every combination or every generated graphic manually. The built-in values are the M0024 target contract; rendered evidence remains required during implementation.
+
+## Canvas inset (M0027)
+
+- Top-level `canvasInset` is an optional theme field. It takes a finite, nonnegative number (all sides), or a 2-value array (vertical, horizontal) or 4-value array (top, right, bottom, left). The default is `[0, 0, 0, 0]` in both built-in palettes.
+- A root `canvas-inset` attribute replaces the theme value for that figure. Invalid theme values warn with the existing theme-diagnostic code and keep the default.
+- Inset applies after existing bounds recovery, which includes paths, labels, strokes and markers. The viewBox, intrinsic size and background rectangle (including `fill="none"`) all use the inset bounds. Zero inset preserves the previous geometry and bytes where possible. Inset never moves the root, reroutes connectors or changes layout constraints.

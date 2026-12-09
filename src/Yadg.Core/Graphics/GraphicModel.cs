@@ -98,7 +98,9 @@ internal static class GraphicParser
         "spacer",
         "icon",
         "shape",
-        "bar"
+        "bar",
+        "waterfall",
+        "timeline"
     };
 
     private static readonly System.Text.RegularExpressions.Regex IdPattern = new(

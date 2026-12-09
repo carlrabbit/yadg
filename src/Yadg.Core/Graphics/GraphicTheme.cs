@@ -46,6 +46,9 @@ public sealed class GraphicTheme
 
     public string CanvasFill { get; init; } = "$canvas";
 
+    /// <summary>Outer canvas inset (top, right, bottom, left) added after content bounds are recovered (M0027 B).</summary>
+    public double[] CanvasInset { get; init; } = [0, 0, 0, 0];
+
     public double[] HeadingScale { get; init; } = [1.65, 1.25, 1.1];
 
     public Dictionary<string, Dictionary<string, string>> Defaults { get; init; } = new(StringComparer.Ordinal);
@@ -213,6 +216,7 @@ public sealed class GraphicTheme
                     or "base"
                     or "palette"
                     or "canvasFill"
+                    or "canvasInset"
                     or "typography"
                     or "defaults"
                     or "routing"
@@ -293,6 +297,8 @@ public sealed class GraphicTheme
 
                 canvasFill = "$canvas";
             }
+
+            var canvasInset = ReadCanvasInset(element, diagnostics, diagnosticLocation);
 
             var typography = element.TryGetProperty("typography", out var typographyElement)
                 && typographyElement.ValueKind == JsonValueKind.Object
@@ -460,6 +466,7 @@ public sealed class GraphicTheme
             {
                 SourcePath = path,
                 CanvasFill = canvasFill ?? "$canvas",
+                CanvasInset = canvasInset,
                 FontSize = fontSize,
                 LineHeight = lineHeight,
                 WidthAllowance = widthAllowance,
@@ -557,6 +564,62 @@ public sealed class GraphicTheme
             new(
                 "YADG-GRAPHIC-WARN-002",
                 $"Invalid graphics typography color '{name}' was ignored; fallback: {fallback}.",
+                false,
+                location
+            )
+        );
+
+        return fallback;
+    }
+
+    /// <summary>
+    /// Reads the optional top-level canvasInset: a finite nonnegative number (all sides) or a 2/4 array
+    /// in CSS order. Invalid values warn and preserve the zero default.
+    /// </summary>
+    private static double[] ReadCanvasInset(
+        JsonElement root,
+        List<Diagnostic> diagnostics,
+        string location
+    )
+    {
+        double[] fallback = [0, 0, 0, 0];
+
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("canvasInset", out var property))
+        {
+            return fallback;
+        }
+
+        static bool Valid(JsonElement item, out double value)
+        {
+            value = 0;
+
+            return item.ValueKind == JsonValueKind.Number
+                && item.TryGetDouble(out value)
+                && double.IsFinite(value)
+                && value >= 0;
+        }
+
+        if (property.ValueKind == JsonValueKind.Number && Valid(property, out var scalar))
+        {
+            return [scalar, scalar, scalar, scalar];
+        }
+
+        if (property.ValueKind == JsonValueKind.Array && property.GetArrayLength() is 2 or 4)
+        {
+            var values = property.EnumerateArray().Select(item => Valid(item, out var v) ? v : double.NaN).ToArray();
+
+            if (values.All(double.IsFinite))
+            {
+                return values.Length == 2
+                    ? [values[0], values[1], values[0], values[1]]
+                    : values;
+            }
+        }
+
+        diagnostics.Add(
+            new(
+                "YADG-GRAPHIC-WARN-002",
+                "Invalid graphics canvasInset was ignored; fallback: 0.",
                 false,
                 location
             )
