@@ -30,13 +30,19 @@ public static partial class PresentationAuthoring
     )
     {
         if (component is not null && !RepairComponents.Contains(component, StringComparer.Ordinal))
+        {
             throw new ArgumentException($"Unknown PPTX component '{component}'.", nameof(component));
+        }
 
         if (layout is not null && !PresentationLayouts.All.ContainsKey(layout))
+        {
             throw new ArgumentException($"Unknown PPTX layout '{layout}'.", nameof(layout));
+        }
 
         if (columns is < 1 or > 8)
+        {
             throw new ArgumentOutOfRangeException(nameof(columns), "PPTX table columns must be from 1 through 8.");
+        }
 
         if (layout is null
             && component is (
@@ -44,7 +50,9 @@ public static partial class PresentationAuthoring
                 or "region"
                 or "prototype"
             ))
+        {
             throw new ArgumentException($"--layout is required when --component is '{component}'.");
+        }
 
         using var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(templatePath, true);
         var part = document.PresentationPart ?? throw new InvalidDataException("PPTX has no presentation part.");
@@ -52,16 +60,22 @@ public static partial class PresentationAuthoring
         var prototypes = DiscoverPrototypes(part, diagnostics, templatePath);
 
         if (diagnostics.Any(diagnostic => diagnostic.IsError))
+        {
             throw new InvalidDataException(string.Join(Environment.NewLine, diagnostics));
+        }
 
         if (prototypes.Count == 0 && layout is null)
+        {
             throw new InvalidDataException(
                 "No recognized prototypes were found. Select a standard layout with --layout to create one."
             );
+        }
 
         if (columns.HasValue
             && (layout is null || !PresentationLayouts.All[layout].Regions.Values.Contains(PresentationRegionType.Table)))
+        {
             throw new ArgumentException("--columns requires --layout targeting a table-bearing layout.");
+        }
 
         if (columns.HasValue
             && component is not (
@@ -69,30 +83,38 @@ public static partial class PresentationAuthoring
                 or "region"
                 or "prototype"
             ))
+        {
             throw new ArgumentException(
                 "--columns is valid only when the selected repair includes a missing table region."
             );
+        }
 
         if (layout is not null && !prototypes.ContainsKey(layout))
         {
             if (component is not (null or "prototype"))
+            {
                 throw new InvalidDataException(
                     $"No prototype exists for layout '{layout}'; select --component prototype to create it."
                 );
+            }
 
             var created = CreatePrototype(part, layout, columns ?? 3);
 
             var prototype = DiscoverPrototypes(part, new List<Diagnostic>(), templatePath)[layout];
 
             if (!IsCompletePrototype(prototype, layout))
+            {
                 throw new InvalidDataException($"Created prototype '{layout}' is missing required native examples.");
+            }
 
             var errors = new OpenXmlValidator().Validate(prototype.Slide).ToArray();
 
             if (errors.Length > 0)
+            {
                 throw new InvalidDataException(
                     $"Created prototype '{layout}' is structurally invalid: {errors[0].Description}"
                 );
+            }
 
             part.Presentation.Save();
             return created;
@@ -101,9 +123,11 @@ public static partial class PresentationAuthoring
         if (component == "prototype")
         {
             if (!IsCompletePrototype(prototypes[layout!], layout!))
+            {
                 throw new InvalidDataException(
                     $"Prototype '{layout}' is incomplete; select --component title or region to repair its missing structures."
                 );
+            }
 
             return Array.Empty<string>();
         }
@@ -111,7 +135,9 @@ public static partial class PresentationAuthoring
         if (columns.HasValue)
         {
             if (layout is null || !PresentationLayouts.All[layout].Regions.Values.Contains(PresentationRegionType.Table))
+            {
                 throw new ArgumentException("--columns requires --layout targeting a table-bearing layout.");
+            }
 
             var selectedPrototype = prototypes[layout];
 
@@ -121,7 +147,9 @@ public static partial class PresentationAuthoring
                     StringComparison.Ordinal
                 ) == true
             ))
+            {
                 throw new ArgumentException("--columns is valid only when a native table needs creation.");
+            }
         }
 
         var selected = layout is null
@@ -137,16 +165,20 @@ public static partial class PresentationAuthoring
             ).ToArray();
 
             if (titles.Length > 1)
+            {
                 throw new InvalidDataException($"Layout '{layoutId}' has duplicate title markers.");
+            }
 
             var title = titles.SingleOrDefault();
 
             if (title is null
                 && layout is null
                 && component is null)
+            {
                 warnings?.Add(
                     $"Layout '{layoutId}' has no title region; select '--layout {layoutId} --component title' to add one."
                 );
+            }
 
             if (title is null && component == "title")
             {
@@ -167,15 +199,19 @@ public static partial class PresentationAuthoring
                     component == "title"
                     || component is null && layout is not null
                 ))
+            {
                 throw new InvalidDataException(
                     $"Layout '{layoutId}' has no unique {{title}} shape to repair; select --component title."
                 );
+            }
 
             if (title is not null
                 && (component is null
                     or "title"
                     or "codeInline"))
+            {
                 AddCodeSample(title, $"title {layoutId}", actions);
+            }
 
             if (component is "title" or "prototype")
             {
@@ -210,15 +246,19 @@ public static partial class PresentationAuthoring
                         );
 
                 if (markerOccurrences > 1)
+                {
                     throw new InvalidDataException(
                         $"Layout '{layoutId}' has duplicate region markers for '{region.Key}'."
                     );
+                }
 
                 if (region.Value == PresentationRegionType.Table && matchingShapes.Length > 0
                     || region.Value != PresentationRegionType.Table && matchingFrames.Length > 0)
+                {
                     throw new InvalidDataException(
                         $"Layout '{layoutId}' has a wrongly typed region marker for '{region.Key}'."
                     );
+                }
 
                 if (matchingShapes.Length + matchingFrames.Length == 0
                     && layout is null
@@ -289,29 +329,43 @@ public static partial class PresentationAuthoring
                 }
 
                 if (region.Value != PresentationRegionType.Text)
+                {
                     continue;
+                }
 
                 var shape = matchingShapes.SingleOrDefault();
 
                 if (shape is null || shape.TextBody is null)
+                {
                     continue;
+                }
 
                 var wantsAll = component is null or "region";
 
                 if (wantsAll || component == "plain")
+                {
                     AddPlainSample(shape, layoutId, region.Key, actions);
+                }
 
                 if (wantsAll || component == "heading")
+                {
                     AddHeadingSample(shape, layoutId, region.Key, actions);
+                }
 
                 if (wantsAll || component == "unordered")
+                {
                     AddListSample(shape, layoutId, region.Key, ordered: false, actions);
+                }
 
                 if (wantsAll || component == "ordered")
+                {
                     AddListSample(shape, layoutId, region.Key, ordered: true, actions);
+                }
 
                 if (wantsAll || component == "codeInline")
+                {
                     AddCodeSample(shape, $"region {layoutId}/{region.Key}", actions);
+                }
             }
 
             foreach (var frame in slide.Slide.Descendants<P.GraphicFrame>().Where(
@@ -327,7 +381,9 @@ public static partial class PresentationAuthoring
                 if (component is null
                     or "region"
                     or "codeInline")
+                {
                     AddTableCodeSamples(frame, layoutId, actions);
+                }
             }
 
             ValidateRepairScope(slide, layoutId, component);
@@ -353,7 +409,9 @@ public static partial class PresentationAuthoring
         );
 
         if (title is null || CountCodeSamples(title) != 1)
+        {
             return false;
+        }
 
         foreach (var region in PresentationLayouts.All[layout].Regions)
         {
@@ -369,7 +427,9 @@ public static partial class PresentationAuthoring
                 );
 
                 if (frame is null || frame.Descendants<A.TableCell>().Any(cell => CountCodeSamples(cell) != 1))
+                {
                     return false;
+                }
 
                 continue;
             }
@@ -379,10 +439,14 @@ public static partial class PresentationAuthoring
             ).ToArray();
 
             if (matches.Length != 1)
+            {
                 return false;
+            }
 
             if (region.Value == PresentationRegionType.Image)
+            {
                 continue;
+            }
 
             var shape = matches[0];
             var samples = RepairSamples(shape);
@@ -392,7 +456,9 @@ public static partial class PresentationAuthoring
                 || !shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == 1)
                 || !shape.TextBody.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == 2)
                 || CountCodeSamples(shape) != 1)
+            {
                 return false;
+            }
 
             continue;
         }
@@ -415,14 +481,18 @@ public static partial class PresentationAuthoring
             double width = (w - gap) / 2;
 
             for (var index = 0; index < ids.Length; index++)
+            {
                 result[ids[index]] = new Rect(x + index * (width + gap), y, width, h);
+            }
         }
         else if (layout is "three-columns")
         {
             double width = (w - 2 * gap) / 3;
 
             for (var index = 0; index < ids.Length; index++)
+            {
                 result[ids[index]] = new Rect(x + index * (width + gap), y, width, h);
+            }
         }
         else if (layout is "two-rows"
             or "image-above-text"
@@ -431,29 +501,37 @@ public static partial class PresentationAuthoring
             double height = (h - gap) / 2;
 
             for (var index = 0; index < ids.Length; index++)
+            {
                 result[ids[index]] = new Rect(x, y + index * (height + gap), w, height);
+            }
         }
         else if (layout is "three-rows")
         {
             double height = (h - 2 * gap) / 3;
 
             for (var index = 0; index < ids.Length; index++)
+            {
                 result[ids[index]] = new Rect(x, y + index * (height + gap), w, height);
+            }
         }
         else if (layout is "grid-2x2")
         {
             double width = (w - gap) / 2, height = (h - gap) / 2;
 
             for (var index = 0; index < ids.Length; index++)
+            {
                 result[ids[index]] = new Rect(
                     x + (index % 2) * (width + gap),
                     y + (index / 2) * (height + gap),
                     width,
                     height
                 );
+            }
         }
         else if (ids.Length == 1)
+        {
             result[ids[0]] = new Rect(x, y, w, h);
+        }
 
         return result;
     }
@@ -465,7 +543,9 @@ public static partial class PresentationAuthoring
     )
     {
         if (columns is < 1 or > 8)
+        {
             throw new ArgumentOutOfRangeException(nameof(columns));
+        }
 
         var master = part.SlideMasterParts.FirstOrDefault() ?? throw new InvalidDataException(
             "Cannot create a prototype without a slide master."
@@ -481,20 +561,22 @@ public static partial class PresentationAuthoring
         var height = part.Presentation.SlideSize?.Cy?.Value ?? 0;
 
         if (width <= 0 || height <= 0)
+        {
             throw new InvalidDataException("Cannot create a prototype without positive slide dimensions.");
+        }
 
         var slide = part.AddNewPart<SlidePart>();
 
         slide.AddPart(slideLayout);
 
-        A.TransformGroup groupTransform = new A.TransformGroup(
+        A.TransformGroup groupTransform = new(
             new A.Offset { X = 0, Y = 0 },
             new A.Extents { Cx = width, Cy = height },
             new A.ChildOffset { X = 0, Y = 0 },
             new A.ChildExtents { Cx = width, Cy = height }
         );
 
-        P.ShapeTree tree = new P.ShapeTree(
+        P.ShapeTree tree = new(
             new P.NonVisualGroupShapeProperties(
                 new P.NonVisualDrawingProperties { Id = 1U, Name = "" },
                 new P.NonVisualGroupShapeDrawingProperties(),
@@ -560,14 +642,18 @@ public static partial class PresentationAuthoring
         var maxId = ids.Elements<P.SlideId>().Select(item => item.Id?.Value ?? 255U).DefaultIfEmpty(255U).Max();
 
         if (maxId == uint.MaxValue)
+        {
             throw new InvalidDataException("No available slide ID.");
+        }
 
         uint next = Math.Max(256U, maxId + 1U);
 
         while (ids.Elements<P.SlideId>().Any(item => item.Id?.Value == next))
         {
             if (next == uint.MaxValue)
+            {
                 throw new InvalidDataException("No available slide ID.");
+            }
 
             next++;
         }
@@ -612,12 +698,16 @@ public static partial class PresentationAuthoring
         foreach (var child in tree.ChildElements.Skip(2))
         {
             if (child is P.Shape shape && SlideMarker.IsMatch(shape.TextBody?.InnerText ?? string.Empty))
+            {
                 continue;
+            }
 
             if (child is P.GroupShape)
+            {
                 throw new InvalidDataException(
                     $"Cannot place missing {region} region in '{layout}' because a grouped shape has unknown bounds; add the region manually."
                 );
+            }
 
             long sx, sy, sw, sh;
 
@@ -695,36 +785,46 @@ public static partial class PresentationAuthoring
                 );
             }
             else
+            {
                 throw new InvalidDataException(
                     $"Cannot determine whether existing content of type '{child.GetType().Name}' ({(child is P.Shape unknownShape
                         ? unknownShape.NonVisualShapeProperties?.NonVisualDrawingProperties?.Name?.Value + " " + unknownShape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.OuterXml
                         : child.InnerText)}) overlaps the approved {region} area in '{layout}'; add it manually after reviewing the slide."
                 );
+            }
 
             if (sx < right
                 && sx + sw > x
                 && sy < bottom
                 && sy + sh > y)
+            {
                 throw new InvalidDataException(
                     $"Cannot place missing {region} region in '{layout}' because existing content occupies the approved area; move existing content or edit the template manually."
                 );
+            }
         }
     }
 
     private static A.Transform2D? GetShapeTransform(SlidePart slidePart, P.Shape shape)
     {
         if (shape.ShapeProperties?.Transform2D is { } transform)
+        {
             return transform;
+        }
 
         var placeholder = shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape;
 
         if (placeholder is null)
+        {
             return null;
+        }
 
         var layoutPart = slidePart.GetPartsOfType<SlideLayoutPart>().SingleOrDefault();
 
         if (layoutPart is null)
+        {
             return null;
+        }
 
         var candidates = layoutPart.SlideLayout.CommonSlideData?.ShapeTree?.Elements<P.Shape>() ?? Enumerable.Empty<P.Shape>();
 
@@ -738,7 +838,9 @@ public static partial class PresentationAuthoring
             )?.ShapeProperties?.Transform2D;
 
         if (layoutTransform is not null)
+        {
             return layoutTransform;
+        }
 
         var masterShapes = layoutPart.SlideMasterPart?.SlideMaster.CommonSlideData?.ShapeTree?.Elements<P.Shape>() ?? Enumerable.Empty<P.Shape>();
 
@@ -759,7 +861,9 @@ public static partial class PresentationAuthoring
         ).Max();
 
         if (maxId == uint.MaxValue)
+        {
             throw new InvalidDataException($"No available shape ID in layout '{layout}'.");
+        }
 
         return maxId + 1U;
     }
@@ -808,7 +912,7 @@ public static partial class PresentationAuthoring
             rect.Width * width
         ), cy = (long)Math.Round(rect.Height * height);
 
-        P.Shape shape = new P.Shape(
+        P.Shape shape = new(
             new P.NonVisualShapeProperties(
                 new P.NonVisualDrawingProperties { Id = id, Name = name },
                 new P.NonVisualShapeDrawingProperties { TextBox = true },
@@ -921,9 +1025,11 @@ public static partial class PresentationAuthoring
             var headingSize = ParagraphFontSize(plain[0]);
 
             if (headingSize <= 1000)
+            {
                 throw new InvalidDataException(
                     $"Cannot place a plain sample below the existing heading sample in {layout}/{region}; adjust the sample manually."
                 );
+            }
 
             var bodySize = Math.Max(1000, Math.Min(1800, headingSize - 400));
             var body = NewSampleFromShape(shape, "Body text", bodySize, noBullet: true);
@@ -934,7 +1040,9 @@ public static partial class PresentationAuthoring
         }
 
         if (plain.Length > 0)
+        {
             return;
+        }
 
         InsertSample(shape, NewSampleFromShape(shape, "Body text", 1800, noBullet: true));
         actions.Add($"plain sample added to {layout}/{region}");
@@ -952,15 +1060,19 @@ public static partial class PresentationAuthoring
     )
     {
         if (HasHeadingExample(shape.TextBody!, region))
+        {
             return;
+        }
 
         var existingSize = RepairSamples(shape).Select(ParagraphFontSize).Where(size => size > 0).DefaultIfEmpty(1800).Max();
         var size = existingSize > 2200 ? existingSize + 400 : 2200;
 
         if (size > 9600)
+        {
             throw new InvalidDataException(
                 $"Cannot choose a safe heading sample size in {layout}/{region}; existing sample exceeds the 96 pt limit."
             );
+        }
 
         InsertSample(shape, NewSampleFromShape(shape, "Content heading", size, noBullet: true, bold: true));
         actions.Add($"heading sample added to {layout}/{region}");
@@ -977,7 +1089,9 @@ public static partial class PresentationAuthoring
         var expected = ordered ? 2 : 1;
 
         if (shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == expected))
+        {
             return;
+        }
 
         for (var level = 0; level < 9; level++)
         {
@@ -1020,8 +1134,11 @@ public static partial class PresentationAuthoring
 
         if (component is null
             or "title"
-            or "prototype" && titleOccurrences > 1)
+            or "prototype"
+            && titleOccurrences > 1)
+        {
             throw new InvalidDataException($"Layout '{layout}' has duplicate title markers.");
+        }
 
         foreach (var region in PresentationLayouts.All[layout].Regions)
         {
@@ -1044,9 +1161,11 @@ public static partial class PresentationAuthoring
             var wrongType = region.Value == PresentationRegionType.Table ? shapeCount : tableCount;
 
             if (expected > 1 || wrongType > 0)
+            {
                 throw new InvalidDataException(
                     $"Layout '{layout}' has a duplicate or wrongly typed marker for '{region.Key}'."
                 );
+            }
 
             if (component is "plain"
                 or "heading"
@@ -1054,10 +1173,14 @@ public static partial class PresentationAuthoring
                 or "ordered"
                 or "codeInline"
                 && region.Value != PresentationRegionType.Text)
+            {
                 continue;
+            }
 
             if (region.Value != PresentationRegionType.Text || expected == 0)
+            {
                 continue;
+            }
 
             var shape = slide.Slide.Descendants<P.Shape>().Single(
                 candidate =>
@@ -1068,52 +1191,74 @@ public static partial class PresentationAuthoring
                 or "region"
                 or "prototype"
                 or "plain")
+            {
                 if (!RepairSamples(shape).Any(sample => !IsBulletParagraph(sample)))
+                {
                     throw new InvalidDataException($"Repaired text region '{layout}/{region.Key}' has no plain sample.");
+                }
+            }
 
             if (component is null
                 or "region"
                 or "prototype"
                 or "heading")
+            {
                 if (!HasHeadingExample(shape.TextBody!, region.Key))
+                {
                     throw new InvalidDataException(
                         $"Repaired text region '{layout}/{region.Key}' has no heading sample."
                     );
+                }
+            }
 
             if (component is null
                 or "region"
                 or "prototype"
                 or "unordered")
+            {
                 if (!shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == 1))
+                {
                     throw new InvalidDataException(
                         $"Repaired text region '{layout}/{region.Key}' has no unordered-list sample."
                     );
+                }
+            }
 
             if (component is null
                 or "region"
                 or "prototype"
                 or "ordered")
+            {
                 if (!shape.TextBody!.Elements<A.Paragraph>().Any(paragraph => ListKind(paragraph) == 2))
+                {
                     throw new InvalidDataException(
                         $"Repaired text region '{layout}/{region.Key}' has no ordered-list sample."
                     );
+                }
+            }
 
             if (component is null
                 or "region"
                 or "prototype"
                 or "codeInline")
+            {
                 if (CountCodeSamples(shape) != 1)
+                {
                     throw new InvalidDataException(
                         $"Repaired text region '{layout}/{region.Key}' has no unique inline-code sample."
                     );
+                }
+            }
         }
 
         var errors = new OpenXmlValidator().Validate(slide.Slide).ToArray();
 
         if (errors.Length > 0)
+        {
             throw new InvalidDataException(
                 $"Repaired prototype '{layout}' is structurally invalid: {errors[0].Description}"
             );
+        }
     }
 
     private static A.Paragraph NewSample(
@@ -1127,7 +1272,9 @@ public static partial class PresentationAuthoring
         A.ParagraphProperties paragraphProperties = new();
 
         if (noBullet || bulletKind < 0)
+        {
             paragraphProperties.AppendChild(new A.NoBullet());
+        }
         else
         {
             paragraphProperties.Level = 0;
@@ -1135,11 +1282,15 @@ public static partial class PresentationAuthoring
             paragraphProperties.Indent = -114300;
 
             if (bulletKind == 1)
+            {
                 paragraphProperties.AppendChild(new A.CharacterBullet { Char = "•" });
+            }
             else
+            {
                 paragraphProperties.AppendChild(
                     new A.AutoNumberedBullet { Type = A.TextAutoNumberSchemeValues.ArabicPeriod, StartAt = 1 }
                 );
+            }
         }
 
         A.RunProperties runProperties = new()
@@ -1148,7 +1299,9 @@ public static partial class PresentationAuthoring
         };
 
         if (bold)
+        {
             runProperties.Bold = true;
+        }
 
         return new A.Paragraph(paragraphProperties, new A.Run(runProperties, new A.Text(text)));
     }
@@ -1166,13 +1319,17 @@ public static partial class PresentationAuthoring
             ?? RepairSamples(shape).FirstOrDefault();
 
         if (exemplar is null)
+        {
             return NewSample(text, fontSize, bulletKind, noBullet, bold);
+        }
 
         var clone = (A.Paragraph)exemplar.CloneNode(true);
         var properties = clone.ParagraphProperties ?? new A.ParagraphProperties();
 
         if (clone.ParagraphProperties is null)
+        {
             clone.PrependChild(properties);
+        }
 
         properties.RemoveAllChildren<A.BulletColor>();
         properties.RemoveAllChildren<A.BulletSizePercentage>();
@@ -1184,7 +1341,9 @@ public static partial class PresentationAuthoring
         properties.RemoveAllChildren<A.AutoNumberedBullet>();
 
         if (bulletKind < 0 || noBullet)
+        {
             properties.AddChild(new A.NoBullet(), true);
+        }
         else
         {
             properties.Level = 0;
@@ -1192,28 +1351,38 @@ public static partial class PresentationAuthoring
             properties.Indent = -114300;
 
             if (bulletKind == 1)
+            {
                 properties.AddChild(new A.CharacterBullet { Char = "•" }, true);
+            }
             else
+            {
                 properties.AddChild(
                     new A.AutoNumberedBullet { Type = A.TextAutoNumberSchemeValues.ArabicPeriod, StartAt = 1 },
                     true
                 );
+            }
         }
 
         foreach (var child in clone.ChildElements.Where(child => child != properties).ToArray())
+        {
             child.Remove();
+        }
 
         var sourceRun = exemplar.Elements<A.Run>().FirstOrDefault();
         A.Run run;
 
         if (sourceRun is null)
+        {
             run = new A.Run(new A.RunProperties(), new A.Text(text));
+        }
         else
         {
             run = (A.Run)sourceRun.CloneNode(true);
 
             foreach (var child in run.ChildElements.Where(child => child is not A.RunProperties).ToArray())
+            {
                 child.Remove();
+            }
 
             run.AppendChild(new A.Text(text));
             run.RunProperties ??= new A.RunProperties();
@@ -1222,9 +1391,13 @@ public static partial class PresentationAuthoring
         run.RunProperties!.FontSize = fontSize;
 
         if (bold)
+        {
             run.RunProperties.Bold = true;
+        }
         else if (noBullet)
+        {
             run.RunProperties.Bold = false;
+        }
 
         clone.AppendChild(run);
         return clone;
@@ -1241,9 +1414,13 @@ public static partial class PresentationAuthoring
         var cursor = paragraphs.LastOrDefault(paragraph => paragraph != marker) ?? marker;
 
         if (cursor is null)
+        {
             shape.TextBody.AppendChild(sample);
+        }
         else
+        {
             cursor.InsertAfterSelf(sample);
+        }
     }
 
     private static void AddCodeSample(
@@ -1255,10 +1432,14 @@ public static partial class PresentationAuthoring
         var count = CountCodeSamples(shape);
 
         if (count > 1)
+        {
             throw new InvalidDataException($"Duplicate inline-code examples in {scope}.");
+        }
 
         if (count == 1)
+        {
             return;
+        }
 
         A.RunProperties runProperties = new()
         {
@@ -1287,10 +1468,14 @@ public static partial class PresentationAuthoring
             var count = CountCodeSamples(cell);
 
             if (count > 1)
+            {
                 throw new InvalidDataException($"Duplicate inline-code examples in a table cell on layout '{layout}'.");
+            }
 
             if (count == 1)
+            {
                 continue;
+            }
 
             var textBody = cell.GetFirstChild<A.TextBody>() ?? throw new InvalidDataException(
                 $"Table cell on layout '{layout}' has no text body."
@@ -1305,14 +1490,20 @@ public static partial class PresentationAuthoring
 
             properties.AppendChild(new A.LatinFont { Typeface = "Consolas" });
 
-            A.Run run = new A.Run(properties, new A.Text("{{codeInline}}"));
+            A.Run run = new(properties, new A.Text("{{codeInline}}"));
 
             if (paragraphs.Length == 1 && paragraphs[0].InnerText.Trim() == "{{table}}")
+            {
                 textBody.AppendChild(new A.Paragraph(new A.ParagraphProperties(new A.NoBullet()), run));
+            }
             else if (paragraphs.Length > 0)
+            {
                 paragraphs[0].AppendChild(run);
+            }
             else
+            {
                 textBody.AppendChild(new A.Paragraph(new A.ParagraphProperties(new A.NoBullet()), run));
+            }
 
             actions.Add($"inline-code example added to a table cell on {layout}");
         }

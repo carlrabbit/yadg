@@ -73,7 +73,9 @@ public static partial class DiagramForgeSvgValidator
 
         if (declaration.Success
             && !string.Equals(declaration.Groups["encoding"].Value, "UTF-8", StringComparison.OrdinalIgnoreCase))
+        {
             return Invalid("the XML declaration must match UTF-8 SVG content");
+        }
 
         XDocument document;
 

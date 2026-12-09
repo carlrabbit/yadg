@@ -10,7 +10,7 @@ public sealed class M0027A2UnresolvedLabelWarningTests
     [Fact]
     public void Crowded_state_transitions_forward_the_unresolved_label_warning_through_the_adapter()
     {
-        var lines = new List<string> { "stateDiagram-v2" };
+        List<string> lines = ["stateDiagram-v2"];
 
         for (var i = 0; i < 40; i++)
         {
@@ -29,7 +29,9 @@ public sealed class M0027A2UnresolvedLabelWarningTests
             figureId: "m27-a2-unresolved"
         );
 
-        var warnings = result.Diagnostics.Where(d => d.Message.Contains("no collision-free position", StringComparison.Ordinal)).ToArray();
+        var warnings = result.Diagnostics.Where(
+            d => d.Message.Contains("no collision-free position", StringComparison.Ordinal)
+        ).ToArray();
 
         Assert.NotEmpty(warnings);
         Assert.All(warnings, warning => Assert.False(warning.IsError));

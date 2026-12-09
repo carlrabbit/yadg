@@ -225,7 +225,7 @@ public static class Program
                     return;
                 }
 
-                HashSet<string> docxRoles = new HashSet<string>(StringComparer.Ordinal)
+                HashSet<string> docxRoles = new(StringComparer.Ordinal)
                 {
                     "heading1",
                     "heading2",
@@ -245,7 +245,7 @@ public static class Program
                     "codeBlock"
                 };
 
-                HashSet<string> pptxComponents = new HashSet<string>(StringComparer.Ordinal)
+                HashSet<string> pptxComponents = new(StringComparer.Ordinal)
                 {
                     "plain",
                     "heading",
@@ -364,13 +364,19 @@ public static class Program
                     Console.WriteLine($"format: {(isDocx ? "DOCX" : "PPTX")}");
 
                     foreach (var action in plan.Actions)
+                    {
                         Console.WriteLine($"action: {action}");
+                    }
 
                     foreach (var warning in plan.Warnings)
+                    {
                         Console.Error.WriteLine($"warning YADG-TEMPLATE-REPAIR-003: {warning}");
+                    }
 
                     if (plan.Actions.Count == 0)
+                    {
                         Console.WriteLine("action: no changes required");
+                    }
                 }
                 catch (Exception ex) when (
                     ex is IOException
@@ -406,24 +412,36 @@ public static class Program
             var fullTarget = Path.GetFullPath(target);
 
             if (!Path.GetExtension(fullTarget).Equals(Path.GetExtension(fullSource), StringComparison.OrdinalIgnoreCase))
+            {
                 throw new ArgumentException("Output must use the same file extension as the input.");
+            }
 
             if (string.Equals(fullSource, fullTarget, StringComparison.OrdinalIgnoreCase))
+            {
                 throw new ArgumentException("Output must not alias the input template.");
+            }
 
             var directory = Path.GetDirectoryName(fullTarget)!;
 
             if (!Directory.Exists(directory))
+            {
                 throw new DirectoryNotFoundException($"Output parent directory does not exist: '{directory}'.");
+            }
 
             if (Directory.Exists(fullTarget) || File.Exists(fullTarget))
+            {
                 throw new IOException($"Output already exists and will not be overwritten: '{fullTarget}'.");
+            }
 
             if (File.Exists(fullTarget) && (File.GetAttributes(fullTarget) & FileAttributes.ReparsePoint) != 0)
+            {
                 throw new IOException("Output cannot be a reparse point.");
+            }
 
             if (HasReparsePointInExistingPath(directory))
+            {
                 throw new IOException("Output path cannot traverse a reparse point.");
+            }
         }
 
         var stageDirectory = dryRun
@@ -431,7 +449,9 @@ public static class Program
             : Path.GetDirectoryName(Path.GetFullPath(target!))!;
 
         if (dryRun)
+        {
             Directory.CreateDirectory(stageDirectory);
+        }
 
         var stage = Path.Combine(
             stageDirectory,
@@ -446,23 +466,31 @@ public static class Program
             var plan = repair(stage);
 
             if (plan.Actions.Count == 0 && !dryRun)
+            {
                 File.Copy(fullSource, stage, overwrite: true);
+            }
 
             ValidateRepairedPackage(stage);
             OperationCancellation.Checkpoint("template-repair-commit");
 
             if (!dryRun)
+            {
                 File.Move(stage, target!, overwrite: false);
+            }
 
             return plan;
         }
         finally
         {
             if (File.Exists(stage))
+            {
                 File.Delete(stage);
+            }
 
             if (dryRun && Directory.Exists(stageDirectory))
+            {
                 Directory.Delete(stageDirectory, recursive: true);
+            }
         }
     }
 
@@ -473,14 +501,18 @@ public static class Program
             using var document = WordprocessingDocument.Open(path, false);
 
             if (document.MainDocumentPart?.Document?.Body is null)
+            {
                 throw new InvalidDataException("Repaired DOCX has no main document body.");
+            }
         }
         else
         {
             using var document = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(path, false);
 
             if (document.PresentationPart?.Presentation?.SlideIdList is null)
+            {
                 throw new InvalidDataException("Repaired PPTX has no presentation slide list.");
+            }
         }
     }
 

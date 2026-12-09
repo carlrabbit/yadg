@@ -14,7 +14,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_help_and_docx_transaction_preserve_input_support_dry_run_and_repair_idempotently()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var help = RunCli(root.Path, "template", "repair", "--help");
 
         Assert.Equal(0, help.ExitCode);
@@ -88,7 +88,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_cancellation_at_precommit_cleans_the_stage_and_preserves_input_and_destination()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0010", "word-origin.docx");
         var input = Path.Combine(root.Path, "template.docx");
 
@@ -108,8 +108,8 @@ public sealed class M0026RepairCliTests
         var inputBytes = File.ReadAllBytes(input);
         var output = Path.Combine(root.Path, "cancelled.docx");
         int exitCode;
-        StringWriter stdout = new StringWriter();
-        StringWriter stderr = new StringWriter();
+        StringWriter stdout = new();
+        StringWriter stderr = new();
         var previousOut = Console.Out;
         var previousError = Console.Error;
         List<string> checkpoints = new();
@@ -145,7 +145,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_rejects_duplicate_selected_frontmatter_keys_without_publishing_or_changing_input()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var input = Path.Combine(root.Path, "duplicate.docx");
 
         CreateDuplicateSelectorTemplate(input);
@@ -165,7 +165,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_cli_creates_a_missing_pptx_prototype_on_a_disposable_application_fixture()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
         var input = Path.Combine(root.Path, "template.pptx");
         var output = Path.Combine(root.Path, "repaired.pptx");
@@ -179,14 +179,18 @@ public sealed class M0026RepairCliTests
                 foreach (var shape in slide.Slide.Descendants<P.Shape>().Where(
                     candidate => candidate.TextBody?.InnerText.Contains("{{", StringComparison.Ordinal) == true
                 ).ToArray())
+                {
                     shape.Remove();
+                }
 
                 foreach (var frame in slide.Slide.Descendants<P.GraphicFrame>().Where(
                     candidate => candidate.Descendants<A.Text>().Any(
                         text => text.Text.Contains("{{", StringComparison.Ordinal)
                     )
                 ).ToArray())
+                {
                     frame.Remove();
+                }
 
                 slide.Slide.Save();
             }
@@ -223,7 +227,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_cli_creates_missing_layout_without_component_and_word_noop_without_frontmatter_is_byte_identical()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
         var input = Path.Combine(root.Path, "template.pptx");
         var output = Path.Combine(root.Path, "repaired.pptx");
@@ -240,12 +244,16 @@ public sealed class M0026RepairCliTests
             foreach (var shape in contentSlide.Slide.Descendants<P.Shape>().Where(
                 shape => shape.TextBody?.InnerText.Contains("{{", StringComparison.Ordinal) == true
             ).ToArray())
+            {
                 shape.Remove();
+            }
 
             foreach (var frame in contentSlide.Slide.Descendants<P.GraphicFrame>().Where(
                 frame => frame.Descendants<A.Text>().Any(text => text.Text.Contains("{{", StringComparison.Ordinal))
             ).ToArray())
+            {
                 frame.Remove();
+            }
 
             contentSlide.Slide.Save();
 
@@ -258,12 +266,14 @@ public sealed class M0026RepairCliTests
         Assert.Contains("native prototype slide added for content", repaired.Stdout, StringComparison.Ordinal);
 
         using (var package = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(output, false))
+        {
             Assert.Contains(
                 package.PresentationPart!.SlideParts,
                 slide => slide.Slide.Descendants<P.Shape>().Any(
                     shape => shape.TextBody?.InnerText == "{{slide:content}}"
                 )
             );
+        }
 
         var formatOnlyOutput = Path.Combine(root.Path, "formatting-only.pptx");
 
@@ -296,7 +306,9 @@ public sealed class M0026RepairCliTests
             foreach (var paragraph in body.Elements<Paragraph>().Where(
                 paragraph => paragraph.InnerText.Contains("{{yadg:", StringComparison.Ordinal)
             ).ToArray())
+            {
                 paragraph.Remove();
+            }
 
             document.MainDocumentPart.Document.Save();
         }
@@ -313,7 +325,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_cli_rejects_duplicate_single_shape_marker_and_wrong_typed_region_transactionally()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
 
         foreach (var duplicate in new[] { true, false })
@@ -407,7 +419,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Repair_rejects_an_occupied_missing_pptx_region_without_publishing_or_changing_input()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var fixture = Path.Combine(FindRepositoryRoot(), "tests", "fixtures", "m0018", "powerpoint-origin.pptx");
         var input = Path.Combine(root.Path, "template.pptx");
         var output = Path.Combine(root.Path, "repaired.pptx");
@@ -458,7 +470,7 @@ public sealed class M0026RepairCliTests
     [Fact]
     public void Unsafe_svg_is_fatal_in_workspace_docx_build_and_preserves_existing_result_in_strict_and_yolo()
     {
-        using TemporaryDirectory root = new TemporaryDirectory();
+        using TemporaryDirectory root = new();
         var initialized = RunCli(root.Path, "init", "--workspace", root.Path);
 
         Assert.Equal(0, initialized.ExitCode);
@@ -489,7 +501,9 @@ public sealed class M0026RepairCliTests
             List<string> args = ["build", "--workspace", root.Path];
 
             if (yolo)
+            {
                 args.Add("--yolo");
+            }
 
             var result = RunCli(root.Path, args.ToArray());
 
@@ -521,7 +535,9 @@ public sealed class M0026RepairCliTests
         );
 
         for (var level = 1; level <= 6; level++)
+        {
             styles.AppendChild(new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{level}" });
+        }
 
         stylePart.Styles = styles;
         stylePart.Styles.Save();
@@ -548,7 +564,9 @@ public sealed class M0026RepairCliTests
         Styles styles = new();
 
         for (var level = 1; level <= 8; level++)
+        {
             styles.AppendChild(new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{level}" });
+        }
 
         stylePart.Styles = styles;
         stylePart.Styles.Save();
@@ -580,7 +598,9 @@ public sealed class M0026RepairCliTests
         };
 
         foreach (var argument in args)
+        {
             info.ArgumentList.Add(argument);
+        }
 
         return BoundedProcess.Run(info);
     }
@@ -588,8 +608,12 @@ public sealed class M0026RepairCliTests
     private static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
             if (File.Exists(Path.Combine(directory.FullName, "Yadg.slnx")))
+            {
                 return directory.FullName;
+            }
+        }
 
         throw new DirectoryNotFoundException("Repository root containing Yadg.slnx was not found.");
     }

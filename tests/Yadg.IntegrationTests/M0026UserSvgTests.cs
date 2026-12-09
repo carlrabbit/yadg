@@ -69,7 +69,7 @@ public sealed class M0026UserSvgTests
 
             Assert.True(parsed.IsValid, string.Join(Environment.NewLine, parsed.Diagnostics));
 
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
+            List<Diagnostic> diagnostics = new();
             var attached = AssetValidation.AttachAndValidate(parsed.Document!, root, diagnostics);
 
             Assert.Empty(diagnostics);
@@ -77,7 +77,7 @@ public sealed class M0026UserSvgTests
 
             File.Delete(Path.Combine(Path.GetDirectoryName(sourcePath)!, "figure.svg"));
 
-            List<Diagnostic> yoloDiagnostics = new List<Diagnostic>();
+            List<Diagnostic> yoloDiagnostics = new();
 
             _ = AssetValidation.AttachAndValidate(parsed.Document!, root, yoloDiagnostics, yolo: true);
 
@@ -259,9 +259,9 @@ public sealed class M0026UserSvgTests
             Assert.Empty(new OpenXmlValidator().Validate(repaired.MainDocumentPart.NumberingDefinitionsPart));
             Assert.Empty(new OpenXmlValidator().Validate(repaired.MainDocumentPart.StyleDefinitionsPart!));
 
-            YadgList nestedBullet = new YadgList(false, [new YadgListItem([new YadgText("deep bullet")])], Level: 8);
+            YadgList nestedBullet = new(false, [new YadgListItem([new YadgText("deep bullet")])], Level: 8);
 
-            YadgList nestedNumber = new YadgList(
+            YadgList nestedNumber = new(
                 true,
                 [new YadgListItem([new YadgText("number")], [nestedBullet])],
                 Level: 0
@@ -430,14 +430,18 @@ public sealed class M0026UserSvgTests
                         foreach (var marker in existingSlide.Slide.Descendants<P.Shape>().Where(
                             shape => shape.TextBody?.InnerText.Contains("{{", StringComparison.Ordinal) == true
                         ).ToArray())
+                        {
                             marker.Remove();
+                        }
 
                         foreach (var marker in existingSlide.Slide.Descendants<P.GraphicFrame>().Where(
                             frame => frame.Descendants<A.Text>().Any(
                                 text => text.Text.Contains("{{", StringComparison.Ordinal)
                             )
                         ).ToArray())
+                        {
                             marker.Remove();
+                        }
 
                         existingSlide.Slide.Save();
                     }
@@ -537,7 +541,7 @@ public sealed class M0026UserSvgTests
                 {
                     var output = Path.Combine(root, "authored-content.pptx");
 
-                    PresentationSource source = new PresentationSource(
+                    PresentationSource source = new(
                         "content.md",
                         "# Result {#content}\n\n## Body {#content}\n\nPlain paragraph with `inline code`.\n\n- Bullet item\n\n1. Ordered item"
                     );
@@ -620,10 +624,12 @@ public sealed class M0026UserSvgTests
             Assert.Contains("Body text", repairedRegion.TextBody!.InnerText, StringComparison.Ordinal);
 
             foreach (var original in preserved)
+            {
                 Assert.Contains(
                     repairedSlide.Slide.CommonSlideData!.ShapeTree!.ChildElements,
                     child => child.OuterXml == original
                 );
+            }
 
             Assert.Empty(new OpenXmlValidator().Validate(repairedSlide.Slide));
         }
@@ -680,7 +686,9 @@ public sealed class M0026UserSvgTests
                 foreach (var text in staticTable.Descendants<A.Text>().Where(
                     text => text.Text is "{{table}}" or "{{codeInline}}"
                 ))
+                {
                     text.Text = "Static";
+                }
 
                 staticTable.NonVisualGraphicFrameProperties!.NonVisualDrawingProperties!.Id = slide.Slide.Descendants<P.GraphicFrame>()
                     .Select(
@@ -762,7 +770,9 @@ public sealed class M0026UserSvgTests
                     child => child is not P.NonVisualGroupShapeProperties and not P.GroupShapeProperties
                         && !(child is P.Shape shape && shape.TextBody?.InnerText == "{{slide:table}}")
                 ).ToArray())
+                {
                     child.Remove();
+                }
 
                 slide.Slide.Save();
             }
@@ -790,7 +800,7 @@ public sealed class M0026UserSvgTests
 
             var output = Path.Combine(root, "authored.pptx");
 
-            PresentationSource source = new PresentationSource(
+            PresentationSource source = new(
                 "source.md",
                 "# Result {#table}\n\n## Data {#table}\n\n| H1 | H2 | H3 | H4 |\n|---|---|---|---|\n| A | B | C | D |"
             );
@@ -869,7 +879,7 @@ public sealed class M0026UserSvgTests
 
             var fencePptx = Path.Combine(root, "fence.pptx");
 
-            PresentationSource fenceSource = new PresentationSource(
+            PresentationSource fenceSource = new(
                 sourcePath,
                 $"# Vector {{#text-image}}\n\n## Notes {{#text}}\n\nSample text.\n\n## Artwork {{#image}}\n\n{fence}"
             );
@@ -881,7 +891,7 @@ public sealed class M0026UserSvgTests
 
             var filePptx = Path.Combine(root, "file.pptx");
 
-            PresentationSource fileSource = new PresentationSource(
+            PresentationSource fileSource = new(
                 sourcePath,
                 $"# Vector {{#text-image}}\n\n## Notes {{#text}}\n\nSample text.\n\n## Artwork {{#image}}\n\n{local}"
             );
@@ -921,7 +931,7 @@ public sealed class M0026UserSvgTests
 
                 Assert.DoesNotContain(unsafeDocument.Figures.Values, figure => figure.GeneratedSvg is not null);
 
-                PresentationSource unsafeSource = new PresentationSource(
+                PresentationSource unsafeSource = new(
                     sourcePath,
                     $"# Vector {{#text-image}}\n\n## Notes {{#text}}\n\nSample text.\n\n## Artwork {{#image}}\n\n{unsafeMarkdown}"
                 );
@@ -993,7 +1003,7 @@ public sealed class M0026UserSvgTests
 
                     var linkedPptx = Path.Combine(root, "linked.pptx");
 
-                    PresentationSource linkedSource = new PresentationSource(
+                    PresentationSource linkedSource = new(
                         sourcePath,
                         $"# Vector {{#text-image}}\n\n## Notes {{#text}}\n\nSample text.\n\n## Artwork {{#image}}\n\n{linkedMarkdown}"
                     );
@@ -1016,7 +1026,9 @@ public sealed class M0026UserSvgTests
             finally
             {
                 if (File.Exists(externalSvg))
+                {
                     File.Delete(externalSvg);
+                }
             }
         }
         finally
@@ -1030,7 +1042,7 @@ public sealed class M0026UserSvgTests
         using var document = WordprocessingDocument.Open(path, false);
         var svg = Assert.Single(document.MainDocumentPart!.ImageParts, part => part.ContentType == "image/svg+xml");
         using var stream = svg.GetStream();
-        using StreamReader reader = new StreamReader(stream);
+        using StreamReader reader = new(stream);
 
         Assert.Equal(expected, reader.ReadToEnd());
 
@@ -1059,7 +1071,7 @@ public sealed class M0026UserSvgTests
 
         var svg = Assert.Single(slide.ImageParts, part => part.ContentType == "image/svg+xml");
         using var stream = svg.GetStream();
-        using StreamReader reader = new StreamReader(stream);
+        using StreamReader reader = new(stream);
 
         Assert.Equal(expected, reader.ReadToEnd());
 
@@ -1081,7 +1093,9 @@ public sealed class M0026UserSvgTests
         );
 
         for (var level = 1; level <= 6; level++)
+        {
             styles.AppendChild(new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{level}" });
+        }
 
         stylePart.Styles = styles;
         stylePart.Styles.Save();
@@ -1104,7 +1118,9 @@ public sealed class M0026UserSvgTests
         Styles styles = new();
 
         for (var level = 1; level <= 8; level++)
+        {
             styles.AppendChild(new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{level}" });
+        }
 
         stylePart.Styles = styles;
         stylePart.Styles.Save();
@@ -1128,8 +1144,12 @@ public sealed class M0026UserSvgTests
     private static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
             if (File.Exists(Path.Combine(directory.FullName, "Yadg.slnx")))
+            {
                 return directory.FullName;
+            }
+        }
 
         throw new DirectoryNotFoundException("Repository root containing Yadg.slnx was not found.");
     }

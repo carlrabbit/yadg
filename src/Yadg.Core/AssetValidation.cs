@@ -97,12 +97,14 @@ public static class AssetValidation
                 || Path.IsPathRooted(figure.AssetPath)
                 || figure.AssetPath.Contains('*')
                 || figure.AssetPath.Contains('?'))
+            {
                 return (null, new(
                     "YADG-SVG-USER-002",
                     "SVG asset must be a local relative path within the workspace.",
                     true,
                     figure.SourcePath
                 ));
+            }
 
             var sourceDirectory = Path.GetDirectoryName(figure.SourcePath) ?? workspaceRoot;
             var fullPath = Path.GetFullPath(Path.Combine(sourceDirectory, figure.AssetPath));
@@ -111,45 +113,53 @@ public static class AssetValidation
             if (relative == ".."
                 || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
                 || Path.IsPathRooted(relative))
+            {
                 return (null, new(
                     "YADG-SVG-USER-002",
                     "SVG asset must remain within the workspace.",
                     true,
                     figure.SourcePath
                 ));
+            }
 
             for (var current = new DirectoryInfo(Path.GetDirectoryName(fullPath)!); current is not null; current = current.Parent)
             {
                 if (current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
                     return (null, new(
                         "YADG-SVG-USER-002",
                         "SVG asset paths cannot traverse reparse points.",
                         true,
                         figure.SourcePath
                     ));
+                }
             }
 
-            FileInfo info = new FileInfo(fullPath);
+            FileInfo info = new(fullPath);
 
             if (!info.Exists)
+            {
                 return (null, new(
                     "YADG-SVG-USER-003",
                     $"SVG asset does not exist: '{fullPath}'.",
                     true,
                     figure.SourcePath
                 ));
+            }
 
             if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
                 return (null, new(
                     "YADG-SVG-USER-002",
                     "SVG asset is linked.",
                     true,
                     fullPath
                 ));
+            }
 
-            using FileStream stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using FileStream stream = new(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-            using MemoryStream memory = new MemoryStream();
+            using MemoryStream memory = new();
             byte[] buffer = new byte[8192];
             int read;
 

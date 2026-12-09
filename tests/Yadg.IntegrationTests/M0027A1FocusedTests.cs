@@ -77,10 +77,12 @@ public sealed class M0027A1FocusedTests
 
             Directory.CreateDirectory(assets);
             File.Copy(fixture, template);
+
             File.Copy(
                 Path.Combine(repository, "tests", "fixtures", "m0018", "images", "native-office-sample.png"),
                 Path.Combine(assets, "sample.png")
             );
+
             File.WriteAllText(Path.Combine(assets, "user.svg"), LocalSvg, new System.Text.UTF8Encoding(false));
             AddFigureMarkersToDisposableTemplate(template, "local-svg", "generated-svg", "raster-png");
 
@@ -90,6 +92,7 @@ public sealed class M0027A1FocusedTests
                 + $"```diagram {{#generated-svg}}\n{Box}\n```\n\n"
                 + "![Raster](assets/sample.png){#raster-png}\n\n"
                 + "# Architecture {#architecture}\n\nArchitecture content.";
+
             var parsed = MarkdownDocumentParser.Parse(markdown, sourcePath);
 
             Assert.True(parsed.IsValid, string.Join(Environment.NewLine, parsed.Diagnostics));
@@ -100,6 +103,7 @@ public sealed class M0027A1FocusedTests
             Assert.Empty(assetDiagnostics);
 
             var output = Path.Combine(root, "authored.docx");
+
             var diagnostics = WordAuthoring.Author(
                 template,
                 output,
@@ -113,7 +117,11 @@ public sealed class M0027A1FocusedTests
             var all = AllPackageDrawingProperties(document).ToArray();
             var ids = all.Select(properties => properties.Id?.Value ?? 0U).ToArray();
 
-            Assert.True(all.Length == 5, string.Join("; ", all.Select(properties => $"{properties.Id?.Value}:{NameOf(properties)}")));
+            Assert.True(
+                all.Length == 5,
+                string.Join("; ", all.Select(properties => $"{properties.Id?.Value}:{NameOf(properties)}"))
+            );
+
             Assert.All(ids, id => Assert.True(id > 0));
             Assert.Equal(ids.Length, ids.Distinct().Count());
 
@@ -126,7 +134,9 @@ public sealed class M0027A1FocusedTests
 
             var svgContents = document.MainDocumentPart!.ImageParts
                 .Where(part => part.ContentType == "image/svg+xml")
-                .Select(ReadPartText)
+                .Select(
+                    ReadPartText
+                )
                 .ToArray();
 
             Assert.Contains(FencedSvg, svgContents);
@@ -249,6 +259,7 @@ public sealed class M0027A1FocusedTests
         var main = document.MainDocumentPart!;
         HashSet<OpenXmlPart> visited = new(ReferenceEqualityComparer.Instance);
         Stack<OpenXmlPart> pending = new();
+
         pending.Push(main);
 
         while (pending.TryPop(out var part))
@@ -285,13 +296,20 @@ public sealed class M0027A1FocusedTests
     {
         using var document = WordprocessingDocument.Open(template, true);
         var body = document.MainDocumentPart!.Document.Body!;
-        var anchor = Assert.Single(body.Elements<Paragraph>(), paragraph => paragraph.InnerText == "{{section:architecture}}");
+
+        var anchor = Assert.Single(
+            body.Elements<Paragraph>(),
+            paragraph => paragraph.InnerText == "{{section:architecture}}"
+        );
+
         Paragraph marker = new(new Run(new Text("{{figure:sample-figure}}")));
+
         anchor.InsertBeforeSelf(marker);
 
         foreach (var figureId in figureIds)
         {
-            var next = new Paragraph(new Run(new Text($"{{{{figure:{figureId}}}}}")));
+            Paragraph next = new(new Run(new Text($"{{{{figure:{figureId}}}}}")));
+
             marker.InsertAfterSelf(next);
             marker = next;
         }

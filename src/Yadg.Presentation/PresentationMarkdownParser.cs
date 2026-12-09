@@ -485,7 +485,9 @@ public static class PresentationMarkdownParser
                 var opening = Regex.Match(sourceLines[block.Line], @"^\s*(?:`{3,}|~{3,})(?<info>.*)$");
 
                 if (opening.Success)
+                {
                     info = opening.Groups["info"].Value.Trim();
+                }
             }
 
             if (info.StartsWith("svg", StringComparison.Ordinal))

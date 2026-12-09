@@ -37,7 +37,9 @@ public static partial class WordAuthoring
         var unknown = selected.Except(RepairableStyleRoles, StringComparer.Ordinal).FirstOrDefault();
 
         if (unknown is not null)
+        {
             throw new ArgumentException($"Unknown DOCX component '{unknown}'.", nameof(components));
+        }
 
         using var document = WordprocessingDocument.Open(templatePath, true);
         var main = document.MainDocumentPart ?? throw new InvalidDataException("DOCX has no main document part.");
@@ -46,13 +48,19 @@ public static partial class WordAuthoring
         var metadata = ReadMetadata(body, templatePath, metadataDiagnostics);
 
         if (metadataDiagnostics.Any(diagnostic => diagnostic.IsError))
+        {
             throw new InvalidDataException(string.Join(Environment.NewLine, metadataDiagnostics));
+        }
 
         var originalMetadata = metadata;
 
         foreach (var role in selected)
+        {
             if (CountRepairStyleKeys(metadata, role) > 1)
+            {
                 throw new InvalidDataException($"Duplicate style selector lines for role '{role}' prevent safe repair.");
+            }
+        }
 
         var stylesPart = main.StyleDefinitionsPart;
         var styles = stylesPart?.Styles;
@@ -81,9 +89,11 @@ public static partial class WordAuthoring
             };
 
             if (prototype is not null && metadata.PrototypeBindings.ContainsKey(prototype))
+            {
                 throw new InvalidDataException(
                     $"Selected role '{role}' has an explicitly bound but invalid prototype '{metadata.PrototypeBindings[prototype]}'; repair or remove that prototype binding explicitly first."
                 );
+            }
 
             var selector = metadata.Styles.GetValueOrDefault(role, role);
             var existing = styles?.Elements<Style>().ToArray() ?? Array.Empty<Style>();
@@ -106,9 +116,11 @@ public static partial class WordAuthoring
             ).ToArray();
 
             if (selectorMatches.Length > 1 && namedMatches.Length > 1)
+            {
                 throw new InvalidDataException(
                     $"Style selector '{selector}' for '{role}' is ambiguous; resolve it explicitly before repair."
                 );
+            }
 
             stylesPart ??= main.AddNewPart<StyleDefinitionsPart>();
             styles ??= stylesPart.Styles = new Styles();
@@ -148,7 +160,9 @@ public static partial class WordAuthoring
         var finalMetadata = ReadMetadata(body, templatePath, finalMetadataDiagnostics);
 
         if (finalMetadataDiagnostics.Any(diagnostic => diagnostic.IsError))
+        {
             throw new InvalidDataException(string.Join(Environment.NewLine, finalMetadataDiagnostics));
+        }
 
         var expectedVersion = originalMetadata.Version == 0 && repairedStyleIds.Count > 0
             ? 1
@@ -156,15 +170,21 @@ public static partial class WordAuthoring
 
         if (finalMetadata.Version != expectedVersion
             || !DictionaryEquals(finalMetadata.PrototypeBindings, originalMetadata.PrototypeBindings))
+        {
             throw new InvalidDataException("Repair changed unrelated version or prototype metadata.");
+        }
 
         foreach (var role in RepairableStyleRoles.Except(selected, StringComparer.Ordinal))
+        {
             if (!string.Equals(
                 finalMetadata.Styles.GetValueOrDefault(role),
                 originalMetadata.Styles.GetValueOrDefault(role),
                 StringComparison.Ordinal
             ))
+            {
                 throw new InvalidDataException($"Repair changed the unrelated '{role}' style selector.");
+            }
+        }
 
         if (repairedStyleIds.Count > 0)
         {
@@ -177,9 +197,11 @@ public static partial class WordAuthoring
                 if (!finalResolution.Roles.TryGetValue(role, out var resolution)
                     || !resolution.StrictResolved
                     || !string.Equals(resolution.SourceId, expectedId, StringComparison.Ordinal))
+                {
                     throw new InvalidDataException(
                         $"Repaired role '{role}' did not strictly resolve to '{expectedId}'."
                     );
+                }
             }
         }
 
@@ -213,7 +235,9 @@ public static partial class WordAuthoring
             var name = suffix == 1 ? $"YADG Repair {role}" : $"YADG Repair {role} {suffix}";
 
             if (!ids.Contains(id) && !names.Contains(name))
+            {
                 return (id, name);
+            }
         }
 
         throw new InvalidDataException("Unable to allocate a unique repair style identity.");
@@ -237,7 +261,9 @@ public static partial class WordAuthoring
         style.AppendChild(new StyleName { Val = name });
 
         if (type != StyleValues.Table)
+        {
             style.AppendChild(new PrimaryStyle());
+        }
 
         if (type == StyleValues.Table)
         {
@@ -311,12 +337,16 @@ public static partial class WordAuthoring
         }
 
         if (paragraph.ChildElements.Count > 0)
+        {
             style.AppendChild(
                 new StyleParagraphProperties(paragraph.ChildElements.Select(child => child.CloneNode(true)))
             );
+        }
 
         if (run.ChildElements.Count > 0)
+        {
             style.AppendChild(new StyleRunProperties(run.ChildElements.Select(child => child.CloneNode(true))));
+        }
 
         return style;
     }
@@ -340,7 +370,9 @@ public static partial class WordAuthoring
         ).ToArray();
 
         if (abstractIds.DefaultIfEmpty(-1).Max() == int.MaxValue || instanceIds.DefaultIfEmpty(0).Max() == int.MaxValue)
+        {
             throw new InvalidDataException("DOCX numbering identifiers are exhausted.");
+        }
 
         var abstractId = abstractIds.DefaultIfEmpty(-1).Max() + 1;
         var numId = instanceIds.DefaultIfEmpty(0).Max() + 1;
@@ -387,9 +419,13 @@ public static partial class WordAuthoring
         var firstInstance = numbering.Elements<NumberingInstance>().FirstOrDefault();
 
         if (firstInstance is null)
+        {
             numbering.AppendChild(abstractNum);
+        }
         else
+        {
             numbering.InsertBefore(abstractNum, firstInstance);
+        }
 
         numbering.AppendChild(new NumberingInstance(new AbstractNumId { Val = abstractId }) { NumberID = numId });
         numbering.Save();
@@ -405,7 +441,7 @@ public static partial class WordAuthoring
     {
         var roleLines = metadata.ControlParagraphs.Skip(1).SkipLast(1).ToArray();
         var state = string.Empty;
-        List<(Paragraph Paragraph, string Text)> matches = new List<(Paragraph Paragraph, string Text)>();
+        List<(Paragraph Paragraph, string Text)> matches = new();
 
         foreach (var paragraph in roleLines)
         {
@@ -414,7 +450,9 @@ public static partial class WordAuthoring
             var colon = trimmed.IndexOf(':');
 
             if (colon < 0)
+            {
                 continue;
+            }
 
             var indent = text.Length - text.TrimStart().Length;
             var key = trimmed[..colon];
@@ -435,11 +473,15 @@ public static partial class WordAuthoring
                     : key == role && indent <= 2;
 
             if (relevant)
+            {
                 matches.Add((paragraph, text));
+            }
         }
 
         if (matches.Count > 1)
+        {
             throw new InvalidDataException($"Duplicate style selector lines for role '{role}' prevent safe repair.");
+        }
 
         if (matches.Count == 1)
         {
@@ -477,13 +519,21 @@ public static partial class WordAuthoring
                 foreach (var paragraph in existing)
                 {
                     if (cursor is not null)
+                    {
                         body.InsertAfter(paragraph, cursor);
+                    }
                     else if (firstContent is not null)
+                    {
                         body.InsertBefore(paragraph, firstContent);
+                    }
                     else if (sectionProperties is not null)
+                    {
                         body.InsertBefore(paragraph, sectionProperties);
+                    }
                     else
+                    {
                         body.AppendChild(paragraph);
+                    }
 
                     cursor = paragraph;
                 }
@@ -491,7 +541,9 @@ public static partial class WordAuthoring
             else
             {
                 if (close is null)
+                {
                     throw new InvalidDataException("DOCX front matter has no closing marker.");
+                }
 
                 var section = role.StartsWith("heading", StringComparison.Ordinal)
                     ? "headings"
@@ -507,7 +559,9 @@ public static partial class WordAuthoring
                         ) ?? close;
 
                     foreach (var paragraph in NewStyleControlLines(role, styleId))
+                    {
                         body.InsertBefore(paragraph, target);
+                    }
                 }
             }
         }
@@ -529,7 +583,9 @@ public static partial class WordAuthoring
             var colon = trimmed.IndexOf(':');
 
             if (colon < 0)
+            {
                 continue;
+            }
 
             var indent = text.Length - text.TrimStart().Length;
             var key = trimmed[..colon];
@@ -550,7 +606,9 @@ public static partial class WordAuthoring
                     : key == role && indent <= 2;
 
             if (relevant)
+            {
                 count++;
+            }
         }
 
         return count;
@@ -583,7 +641,9 @@ public static partial class WordAuthoring
             var colon = text.IndexOf(':');
 
             if (colon < 0)
+            {
                 continue;
+            }
 
             var key = text[..colon];
 
@@ -604,7 +664,9 @@ public static partial class WordAuthoring
         }
 
         if (!inSection)
+        {
             return false;
+        }
 
         body.InsertBefore(new Paragraph(new Run(new Text($"    {controlKey}: {selector}"))), close);
         return true;
@@ -613,16 +675,20 @@ public static partial class WordAuthoring
     private static Paragraph[] NewStyleControlLines(string role, string selector)
     {
         if (role.StartsWith("heading", StringComparison.Ordinal))
+        {
             return [
                 new Paragraph(new Run(new Text("  headings:"))),
                 new Paragraph(new Run(new Text($"    {role[^1]}: {selector}")))
             ];
+        }
 
         if (role is "unordered" or "ordered")
+        {
             return [
                 new Paragraph(new Run(new Text("  lists:"))),
                 new Paragraph(new Run(new Text($"    {role}: {selector}")))
             ];
+        }
 
         return [new Paragraph(new Run(new Text($"  {role}: {selector}")))];
     }
@@ -641,6 +707,8 @@ public static partial class WordAuthoring
         texts[0].Space = SpaceProcessingModeValues.Preserve;
 
         foreach (var extra in texts.Skip(1))
+        {
             extra.Remove();
+        }
     }
 }

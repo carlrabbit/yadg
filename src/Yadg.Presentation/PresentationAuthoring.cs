@@ -454,7 +454,9 @@ public static partial class PresentationAuthoring
                                         var validation = GeneratedSvgValidator.Validate(content);
 
                                         if (!validation.IsValid)
+                                        {
                                             throw new InvalidDataException(validation.Error);
+                                        }
 
                                         return new PresentationSvgDiagram(
                                             content,
@@ -1479,10 +1481,14 @@ public static partial class PresentationAuthoring
         var exact = explicitKind.FirstOrDefault(example => (example.ParagraphProperties?.Level?.Value ?? 0) == target);
 
         if (exact is not null)
+        {
             return exact;
+        }
 
         if (explicitKind.Length > 0)
+        {
             return explicitKind[0];
+        }
 
         var legacy = bulletExamples.Where(example => ListKind(example) == 0).ToArray();
 
@@ -1496,13 +1502,19 @@ public static partial class PresentationAuthoring
     private static int ListKind(A.Paragraph paragraph)
     {
         if (IsNoBullet(paragraph))
+        {
             return -1;
+        }
 
         if (paragraph.ParagraphProperties?.Elements<A.CharacterBullet>().Any() == true)
+        {
             return 1;
+        }
 
         if (paragraph.ParagraphProperties?.Elements<A.AutoNumberedBullet>().Any() == true)
+        {
             return 2;
+        }
 
         return 0;
     }
