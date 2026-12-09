@@ -396,7 +396,7 @@ try {
     # 4c. Repair selected missing resources in disposable copies of existing application-origin fixtures.
     $repairDocInput = Join-Path $root 'repair-docx-missing-unordered.docx'
     $repairDocOutput = Join-Path $outputs 'repair-docx-unordered.docx'
-    $wordRepairFixture = Join-Path $repo 'tests/fixtures/m0010/word-origin.docx'
+    $wordRepairFixture = Join-Path $showcaseSource 'YadgTemplates/report.docx'
     Copy-Item -LiteralPath $wordRepairFixture -Destination $repairDocInput
     $wordArchive = [IO.Compression.ZipFile]::Open($repairDocInput, [IO.Compression.ZipArchiveMode]::Update)
     try {
