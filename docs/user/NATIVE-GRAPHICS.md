@@ -255,7 +255,7 @@ Use `row-styles="2:updated,4:summary"` and `cell-styles="2.4:positive,4.4:positi
 
 ### Waterfall and timeline
 
-`waterfall` draws a signed bridge from an opening balance through changes to subtotals and an end balance. Each row's `Kind` is one of `start`, `change`, `subtotal` or `end`. `start`, `subtotal` and `end` are absolute balances. `change` is a signed delta. A `subtotal` or `end` must equal the running balance exactly, or the figure is rejected with the row's location. Values are plain signed decimals with no thousands separators, exponents or formulas.
+`waterfall` draws a signed bridge from an opening balance through changes to subtotals and an end balance. Each row's `Kind` is one of `start`, `change`, `subtotal` or `end`. `start`, `subtotal` and `end` are absolute balances. `change` is a signed delta. A `subtotal` or `end` must equal the running balance exactly, or the figure is rejected with the row's location. Arithmetic is exact: a running balance that cannot be represented exactly as a decimal (scale up to 28 digits, magnitude up to 79228162514264337593543950335) is rejected at its row rather than rounded. Values are plain signed decimals with no thousands separators, exponents or formulas. A change too small to draw at SVG precision keeps its exact label, is marked by a level tick, and raises a warning. Chart text follows the font role, size, weight, style and colour of its surrounding block, and a chart can set its own `font-style`, `font-weight`, `font-role` or `color`.
 
 ```graphic {#bridge caption="Bridge from opening to closing balance"}
 version: 1

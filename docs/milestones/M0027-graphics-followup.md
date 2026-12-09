@@ -158,3 +158,17 @@ Update directly affected normative native graphics overview, grammar/layout/them
 - Commits on this branch omit a model-identifier co-author line, because repository rules forbid model identifiers in committed artifacts; this is disclosed here rather than added to commits.
 
 **Ledger:** the nine seeded IDs (AC-01 to AC-07, DOC-01, DOC-02) are reconciled against this note in the local `.execution/M0027.md`, which remains untracked by design.
+
+### Review correction (2026-12-09)
+
+Reviewed revision 3249da6 is corrected on the same branch (PR #40): functional commit 6ec4158, separate mechanical autoformat commit bf6d421. The DiagramForge pin is unchanged at `1f79fa8d34974a20e7566f9bdb90ccbf38d6dbf4`.
+
+- **Exact axis.** The waterfall axis is computed in exact integer units at the figure's decimal scale. It is valid for the smallest nonzero decimal (1E-28) and for crossing-zero ranges beyond decimal limits (about 1.6E29); the previous decimal arithmetic could overflow or fail there.
+- **Exact running balance.** Balances are reconciled without rounding. A balance outside the supported decimal domain is rejected at its row with a located diagnostic (YADG-GRAPHIC-002). The previous checked decimal addition accepted a rounded balance.
+- **Interval precision and recovery.** Interval extents come from exact differences. A nonzero interval below SVG precision keeps its exact label, is marked by a level tick, raises YADG-GRAPHIC-WARN-010, and is not inflated.
+- **Resolved typography.** Waterfall and timeline text is measured and painted with the inherited and local role, size, weight, style and colour. The previous layouts used fixed sans/normal measurement and a hardcoded font.
+- **Tests.** Seven new regression tests (`M0027DCorrectionTests`). Six fail against the previous implementation; the representable-balance control passes on both. `M0027DFocusedTests` still passes.
+- **Verification.** `./eng/validate.ps1` exit 0, 318/318 integration tests; strict DiagramForge pin check passes at 1f79fa8. Evidence: `G:/My Drive/Transfer/YADG-M0027/corrections-2026-12-09/` (corrected SVGs, sources, rejection diagnostics, attributable AgentTrace export and `RESULTS-corrections.md`). Earlier evidence is preserved.
+- **Stale DLL observation, clarified.** The packaged `tools/net10.0/any/DiagramForge.dll` (SHA-256 prefix `F003F30FDF3C898C`) is identical to a fresh Release build of the pinned fork. The fork's Debug build (used by `validate.ps1`, prefix `E8D4971EDAD9D0ED`) is not packaged. The original stale package came from a previously built Release output of an older source revision being reused by incremental build. No packaging infrastructure was added and the pin is unchanged.
+
+**Remaining limitations.** Labels that cross unrelated edges are still not systematically avoided in the state diagram. No fixture reaches the unresolved-label warning in the state diagram. The corrected figures were checked through SVG text attributes and geometry, not by opening Word or PowerPoint. PowerPoint rendering remains unverified, as before. The broad release matrix, merge and publication were not run.
