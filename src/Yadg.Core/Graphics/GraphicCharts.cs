@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -149,6 +150,92 @@ internal static class GraphicChartTables
     }
 }
 
+/// <summary>
+/// Exact decimal value: mantissa × 10^-scale with no rounding. The supported domain is the exact decimal
+/// domain of System.Decimal (scale 0–28, mantissa magnitude at most 2^96−1 after trailing-zero normalization);
+/// every value and running balance is checked against it instead of relying on rounding arithmetic.
+/// </summary>
+internal readonly record struct ExactDecimal(BigInteger Mantissa, int Scale)
+{
+    private static readonly BigInteger DecimalMantissaLimit = (BigInteger.One << 96) - BigInteger.One;
+
+    public static readonly ExactDecimal Zero = new(BigInteger.Zero, 0);
+
+    public bool IsZero => Mantissa.IsZero;
+
+    public int Sign => Mantissa.Sign;
+
+    public bool IsDecimalRepresentable =>
+        Scale is >= 0 and <= 28 && BigInteger.Abs(Mantissa) <= DecimalMantissaLimit;
+
+    /// <summary>Parses a signed decimal already validated by the waterfall value pattern. Returns false when it lies outside the exact decimal domain.</summary>
+    public static bool TryParseSigned(string text, out ExactDecimal value)
+    {
+        var negative = text.StartsWith('-');
+        var unsigned = text.TrimStart('+', '-');
+        var parts = unsigned.Split('.');
+        var fraction = parts.Length > 1 ? parts[1] : string.Empty;
+        var magnitude = BigInteger.Parse(parts[0] + fraction, NumberStyles.None, CultureInfo.InvariantCulture);
+
+        value = new ExactDecimal(negative ? -magnitude : magnitude, fraction.Length).Normalized();
+
+        return value.IsDecimalRepresentable;
+    }
+
+    /// <summary>Removes trailing fractional zeros so equal values have one representation.</summary>
+    public ExactDecimal Normalized()
+    {
+        if (Mantissa.IsZero)
+        {
+            return Zero;
+        }
+
+        var mantissa = Mantissa;
+        var scale = Scale;
+
+        while (scale > 0 && (mantissa % 10).IsZero)
+        {
+            mantissa /= 10;
+            scale--;
+        }
+
+        return new(mantissa, scale);
+    }
+
+    public ExactDecimal ScaledTo(int scale) => new(Mantissa * BigInteger.Pow(10, scale - Scale), scale);
+
+    /// <summary>Exact sum with no rounding; the caller decides whether the result is representable.</summary>
+    public static ExactDecimal Add(ExactDecimal left, ExactDecimal right)
+    {
+        var scale = Math.Max(left.Scale, right.Scale);
+        var sum = left.ScaledTo(scale).Mantissa + right.ScaledTo(scale).Mantissa;
+
+        return new ExactDecimal(sum, scale).Normalized();
+    }
+
+    /// <summary>Plain decimal text with trailing fractional zeros removed; no exponent or separators.</summary>
+    public static string Format(BigInteger mantissa, int scale)
+    {
+        if (mantissa.IsZero)
+        {
+            return "0";
+        }
+
+        var digits = BigInteger.Abs(mantissa).ToString(CultureInfo.InvariantCulture);
+
+        if (scale > 0)
+        {
+            digits = digits.PadLeft(scale + 1, '0');
+            var fraction = digits[^scale..].TrimEnd('0');
+            digits = digits[..^scale] + (fraction.Length > 0 ? "." + fraction : string.Empty);
+        }
+
+        return (mantissa.Sign < 0 ? "-" : string.Empty) + digits;
+    }
+
+    public override string ToString() => Format(Mantissa, Scale);
+}
+
 /// <summary>Waterfall (D1): signed decimal running balance with a truthful quantitative axis.</summary>
 internal sealed class WaterfallChart
 {
@@ -174,7 +261,7 @@ internal sealed class WaterfallChart
         }
 
         List<WaterfallStep> steps = new();
-        decimal balance = 0;
+        var balance = ExactDecimal.Zero;
 
         for (var index = 0; index < table.Rows.Count; index++)
         {
@@ -202,9 +289,9 @@ internal sealed class WaterfallChart
                 continue;
             }
 
-            if (!TryExactDecimal(valueText, out var value))
+            if (!ExactDecimal.TryParseSigned(valueText, out var value))
             {
-                errors.Add(new(rowLine, $"Waterfall value '{valueText}' cannot be represented exactly."));
+                errors.Add(new(rowLine, $"Waterfall value '{valueText}' cannot be represented exactly in the supported decimal domain."));
                 continue;
             }
 
@@ -235,35 +322,37 @@ internal sealed class WaterfallChart
                 continue;
             }
 
-            try
+            switch (kind)
             {
-                switch (kind)
-                {
-                    case "start":
-                        balance = value;
-                        steps.Add(new(label, kind, valueText, 0, value, value));
-                        break;
-                    case "change":
-                        var next = checked(balance + value);
-                        steps.Add(new(label, kind, valueText, balance, next, value));
-                        balance = next;
-                        break;
-                    case "subtotal":
-                    case "end":
-                        if (value != balance)
-                        {
-                            errors.Add(new(rowLine, $"{kind} '{label}' value {valueText} does not equal the running balance {balance.ToString(CultureInfo.InvariantCulture)}."));
-                            continue;
-                        }
+                case "start":
+                    balance = value;
+                    steps.Add(new(label, kind, valueText, ExactDecimal.Zero, value, value));
+                    break;
+                case "change":
+                    var next = ExactDecimal.Add(balance, value);
 
-                        steps.Add(new(label, kind, valueText, 0, value, value));
-                        break;
-                }
-            }
-            catch (OverflowException)
-            {
-                errors.Add(new(rowLine, "Waterfall running balance overflows the exact decimal range."));
-                continue;
+                    // Exact reconciliation: a balance outside the decimal domain is rejected, never silently rounded.
+                    if (!next.IsDecimalRepresentable)
+                    {
+                        errors.Add(new(
+                            rowLine,
+                            $"Waterfall running balance after '{label}' cannot be represented exactly in the supported decimal domain; the reconciliation is rejected rather than rounded."
+                        ));
+                        return false;
+                    }
+
+                    steps.Add(new(label, kind, valueText, balance, next, value));
+                    balance = next;
+                    break;
+                default:
+                    if (!value.Equals(balance))
+                    {
+                        errors.Add(new(rowLine, $"{kind} '{label}' value {valueText} does not equal the running balance {balance}."));
+                        continue;
+                    }
+
+                    steps.Add(new(label, kind, valueText, ExactDecimal.Zero, value, value));
+                    break;
             }
         }
 
@@ -288,38 +377,6 @@ internal sealed class WaterfallChart
         return true;
     }
 
-    /// <summary>Exact canonical decimal check: parse, then require the normalized spelling to round-trip.</summary>
-    internal static bool TryExactDecimal(string text, out decimal value)
-    {
-        value = 0;
-
-        if (!decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value))
-        {
-            return false;
-        }
-
-        return CanonicalDecimal(text) == CanonicalDecimal(value.ToString(CultureInfo.InvariantCulture));
-    }
-
-    internal static string CanonicalDecimal(string text)
-    {
-        var negative = text.StartsWith('-');
-        var unsigned = text.TrimStart('+', '-');
-        var parts = unsigned.Split('.');
-        var integer = parts[0].TrimStart('0');
-        var fraction = parts.Length > 1 ? parts[1].TrimEnd('0') : string.Empty;
-
-        if (integer.Length == 0)
-        {
-            integer = "0";
-        }
-
-        var magnitude = fraction.Length == 0 ? integer : integer + "." + fraction;
-        var isZero = magnitude.All(character => character is '0' or '.');
-
-        return negative && !isZero ? "-" + magnitude : magnitude;
-    }
-
     /// <summary>Signed display: changes carry an explicit sign, absolute balances keep the authored spelling.</summary>
     public static string DisplayValue(WaterfallStep step)
     {
@@ -328,25 +385,24 @@ internal sealed class WaterfallChart
             return step.ValueText;
         }
 
-        if (step.Delta == 0)
+        if (step.Delta.IsZero)
         {
             return "0";
         }
 
         var digits = step.ValueText.TrimStart('+', '-');
 
-        return (step.Delta < 0 ? "-" : "+") + digits;
+        return (step.Delta.Sign < 0 ? "-" : "+") + digits;
     }
-
 }
 
 internal sealed record WaterfallStep(
     string Label,
     string Kind,
     string ValueText,
-    decimal From,
-    decimal To,
-    decimal Delta
+    ExactDecimal From,
+    ExactDecimal To,
+    ExactDecimal Delta
 );
 
 /// <summary>Timeline (D2): explicitly discrete categorical slots, lanes, and literal markers.</summary>

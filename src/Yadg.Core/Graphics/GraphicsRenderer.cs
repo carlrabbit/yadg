@@ -7842,7 +7842,17 @@ public static class GraphicsRenderer
 
             var fontSize = Number(node.Attributes, "font-size", theme.FontSize);
 
-            Func<string, double, double> measure = MeasureText;
+            // Resolved chart typography: the inherited and local role, weight, style and colour the leaf paints with.
+            // Measurement receives the same resolved properties, so measured widths are the painted widths.
+            var typography = new ChartTypography(
+                node.Attributes.GetValueOrDefault("font-role", "sans"),
+                node.Attributes.GetValueOrDefault("font-weight", "normal"),
+                node.Attributes.GetValueOrDefault("font-style", "normal"),
+                theme.Color(node.Attributes.GetValueOrDefault("color", "$text"), theme.Palette["text"])
+            );
+
+            Func<string, double, string, string, string, double> measure = (text, size, role, weight, style) =>
+                MeasureRun(new(text), size, role, weight, style);
 
             if (node.Kind == "waterfall")
             {
@@ -7853,7 +7863,7 @@ public static class GraphicsRenderer
                     return;
                 }
 
-                chartLayouts[node] = new WaterfallLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight);
+                chartLayouts[node] = new WaterfallLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight, typography);
             }
             else
             {
@@ -7863,7 +7873,7 @@ public static class GraphicsRenderer
                     return;
                 }
 
-                chartLayouts[node] = new TimelineLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight);
+                chartLayouts[node] = new TimelineLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight, typography);
             }
         }
 

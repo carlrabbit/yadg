@@ -1,14 +1,27 @@
 using System.Globalization;
+using System.Numerics;
 using System.Xml.Linq;
 
 namespace Yadg.Core.Graphics;
 
+/// <summary>
+/// Resolved chart text presentation: the inherited and local role, weight, style and colour that both measurement
+/// and painting use, so the measured width is the width that is drawn.
+/// </summary>
+internal sealed record ChartTypography(string Role, string Weight, string Style, string Ink)
+{
+    public string Family => Role == "mono"
+        ? "Courier New, Liberation Mono, monospace"
+        : "Arial, Liberation Sans, sans-serif";
+}
+
 /// <summary>Shared measurement, wrapping and SVG text emission for native chart leaves (M0027 D1/D2).</summary>
 internal abstract class ChartLayoutBase(
-    Func<string, double, double> measure,
+    Func<string, double, string, string, string, double> measure,
     IReadOnlyDictionary<string, string> palette,
     double fontSize,
-    double lineHeight
+    double lineHeight,
+    ChartTypography typography
 )
 {
     public static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
@@ -16,15 +29,18 @@ internal abstract class ChartLayoutBase(
     protected const double ColumnGap = 12;
     protected const double MinimumColumn = 24;
 
-    protected readonly Func<string, double, double> measure = measure;
     protected readonly IReadOnlyDictionary<string, string> palette = palette;
     protected readonly double fontSize = fontSize;
+    protected readonly ChartTypography typography = typography;
+
+    /// <summary>Primary chart text colour (the resolved node colour); semantic colours keep the palette.</summary>
+    protected string Ink => typography.Ink;
 
     protected double LineBox => fontSize * lineHeight;
 
     protected string Color(string name) => palette.TryGetValue(name, out var value) ? value : "#000000";
 
-    protected double Width(string text) => measure(text, fontSize);
+    protected double Width(string text) => measure(text, fontSize, typography.Role, typography.Weight, typography.Style);
 
     protected double LargestToken(string text) =>
         text.Split(' ', StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty(string.Empty).Max(Width);
@@ -68,7 +84,9 @@ internal abstract class ChartLayoutBase(
             new XAttribute("x", F(x)),
             new XAttribute("y", F(baseline)),
             new XAttribute("font-size", F(size)),
-            new XAttribute("font-family", "Arial, Liberation Sans, sans-serif"),
+            new XAttribute("font-family", typography.Family),
+            new XAttribute("font-weight", typography.Weight),
+            new XAttribute("font-style", typography.Style),
             new XAttribute("fill", fill),
             new XAttribute("text-anchor", anchor),
             new XText(text)
@@ -84,12 +102,16 @@ internal abstract class ChartLayoutBase(
 /// <summary>Vertical-axis waterfall of signed balances (M0027 D1).</summary>
 internal sealed class WaterfallLayout(
     WaterfallChart chart,
-    Func<string, double, double> measure,
+    Func<string, double, string, string, string, double> measure,
     IReadOnlyDictionary<string, string> palette,
     double fontSize,
-    double lineHeight
-) : ChartLayoutBase(measure, palette, fontSize, lineHeight)
+    double lineHeight,
+    ChartTypography typography
+) : ChartLayoutBase(measure, palette, fontSize, lineHeight, typography)
 {
+    /// <summary>Smallest bar height that survives SVG serialization at three decimals (half a thousandth of a unit).</summary>
+    private const double MinimumVisibleExtent = 0.0005;
+
     private readonly WaterfallAxis axis = WaterfallAxis.Compute(chart.Steps);
     private readonly List<string> warnings = new();
 
@@ -100,11 +122,11 @@ internal sealed class WaterfallLayout(
             ? WaterfallChart.DisplayValue(step)
             : WaterfallChart.DisplayValue(step) + " " + chart.Unit;
 
-    private double TickWidth => axis.Ticks.DefaultIfEmpty(0m).Max(tick => Width(Tick(tick)));
+    private string Tick(BigInteger units) => ExactDecimal.Format(units, axis.Scale);
+
+    private double TickWidth => axis.Ticks.Max(tick => Width(Tick(tick)));
 
     private double AxisWidth => TickWidth + 12;
-
-    private static string Tick(decimal value) => value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Equal column pitch: the widest per-column minimum (unbreakable label, value label, 24) plus the gap.</summary>
     private double MinimumPitch => chart.Steps.Max(step => Math.Max(
@@ -148,18 +170,21 @@ internal sealed class WaterfallLayout(
         var plotBottom = y0 + height - BottomReserve(pitch);
         var plotLeft = x0 + AxisWidth;
         var scale = plotBottom - plotTop;
+        var range = axis.Upper - axis.Lower;
 
-        double Y(decimal value)
-        {
-            var fraction = (double)(value - axis.Lower) / (double)(axis.Upper - axis.Lower);
-            return plotBottom - fraction * scale;
-        }
+        // Positions are ratios of exact integers. Interval extents are computed from exact differences,
+        // never by subtracting two nearly equal floating-point coordinates.
+        double Y(BigInteger units) => plotBottom - (double)(units - axis.Lower) / (double)range * scale;
+
+        double Extent(BigInteger high, BigInteger low) => scale * (double)(high - low) / (double)range;
+
+        BigInteger Units(ExactDecimal value) => value.ScaledTo(axis.Scale).Mantissa;
 
         // Gridlines and tick labels: every tick, including the zero baseline.
         foreach (var tick in axis.Ticks)
         {
             var y = Y(tick);
-            var isZero = tick == 0m;
+            var isZero = tick.IsZero;
 
             elements.Add(new XElement(
                 Svg + "line",
@@ -195,7 +220,7 @@ internal sealed class WaterfallLayout(
         // Running-balance connectors run from each step to the next, never after the last.
         for (var index = 0; index < chart.Steps.Count - 1; index++)
         {
-            var level = Y(chart.Steps[index].To);
+            var level = Y(Units(chart.Steps[index].To));
 
             elements.Add(new XElement(
                 Svg + "line",
@@ -212,25 +237,30 @@ internal sealed class WaterfallLayout(
         {
             var step = chart.Steps[index];
             var center = CenterOf(index);
-            var from = Y(step.From);
-            var to = Y(step.To);
-            var top = Math.Min(from, to);
-            var bottom = Math.Max(from, to);
-            var extent = bottom - top;
+            var fromUnits = Units(step.From);
+            var toUnits = Units(step.To);
+            var high = BigInteger.Max(fromUnits, toUnits);
+            var low = BigInteger.Min(fromUnits, toUnits);
+            var top = Y(high);
+            var extent = Extent(high, low);
             var fill = step.Kind == "change"
-                ? step.Delta > 0m
+                ? step.Delta.Sign > 0
                     ? Color("positive")
-                    : step.Delta < 0m
+                    : step.Delta.Sign < 0
                         ? Color("negative")
                         : Color("muted")
                 : Color("accent");
 
-            if (step.Kind == "change" && step.Delta != 0m && extent < 0.0005)
+            // A nonzero interval that cannot be drawn at serialization precision keeps its exact label, is marked
+            // at its level with a zero-thickness tick, and is never inflated to a minimum bar height.
+            var drawable = high != low && extent >= MinimumVisibleExtent;
+
+            if (high != low && !drawable)
             {
-                warnings.Add($"Change '{step.Label}' is too small to resolve at SVG coordinate precision; its exact value is labeled.");
+                warnings.Add($"Waterfall interval '{step.Label}' is too small to resolve at SVG coordinate precision; its exact value is labeled.");
             }
 
-            if (extent > 0)
+            if (drawable)
             {
                 elements.Add(new XElement(
                     Svg + "rect",
@@ -243,19 +273,19 @@ internal sealed class WaterfallLayout(
             }
             else
             {
-                // A zero-thickness level tick marks the location of a zero bar or change without inventing magnitude.
+                // A zero-thickness level tick marks the location of a zero or unresolvable interval without inventing magnitude.
                 elements.Add(new XElement(
                     Svg + "line",
                     new XAttribute("x1", F(center - barWidth / 2)),
                     new XAttribute("y1", F(top)),
                     new XAttribute("x2", F(center + barWidth / 2)),
                     new XAttribute("y2", F(top)),
-                    new XAttribute("stroke", Color("text")),
+                    new XAttribute("stroke", Ink),
                     new XAttribute("stroke-width", "2")
                 ));
             }
 
-            elements.Add(Text(center, top - 4, ValueLabel(step), Color("text"), "middle", fontSize));
+            elements.Add(Text(center, top - 4, ValueLabel(step), Ink, "middle", fontSize));
         }
 
         // Category labels below the plot, confined to their own column lanes.
@@ -269,7 +299,7 @@ internal sealed class WaterfallLayout(
                     CenterOf(index),
                     BaselineOf(plotBottom + 8, line),
                     lines[line],
-                    Color("text"),
+                    Ink,
                     "middle",
                     fontSize
                 ));
@@ -280,80 +310,87 @@ internal sealed class WaterfallLayout(
     }
 }
 
-/// <summary>Exact decimal axis: 1/2/5 x 10^n steps, expanded to tick multiples, always including zero.</summary>
-internal sealed record WaterfallAxis(decimal Lower, decimal Upper, decimal Step, IReadOnlyList<decimal> Ticks)
+/// <summary>
+/// Exact axis in scaled integer units (value = units × 10^-Scale): 1/2/5 × 10^k steps, at most six intervals,
+/// always including zero. Integer arithmetic has no overflow, no zero step and no precision loss at any supported scale.
+/// </summary>
+internal sealed record WaterfallAxis(int Scale, BigInteger Lower, BigInteger Upper, IReadOnlyList<BigInteger> Ticks)
 {
+    private const int MaxExponent = 400;
+
     public static WaterfallAxis Compute(IReadOnlyList<WaterfallStep> steps)
     {
-        List<decimal> endpoints = [0m];
+        var scale = steps.Max(step => Math.Max(step.Delta.Scale, Math.Max(step.From.Scale, step.To.Scale)));
+        List<BigInteger> endpoints = [BigInteger.Zero];
 
         foreach (var step in steps)
         {
-            endpoints.Add(step.From);
-            endpoints.Add(step.To);
+            endpoints.Add(step.From.ScaledTo(scale).Mantissa);
+            endpoints.Add(step.To.ScaledTo(scale).Mantissa);
         }
 
         var min = endpoints.Min();
         var max = endpoints.Max();
 
-        if (min == 0m && max == 0m)
+        if (min.IsZero && max.IsZero)
         {
-            min = -1m;
-            max = 1m;
+            min = -BigInteger.Pow(10, scale);
+            max = BigInteger.Pow(10, scale);
         }
 
-        var range = checked(max - min);
-        var rawStep = (double)range / 5d;
-        var exponent = (int)Math.Floor(Math.Log10(rawStep));
-
-        for (var power = exponent - 1; power <= exponent + 2; power++)
+        for (var exponent = 0; exponent < MaxExponent; exponent++)
         {
-            foreach (var mantissa in new[] { 1m, 2m, 5m })
+            var unit = BigInteger.Pow(10, exponent);
+
+            foreach (var mantissa in new BigInteger[] { 1, 2, 5 })
             {
-                var step = Scale(mantissa, power);
-                var lower = Math.Floor(min / step) * step;
-                var upper = Math.Ceiling(max / step) * step;
-                var count = (int)Math.Round((upper - lower) / step);
+                var step = mantissa * unit;
+                var lower = FloorDiv(min, step) * step;
+                var upper = CeilDiv(max, step) * step;
+                var count = (upper - lower) / step;
 
-                if (count is >= 1 and <= 6)
+                if (count >= 1 && count <= 6)
                 {
-                    var ticks = Enumerable.Range(0, count + 1).Select(index => lower + index * step).ToArray();
+                    List<BigInteger> ticks = new();
 
-                    return new(lower, upper, step, ticks);
+                    for (var index = 0; index <= (int)count; index++)
+                    {
+                        ticks.Add(lower + index * step);
+                    }
+
+                    return new(scale, lower, upper, ticks);
                 }
             }
         }
 
-        // Unreachable for finite values; keep a deterministic fallback rather than an invalid axis.
-        return new(min, max, range, [min, max]);
+        // Unreachable: a step at least as large as the range always yields at most three intervals.
+        throw new InvalidOperationException("No waterfall axis step within six intervals exists.");
     }
 
-    private static decimal Scale(decimal mantissa, int power)
+    private static BigInteger FloorDiv(BigInteger value, BigInteger step)
     {
-        var value = mantissa;
+        var quotient = BigInteger.DivRem(value, step, out var remainder);
 
-        for (var index = 0; index < power; index++)
-        {
-            value *= 10m;
-        }
+        return remainder.Sign < 0 ? quotient - 1 : quotient;
+    }
 
-        for (var index = 0; index < -power; index++)
-        {
-            value /= 10m;
-        }
+    private static BigInteger CeilDiv(BigInteger value, BigInteger step)
+    {
+        var quotient = BigInteger.DivRem(value, step, out var remainder);
 
-        return value;
+        return remainder.Sign > 0 ? quotient + 1 : quotient;
     }
 }
 
 /// <summary>Discrete event timeline with shared slot centers and explicit literal markers (M0027 D2).</summary>
 internal sealed class TimelineLayout(
     TimelineChart chart,
-    Func<string, double, double> measure,
+    Func<string, double, string, string, string, double> measure,
     IReadOnlyDictionary<string, string> palette,
     double fontSize,
-    double lineHeight
-) : ChartLayoutBase(measure, palette, fontSize, lineHeight)
+    double lineHeight,
+    ChartTypography typography
+) : ChartLayoutBase(measure, palette, fontSize, lineHeight, typography)
 {
     private double LabelColumn => Math.Max(
         chart.Lanes.Max(lane => LargestToken(lane.Name)),
@@ -428,7 +465,7 @@ internal sealed class TimelineLayout(
 
             for (var line = 0; line < lines.Count; line++)
             {
-                elements.Add(Text(slotCenter(index), y0 + BaselineOf(4, line), lines[line], Color("text"), "middle", fontSize));
+                elements.Add(Text(slotCenter(index), y0 + BaselineOf(4, line), lines[line], Ink, "middle", fontSize));
             }
         }
 
@@ -479,7 +516,7 @@ internal sealed class TimelineLayout(
 
             for (var line = 0; line < laneLines.Count; line++)
             {
-                elements.Add(Text(x0 + 8, BaselineOf(laneTop, line), laneLines[line], Color("text"), "start", fontSize));
+                elements.Add(Text(x0 + 8, BaselineOf(laneTop, line), laneLines[line], Ink, "start", fontSize));
             }
         }
 
