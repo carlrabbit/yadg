@@ -411,14 +411,7 @@ try {
         [xml] $documentXml = Read-ZipText $wordArchive 'word/document.xml'
         $documentNamespaces = [Xml.XmlNamespaceManager]::new($documentXml.NameTable)
         $documentNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-        $prototypeOpen = $documentXml.SelectSingleNode('//w:p[.//w:t[contains(.,"{{yadg:prototype:bullet-item}}")]]', $documentNamespaces)
-        if ($null -eq $prototypeOpen) { throw 'Showcase Word template has no unordered-list prototype to remove from the disposable repair fixture.' }
-        $prototypeClose = $prototypeOpen.NextSibling
-        while ($null -ne $prototypeClose -and -not $prototypeClose.InnerText.Contains('{{/yadg:prototype:bullet-item}}')) { $prototypeClose = $prototypeClose.NextSibling }
-        if ($null -eq $prototypeClose) { throw 'Showcase Word unordered-list prototype has no closing marker.' }
-        $prototypeOpen.ParentNode.RemoveChild($prototypeOpen) | Out-Null
-        $prototypeClose.ParentNode.RemoveChild($prototypeClose) | Out-Null
-        foreach ($paragraph in @($documentXml.SelectNodes('//w:p[.//w:t[contains(.,"unorderedListItem: bullet-item")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
+        foreach ($paragraph in @($documentXml.SelectNodes('//w:p[.//w:t[contains(.,"{{yadg:prototype:") or contains(.,"{{/yadg:prototype:") or contains(.,"unorderedListItem:") or contains(.,"orderedListItem:")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
         Set-ZipText $wordArchive 'word/document.xml' $documentXml.OuterXml
     } finally { $wordArchive.Dispose() }
     $repairDocOriginalSha = Get-Sha256 $repairDocInput
