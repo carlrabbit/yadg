@@ -172,3 +172,11 @@ Reviewed revision 3249da6 is corrected on the same branch (PR #40): functional c
 - **Stale DLL observation, clarified.** The packaged `tools/net10.0/any/DiagramForge.dll` (SHA-256 prefix `F003F30FDF3C898C`) is identical to a fresh Release build of the pinned fork. The fork's Debug build (used by `validate.ps1`, prefix `E8D4971EDAD9D0ED`) is not packaged. The original stale package came from a previously built Release output of an older source revision being reused by incremental build. No packaging infrastructure was added and the pin is unchanged.
 
 **Remaining limitations.** Labels that cross unrelated edges are still not systematically avoided in the state diagram. No fixture reaches the unresolved-label warning in the state diagram. The corrected figures were checked through SVG text attributes and geometry, not by opening Word or PowerPoint. PowerPoint rendering remains unverified, as before. The broad release matrix, merge and publication were not run.
+
+### Follow-up (2026-12-09): Office visual check and warning path
+
+- **Warning path reached.** A crowded state diagram produces the fork's unresolved-label warning, forwarded by the adapter as YADG-DIAGRAMFORGE-WARN-001. Regression test `M0027A2UnresolvedLabelWarningTests`. The earlier limitation is resolved.
+- **PowerPoint inspected.** Desktop PowerPoint 16.0 exports the corrected deck (18 slides); the corrected chart slide was inspected and matches the specification.
+- **Word not visually verified.** The corrected DOCX finalizes through desktop Word 16.0, but the figure page could not be captured (no rasteriser; empty clipboard). This remains a disclosed gap.
+- **Validation:** `./eng/validate.ps1` exit 0, 319/319 integration tests.
+- **Still open:** labels crossing unrelated edges are not systematically avoided (routing scope, for planner decision).
