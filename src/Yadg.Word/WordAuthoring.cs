@@ -1271,22 +1271,26 @@ public static class WordAuthoring
 
         foreach (var id in identifiers.DuplicateRetainedIds)
         {
-            diagnostics.Add(new Diagnostic(
-                "YADG-WORD-DRAWING-001",
-                $"Template contains duplicate retained drawing identifier {id}; the template drawings were preserved unchanged.",
-                false,
-                outputPath
-            ));
+            diagnostics.Add(
+                new Diagnostic(
+                    "YADG-WORD-DRAWING-001",
+                    $"Template contains duplicate retained drawing identifier {id}; the template drawings were preserved unchanged.",
+                    false,
+                    outputPath
+                )
+            );
         }
 
         if (identifiers.InvalidRetainedCount > 0)
         {
-            diagnostics.Add(new Diagnostic(
-                "YADG-WORD-DRAWING-002",
-                $"Template contains {identifiers.InvalidRetainedCount} retained drawing(s) with an absent or zero identifier; they were preserved unchanged.",
-                false,
-                outputPath
-            ));
+            diagnostics.Add(
+                new Diagnostic(
+                    "YADG-WORD-DRAWING-002",
+                    $"Template contains {identifiers.InvalidRetainedCount} retained drawing(s) with an absent or zero identifier; they were preserved unchanged.",
+                    false,
+                    outputPath
+                )
+            );
         }
 
         return diagnostics;

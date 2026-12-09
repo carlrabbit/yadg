@@ -24,9 +24,11 @@ public sealed class M0027A1FocusedTests
             headerDrawings: [(3U, "retained-header-3")],
             figureIds: ["first", "second"]
         );
+
         var model = Parse(
             $"```diagram {{#first}}\n{Box}\n```\n\n```diagram {{#second}}\n{Box}\n```"
         );
+
         var output = Path.Combine(workspace.Root, "authored.docx");
         var templateHashBefore = Sha256(workspace.Template);
 
@@ -50,6 +52,7 @@ public sealed class M0027A1FocusedTests
 
         // Authored figures receive fresh identifiers, never a retained value.
         var authored = all.Where(p => NameOf(p) is "first" or "second").Select(p => p.Id!.Value).ToArray();
+
         Assert.Equal(2, authored.Length);
         Assert.All(authored, id => Assert.DoesNotContain(id, new[] { 1U, 3U, 7U }));
     }
@@ -62,12 +65,14 @@ public sealed class M0027A1FocusedTests
             headerDrawings: [],
             figureIds: ["only"]
         );
+
         var model = Parse($"```diagram {{#only}}\n{Box}\n```");
         var output = Path.Combine(workspace.Root, "authored.docx");
 
         var diagnostics = WordAuthoring.Author(workspace.Template, output, model);
 
         var disclosure = Assert.Single(diagnostics);
+
         Assert.Equal("YADG-WORD-DRAWING-001", disclosure.Code);
         Assert.False(disclosure.IsError);
 
@@ -75,7 +80,9 @@ public sealed class M0027A1FocusedTests
         var all = AllDrawingProperties(document).ToArray();
 
         Assert.Equal(2, all.Count(p => p.Id!.Value == 2U));
+
         var authored = Assert.Single(all, p => NameOf(p) == "only");
+
         Assert.NotEqual(2U, authored.Id!.Value);
         Assert.True(authored.Id!.Value > 0);
     }
@@ -88,6 +95,7 @@ public sealed class M0027A1FocusedTests
             headerDrawings: [],
             figureIds: ["last"]
         );
+
         var model = Parse($"```diagram {{#last}}\n{Box}\n```");
         var output = Path.Combine(workspace.Root, "authored.docx");
 
@@ -97,8 +105,11 @@ public sealed class M0027A1FocusedTests
         var all = AllDrawingProperties(document).ToArray();
 
         var listing = string.Join(";", all.Select(p => $"{p.Id?.Value}:{NameOf(p)}"));
+
         Assert.True(all.Any(p => p.Id!.Value == uint.MaxValue && NameOf(p) == "retained-max"), listing);
+
         var authored = Assert.Single(all, p => NameOf(p) == "last");
+
         Assert.True(authored.Id!.Value > 0);
         Assert.NotEqual(uint.MaxValue, authored.Id!.Value);
     }
@@ -111,6 +122,7 @@ public sealed class M0027A1FocusedTests
             headerDrawings: [],
             figureIds: ["zero"]
         );
+
         var model = Parse($"```diagram {{#zero}}\n{Box}\n```");
         var output = Path.Combine(workspace.Root, "authored.docx");
 
@@ -122,7 +134,9 @@ public sealed class M0027A1FocusedTests
         var all = AllDrawingProperties(document).ToArray();
 
         Assert.Contains(all, p => p.Id!.Value == 0U && NameOf(p) == "retained-zero");
+
         var authored = Assert.Single(all, p => NameOf(p) == "zero");
+
         Assert.True(authored.Id!.Value > 0);
     }
 
@@ -138,7 +152,7 @@ public sealed class M0027A1FocusedTests
     private static IEnumerable<DW.DocProperties> AllDrawingProperties(WordprocessingDocument document)
     {
         var main = document.MainDocumentPart!;
-        var roots = new List<OpenXmlElement> { main.Document! };
+        List<OpenXmlElement> roots = [main.Document!];
 
         roots.AddRange(main.HeaderParts.Select(part => (OpenXmlElement)part.Header!));
 
@@ -150,14 +164,21 @@ public sealed class M0027A1FocusedTests
     private static string Sha256(string path)
     {
         using var stream = File.OpenRead(path);
+
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
     private sealed class DrawingWorkspace : IDisposable
     {
-        public string Root { get; }
+        public string Root
+        {
+            get;
+        }
 
-        public string Template { get; }
+        public string Template
+        {
+            get;
+        }
 
         private DrawingWorkspace(string root, string template)
         {
@@ -172,16 +193,20 @@ public sealed class M0027A1FocusedTests
         )
         {
             var root = Path.Combine(Path.GetTempPath(), "yadg-m0027-a1-" + Guid.NewGuid().ToString("N"));
+
             Directory.CreateDirectory(root);
 
             var template = Path.Combine(root, "template.docx");
+
             using (var document = WordprocessingDocument.Create(template, WordprocessingDocumentType.Document))
             {
                 var main = document.AddMainDocumentPart();
                 Styles styles = new(new Style { Type = StyleValues.Paragraph, StyleId = "BodyText" });
 
                 styles.Append(
-                    Enumerable.Range(1, 9).Select(i => new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{i}" })
+                    Enumerable.Range(1, 9).Select(
+                        i => new Style { Type = StyleValues.Paragraph, StyleId = $"Heading{i}" }
+                    )
                 );
 
                 main.AddNewPart<StyleDefinitionsPart>().Styles = styles;
@@ -203,14 +228,17 @@ public sealed class M0027A1FocusedTests
                 main.Document = new Document(body);
 
                 SectionProperties sectionProperties = new(new PageSize { Width = 11906U, Height = 16838U });
+
                 body.Append(sectionProperties);
 
                 if (headerDrawings.Length > 0)
                 {
                     var header = main.AddNewPart<HeaderPart>();
+
                     header.Header = new Header(
                         headerDrawings.Select(d => new Paragraph(new Run(RetainedDrawing(d.Id, d.Name))))
                     );
+
                     header.Header.Save();
 
                     sectionProperties.InsertAt(

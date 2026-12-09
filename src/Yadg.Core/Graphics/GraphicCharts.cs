@@ -11,7 +11,11 @@ using Markdig.Syntax.Inlines;
 namespace Yadg.Core.Graphics;
 
 /// <summary>A parsed cell: plain literal text and whether the author wrote it (Markdig authored-empty versus normalized-missing).</summary>
-internal sealed record ChartCell(string Text, bool Authored, int Line);
+internal sealed record ChartCell(
+    string Text,
+    bool Authored,
+    int Line
+);
 
 /// <summary>The single Markdown pipe table that is the entire body of a native waterfall or timeline leaf (M0027 D1/D2).</summary>
 internal sealed record ChartTable(
@@ -31,9 +35,14 @@ internal static class GraphicChartTables
     /// Reads exactly one pipe table with a declared column count. Excess cells and missing cells are errors
     /// and no authored cell is silently dropped. Cell content must be plain literal text.
     /// </summary>
-    public static bool TryParse(GraphicMarkdown body, out ChartTable? table, List<ChartError> errors)
+    public static bool TryParse(
+        GraphicMarkdown body,
+        out ChartTable? table,
+        List<ChartError> errors
+    )
     {
         table = null;
+
         var ast = Markdown.Parse(body.Source, Pipeline);
         var blocks = ast.Where(block => block is not LinkReferenceDefinitionGroup).ToArray();
 
@@ -93,12 +102,18 @@ internal static class GraphicChartTables
     {
         var sourceCells = row.OfType<TableCell>().ToArray();
         var line = bodyLine + row.Line;
-        var result = new List<ChartCell>();
-        var ok = true;
+        List<ChartCell> result = new();
+        bool ok = true;
 
         if (sourceCells.Length > declared)
         {
-            errors.Add(new(line, $"Table row has {sourceCells.Length} cells; the header declares {declared}. Excess cells are never discarded."));
+            errors.Add(
+                new(
+                    line,
+                    $"Table row has {sourceCells.Length} cells; the header declares {declared}. Excess cells are never discarded."
+                )
+            );
+
             ok = false;
         }
 
@@ -115,7 +130,7 @@ internal static class GraphicChartTables
             }
 
             var paragraph = cell.OfType<ParagraphBlock>().FirstOrDefault();
-            var builder = new StringBuilder();
+            StringBuilder builder = new();
 
             if (paragraph?.Inline is { } inline)
             {
@@ -131,7 +146,10 @@ internal static class GraphicChartTables
                     }
                     else
                     {
-                        errors.Add(new(line, "Table cells must contain plain literal text; inline markup is not supported."));
+                        errors.Add(
+                            new(line, "Table cells must contain plain literal text; inline markup is not supported.")
+                        );
+
                         ok = false;
                         break;
                     }
@@ -226,7 +244,9 @@ internal readonly record struct ExactDecimal(BigInteger Mantissa, int Scale)
         if (scale > 0)
         {
             digits = digits.PadLeft(scale + 1, '0');
+
             var fraction = digits[^scale..].TrimEnd('0');
+
             digits = digits[..^scale] + (fraction.Length > 0 ? "." + fraction : string.Empty);
         }
 
@@ -246,11 +266,23 @@ internal sealed class WaterfallChart
 
     private static readonly Regex ValuePattern = new(@"^[+-]?\d+(?:\.\d+)?$", RegexOptions.CultureInvariant);
 
-    public required IReadOnlyList<WaterfallStep> Steps { get; init; }
+    public required IReadOnlyList<WaterfallStep> Steps
+    {
+        get; init;
+    }
 
-    public required string Unit { get; init; }
+    public required string Unit
+    {
+        get; init;
+    }
 
-    public static bool TryParse(ChartTable table, string unit, List<ChartError> errors, int line, out WaterfallChart? chart)
+    public static bool TryParse(
+        ChartTable table,
+        string unit,
+        List<ChartError> errors,
+        int line,
+        out WaterfallChart? chart
+    )
     {
         chart = null;
 
@@ -277,7 +309,12 @@ internal sealed class WaterfallChart
                 continue;
             }
 
-            if (kind is not ("start" or "change" or "subtotal" or "end"))
+            if (kind is not (
+                "start"
+                or "change"
+                or "subtotal"
+                or "end"
+            ))
             {
                 errors.Add(new(rowLine, $"Unknown waterfall kind '{kind}'; expected start, change, subtotal, or end."));
                 continue;
@@ -285,13 +322,25 @@ internal sealed class WaterfallChart
 
             if (!ValuePattern.IsMatch(valueText))
             {
-                errors.Add(new(rowLine, $"Waterfall value '{valueText}' must be a finite signed decimal without separators or exponent."));
+                errors.Add(
+                    new(
+                        rowLine,
+                        $"Waterfall value '{valueText}' must be a finite signed decimal without separators or exponent."
+                    )
+                );
+
                 continue;
             }
 
             if (!ExactDecimal.TryParseSigned(valueText, out var value))
             {
-                errors.Add(new(rowLine, $"Waterfall value '{valueText}' cannot be represented exactly in the supported decimal domain."));
+                errors.Add(
+                    new(
+                        rowLine,
+                        $"Waterfall value '{valueText}' cannot be represented exactly in the supported decimal domain."
+                    )
+                );
+
                 continue;
             }
 
@@ -334,10 +383,13 @@ internal sealed class WaterfallChart
                     // Exact reconciliation: a balance outside the decimal domain is rejected, never silently rounded.
                     if (!next.IsDecimalRepresentable)
                     {
-                        errors.Add(new(
-                            rowLine,
-                            $"Waterfall running balance after '{label}' cannot be represented exactly in the supported decimal domain; the reconciliation is rejected rather than rounded."
-                        ));
+                        errors.Add(
+                            new(
+                                rowLine,
+                                $"Waterfall running balance after '{label}' cannot be represented exactly in the supported decimal domain; the reconciliation is rejected rather than rounded."
+                            )
+                        );
+
                         return false;
                     }
 
@@ -347,7 +399,13 @@ internal sealed class WaterfallChart
                 default:
                     if (!value.Equals(balance))
                     {
-                        errors.Add(new(rowLine, $"{kind} '{label}' value {valueText} does not equal the running balance {balance}."));
+                        errors.Add(
+                            new(
+                                rowLine,
+                                $"{kind} '{label}' value {valueText} does not equal the running balance {balance}."
+                            )
+                        );
+
                         continue;
                     }
 
@@ -356,7 +414,9 @@ internal sealed class WaterfallChart
             }
         }
 
-        if (steps.Count < 3 || steps[0].Kind != "start" || steps[^1].Kind != "end")
+        if (steps.Count < 3
+            || steps[0].Kind != "start"
+            || steps[^1].Kind != "end")
         {
             errors.Add(new(line, "A waterfall requires a first start row, a last end row, and at least one change."));
             return false;
@@ -408,11 +468,22 @@ internal sealed record WaterfallStep(
 /// <summary>Timeline (D2): explicitly discrete categorical slots, lanes, and literal markers.</summary>
 internal sealed class TimelineChart
 {
-    public required IReadOnlyList<string> Slots { get; init; }
+    public required IReadOnlyList<string> Slots
+    {
+        get; init;
+    }
 
-    public required IReadOnlyList<TimelineLane> Lanes { get; init; }
+    public required IReadOnlyList<TimelineLane> Lanes
+    {
+        get; init;
+    }
 
-    public static bool TryParse(ChartTable table, List<ChartError> errors, int line, out TimelineChart? chart)
+    public static bool TryParse(
+        ChartTable table,
+        List<ChartError> errors,
+        int line,
+        out TimelineChart? chart
+    )
     {
         chart = null;
 
@@ -440,7 +511,7 @@ internal sealed class TimelineChart
         }
 
         List<TimelineLane> lanes = new();
-        var laneNames = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> laneNames = new(StringComparer.Ordinal);
 
         foreach (var row in table.Rows)
         {
@@ -459,7 +530,7 @@ internal sealed class TimelineChart
                 continue;
             }
 
-            var markers = new string?[slots.Length];
+            string?[] markers = new string?[slots.Length];
 
             for (var index = 0; index < slots.Length; index++)
             {
@@ -471,7 +542,9 @@ internal sealed class TimelineChart
             lanes.Add(new(name, markers));
         }
 
-        if (errors.Count > 0 || slots.Length == 0 || lanes.Count == 0)
+        if (errors.Count > 0
+            || slots.Length == 0
+            || lanes.Count == 0)
         {
             return false;
         }

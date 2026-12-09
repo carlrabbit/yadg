@@ -31,8 +31,8 @@ internal sealed class WordDrawingIdentifiers
     /// <summary>Captures retained drawing identity across every package part reachable from the main document, traversing each part once.</summary>
     public static WordDrawingIdentifiers Capture(WordprocessingDocument document)
     {
-        var ledger = new WordDrawingIdentifiers();
-        var counts = new Dictionary<uint, int>();
+        WordDrawingIdentifiers ledger = new();
+        Dictionary<uint, int> counts = new();
 
         foreach (var drawing in EnumerateDrawingProperties(document))
         {
@@ -88,6 +88,7 @@ internal sealed class WordDrawingIdentifiers
             }
 
             var id = (uint)next;
+
             drawing.Id = id;
             occupied.Add(id);
             next++;
@@ -103,8 +104,9 @@ internal sealed class WordDrawingIdentifiers
             yield break;
         }
 
-        var visited = new HashSet<OpenXmlPart>(ReferenceEqualityComparer.Instance);
-        var pending = new Stack<OpenXmlPart>();
+        HashSet<OpenXmlPart> visited = new(ReferenceEqualityComparer.Instance);
+        Stack<OpenXmlPart> pending = new();
+
         pending.Push(main);
 
         while (pending.Count > 0)

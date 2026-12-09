@@ -34,10 +34,13 @@ version: 1
 
         // Axis for values 0..615 is 1/2/5 steps: step 200 over [0, 800] (four intervals).
         var gridlines = Gridlines(result.Svg!);
+
         Assert.Equal(5, gridlines.Count);
+
         var pxPerUnit = (gridlines[0] - gridlines[^1]) / 800.0;
 
         var bars = Bars(result.Svg!);
+
         Assert.Equal(6, bars.Count);
 
         Assert.Equal(560 * pxPerUnit, bars[0].Height, 2);      // Opening 0..560
@@ -73,10 +76,13 @@ version: 1
 
         // Values span [-5, 3]: 1/2/5 step 2 gives ticks -6..4 (five intervals).
         var gridlines = Gridlines(result.Svg!);
+
         Assert.Equal(6, gridlines.Count);
+
         var pxPerUnit = (gridlines[0] - gridlines[^1]) / 10.0;
 
         var bars = Bars(result.Svg!);
+
         Assert.Equal(5, bars.Count);
 
         Assert.Equal(5 * pxPerUnit, bars[0].Height, 2);   // Start absolute bar [-5,0]
@@ -200,14 +206,17 @@ version: 1
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
 
         var markers = Markers(result.Svg!);
+
         Assert.Equal(6, markers.Count);
 
         // Shared slot centers: every marker in a slot has the same horizontal center.
         var bySlot = markers.GroupBy(m => Math.Round(m.CenterX, 2)).ToArray();
+
         Assert.Equal(3, bySlot.Length);
 
         var centers = bySlot.Select(group => group.Key).OrderBy(x => x).ToArray();
         var spacing = centers.Zip(centers.Skip(1), (a, b) => b - a).ToArray();
+
         Assert.All(spacing, step => Assert.Equal(spacing[0], step, 1));
 
         // The explicit zero marker is drawn with the text 0; the empty cells draw nothing.
@@ -264,38 +273,49 @@ version: 1
     }
 
     private static List<double> Gridlines(string svg)
-    {
-        return XDocument.Parse(svg).Descendants(Svg + "line")
-            .Where(line => line.Attribute("stroke-width")?.Value is "0.75" or "1.25")
-            .Where(line => line.Attribute("y1")?.Value == line.Attribute("y2")?.Value)
-            .Select(line => double.Parse(line.Attribute("y1")!.Value, CultureInfo.InvariantCulture))
+=>
+    XDocument.Parse(svg).Descendants(Svg + "line")
+            .Where(
+                line => line.Attribute("stroke-width")?.Value is "0.75" or "1.25"
+            )
+            .Where(
+                line => line.Attribute("y1")?.Value == line.Attribute("y2")?.Value
+            )
+            .Select(
+                line => double.Parse(line.Attribute("y1")!.Value, CultureInfo.InvariantCulture)
+            )
             .ToList();
-    }
 
     private static List<(double Height, double Top)> Bars(string svg)
     {
         // Filled rectangles directly in the content layer are the chart bars; the leaf's own transparent box is excluded.
-        var content = XDocument.Parse(svg).Descendants(Svg + "g").First(g => g.Attribute("id")?.Value == "graphic-content");
+        var content = XDocument.Parse(svg).Descendants(Svg + "g").First(
+            g => g.Attribute("id")?.Value == "graphic-content"
+        );
 
         return content.Elements(Svg + "rect")
             .Where(rect => rect.Attribute("fill")?.Value is not "none")
-            .Select(rect => (
-                Height: double.Parse(rect.Attribute("height")!.Value, CultureInfo.InvariantCulture),
-                Top: double.Parse(rect.Attribute("y")!.Value, CultureInfo.InvariantCulture)
-            ))
+            .Select(
+                rect => (
+                    Height: double.Parse(rect.Attribute("height")!.Value, CultureInfo.InvariantCulture),
+                    Top: double.Parse(rect.Attribute("y")!.Value, CultureInfo.InvariantCulture)
+                )
+            )
             .ToList();
     }
 
     private static List<(double CenterX, double Width)> Markers(string svg)
-    {
-        return XDocument.Parse(svg).Descendants(Svg + "rect")
+=>
+    XDocument.Parse(svg).Descendants(Svg + "rect")
             .Where(rect => rect.Attribute("rx")?.Value == "4")
-            .Select(rect =>
-            {
-                var x = double.Parse(rect.Attribute("x")!.Value, CultureInfo.InvariantCulture);
-                var width = double.Parse(rect.Attribute("width")!.Value, CultureInfo.InvariantCulture);
-                return (CenterX: x + width / 2, Width: width);
-            })
+            .Select(
+                rect =>
+                {
+                    var x = double.Parse(rect.Attribute("x")!.Value, CultureInfo.InvariantCulture);
+                    var width = double.Parse(rect.Attribute("width")!.Value, CultureInfo.InvariantCulture);
+
+                    return (CenterX: x + width / 2, Width: width);
+                }
+            )
             .ToList();
-    }
 }

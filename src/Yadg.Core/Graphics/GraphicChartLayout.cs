@@ -8,11 +8,17 @@ namespace Yadg.Core.Graphics;
 /// Resolved chart text presentation: the inherited and local role, weight, style and colour that both measurement
 /// and painting use, so the measured width is the width that is drawn.
 /// </summary>
-internal sealed record ChartTypography(string Role, string Weight, string Style, string Ink)
+internal sealed record ChartTypography(
+    string Role,
+    string Weight,
+    string Style,
+    string Ink
+)
 {
-    public string Family => Role == "mono"
-        ? "Courier New, Liberation Mono, monospace"
-        : "Arial, Liberation Sans, sans-serif";
+    public string Family =>
+        Role == "mono"
+            ? "Courier New, Liberation Mono, monospace"
+            : "Arial, Liberation Sans, sans-serif";
 }
 
 /// <summary>Shared measurement, wrapping and SVG text emission for native chart leaves (M0027 D1/D2).</summary>
@@ -77,21 +83,26 @@ internal abstract class ChartLayoutBase(
 
     protected double MaxLineWidth(IEnumerable<string> lines) => lines.DefaultIfEmpty(string.Empty).Max(Width);
 
-    protected XElement Text(double x, double baseline, string text, string fill, string anchor, double size)
-    {
-        return new XElement(
-            Svg + "text",
-            new XAttribute("x", F(x)),
-            new XAttribute("y", F(baseline)),
-            new XAttribute("font-size", F(size)),
-            new XAttribute("font-family", typography.Family),
-            new XAttribute("font-weight", typography.Weight),
-            new XAttribute("font-style", typography.Style),
-            new XAttribute("fill", fill),
-            new XAttribute("text-anchor", anchor),
-            new XText(text)
-        );
-    }
+    protected XElement Text(
+        double x,
+        double baseline,
+        string text,
+        string fill,
+        string anchor,
+        double size
+    )
+=> new(
+    Svg + "text",
+    new XAttribute("x", F(x)),
+    new XAttribute("y", F(baseline)),
+    new XAttribute("font-size", F(size)),
+    new XAttribute("font-family", typography.Family),
+    new XAttribute("font-weight", typography.Weight),
+    new XAttribute("font-style", typography.Style),
+    new XAttribute("fill", fill),
+    new XAttribute("text-anchor", anchor),
+    new XText(text)
+);
 
     /// <summary>Baseline of the n-th wrapped line whose box starts at top.</summary>
     protected double BaselineOf(double top, int line) => top + LineBox * line + fontSize * 0.8;
@@ -129,10 +140,13 @@ internal sealed class WaterfallLayout(
     private double AxisWidth => TickWidth + 12;
 
     /// <summary>Equal column pitch: the widest per-column minimum (unbreakable label, value label, 24) plus the gap.</summary>
-    private double MinimumPitch => chart.Steps.Max(step => Math.Max(
-        Math.Max(LargestToken(step.Label), Width(ValueLabel(step))),
-        MinimumColumn
-    ) + ColumnGap);
+    private double MinimumPitch =>
+        chart.Steps.Max(
+            step => Math.Max(
+                Math.Max(LargestToken(step.Label), Width(ValueLabel(step))),
+                MinimumColumn
+            ) + ColumnGap
+        );
 
     public double MinimumWidth => AxisWidth + chart.Steps.Count * MinimumPitch;
 
@@ -162,7 +176,12 @@ internal sealed class WaterfallLayout(
         ) + ".";
     }
 
-    public List<XElement> Draw(double x0, double y0, double width, double height)
+    public List<XElement> Draw(
+        double x0,
+        double y0,
+        double width,
+        double height
+    )
     {
         List<XElement> elements = new();
         var pitch = Pitch(width);
@@ -186,28 +205,32 @@ internal sealed class WaterfallLayout(
             var y = Y(tick);
             var isZero = tick.IsZero;
 
-            elements.Add(new XElement(
-                Svg + "line",
-                new XAttribute("x1", F(plotLeft)),
-                new XAttribute("y1", F(y)),
-                new XAttribute("x2", F(x0 + width)),
-                new XAttribute("y2", F(y)),
-                new XAttribute("stroke", isZero ? Color("connector") : Color("rule")),
-                new XAttribute("stroke-width", isZero ? "1.25" : "0.75")
-            ));
+            elements.Add(
+                new XElement(
+                    Svg + "line",
+                    new XAttribute("x1", F(plotLeft)),
+                    new XAttribute("y1", F(y)),
+                    new XAttribute("x2", F(x0 + width)),
+                    new XAttribute("y2", F(y)),
+                    new XAttribute("stroke", isZero ? Color("connector") : Color("rule")),
+                    new XAttribute("stroke-width", isZero ? "1.25" : "0.75")
+                )
+            );
 
             elements.Add(Text(plotLeft - 6, y + fontSize * 0.35, Tick(tick), Color("muted"), "end", fontSize));
         }
 
-        elements.Add(new XElement(
-            Svg + "line",
-            new XAttribute("x1", F(plotLeft)),
-            new XAttribute("y1", F(plotTop)),
-            new XAttribute("x2", F(plotLeft)),
-            new XAttribute("y2", F(plotBottom)),
-            new XAttribute("stroke", Color("connector")),
-            new XAttribute("stroke-width", "1")
-        ));
+        elements.Add(
+            new XElement(
+                Svg + "line",
+                new XAttribute("x1", F(plotLeft)),
+                new XAttribute("y1", F(plotTop)),
+                new XAttribute("x2", F(plotLeft)),
+                new XAttribute("y2", F(plotBottom)),
+                new XAttribute("stroke", Color("connector")),
+                new XAttribute("stroke-width", "1")
+            )
+        );
 
         if (!string.IsNullOrEmpty(chart.Unit))
         {
@@ -215,6 +238,7 @@ internal sealed class WaterfallLayout(
         }
 
         var barWidth = pitch - ColumnGap;
+
         double CenterOf(int index) => plotLeft + (index + 0.5) * pitch;
 
         // Running-balance connectors run from each step to the next, never after the last.
@@ -222,15 +246,17 @@ internal sealed class WaterfallLayout(
         {
             var level = Y(Units(chart.Steps[index].To));
 
-            elements.Add(new XElement(
-                Svg + "line",
-                new XAttribute("x1", F(CenterOf(index) + barWidth / 2)),
-                new XAttribute("y1", F(level)),
-                new XAttribute("x2", F(CenterOf(index + 1) - barWidth / 2)),
-                new XAttribute("y2", F(level)),
-                new XAttribute("stroke", Color("connector")),
-                new XAttribute("stroke-width", "1")
-            ));
+            elements.Add(
+                new XElement(
+                    Svg + "line",
+                    new XAttribute("x1", F(CenterOf(index) + barWidth / 2)),
+                    new XAttribute("y1", F(level)),
+                    new XAttribute("x2", F(CenterOf(index + 1) - barWidth / 2)),
+                    new XAttribute("y2", F(level)),
+                    new XAttribute("stroke", Color("connector")),
+                    new XAttribute("stroke-width", "1")
+                )
+            );
         }
 
         for (var index = 0; index < chart.Steps.Count; index++)
@@ -243,6 +269,7 @@ internal sealed class WaterfallLayout(
             var low = BigInteger.Min(fromUnits, toUnits);
             var top = Y(high);
             var extent = Extent(high, low);
+
             var fill = step.Kind == "change"
                 ? step.Delta.Sign > 0
                     ? Color("positive")
@@ -257,32 +284,38 @@ internal sealed class WaterfallLayout(
 
             if (high != low && !drawable)
             {
-                warnings.Add($"Waterfall interval '{step.Label}' is too small to resolve at SVG coordinate precision; its exact value is labeled.");
+                warnings.Add(
+                    $"Waterfall interval '{step.Label}' is too small to resolve at SVG coordinate precision; its exact value is labeled."
+                );
             }
 
             if (drawable)
             {
-                elements.Add(new XElement(
-                    Svg + "rect",
-                    new XAttribute("x", F(center - barWidth / 2)),
-                    new XAttribute("y", F(top)),
-                    new XAttribute("width", F(barWidth)),
-                    new XAttribute("height", F(extent)),
-                    new XAttribute("fill", fill)
-                ));
+                elements.Add(
+                    new XElement(
+                        Svg + "rect",
+                        new XAttribute("x", F(center - barWidth / 2)),
+                        new XAttribute("y", F(top)),
+                        new XAttribute("width", F(barWidth)),
+                        new XAttribute("height", F(extent)),
+                        new XAttribute("fill", fill)
+                    )
+                );
             }
             else
             {
                 // A zero-thickness level tick marks the location of a zero or unresolvable interval without inventing magnitude.
-                elements.Add(new XElement(
-                    Svg + "line",
-                    new XAttribute("x1", F(center - barWidth / 2)),
-                    new XAttribute("y1", F(top)),
-                    new XAttribute("x2", F(center + barWidth / 2)),
-                    new XAttribute("y2", F(top)),
-                    new XAttribute("stroke", Ink),
-                    new XAttribute("stroke-width", "2")
-                ));
+                elements.Add(
+                    new XElement(
+                        Svg + "line",
+                        new XAttribute("x1", F(center - barWidth / 2)),
+                        new XAttribute("y1", F(top)),
+                        new XAttribute("x2", F(center + barWidth / 2)),
+                        new XAttribute("y2", F(top)),
+                        new XAttribute("stroke", Ink),
+                        new XAttribute("stroke-width", "2")
+                    )
+                );
             }
 
             elements.Add(Text(center, top - 4, ValueLabel(step), Ink, "middle", fontSize));
@@ -295,14 +328,16 @@ internal sealed class WaterfallLayout(
 
             for (var line = 0; line < lines.Count; line++)
             {
-                elements.Add(Text(
-                    CenterOf(index),
-                    BaselineOf(plotBottom + 8, line),
-                    lines[line],
-                    Ink,
-                    "middle",
-                    fontSize
-                ));
+                elements.Add(
+                    Text(
+                        CenterOf(index),
+                        BaselineOf(plotBottom + 8, line),
+                        lines[line],
+                        Ink,
+                        "middle",
+                        fontSize
+                    )
+                );
             }
         }
 
@@ -314,7 +349,12 @@ internal sealed class WaterfallLayout(
 /// Exact axis in scaled integer units (value = units × 10^-Scale): 1/2/5 × 10^k steps, at most six intervals,
 /// always including zero. Integer arithmetic has no overflow, no zero step and no precision loss at any supported scale.
 /// </summary>
-internal sealed record WaterfallAxis(int Scale, BigInteger Lower, BigInteger Upper, IReadOnlyList<BigInteger> Ticks)
+internal sealed record WaterfallAxis(
+    int Scale,
+    BigInteger Lower,
+    BigInteger Upper,
+    IReadOnlyList<BigInteger> Ticks
+)
 {
     private const int MaxExponent = 400;
 
@@ -400,8 +440,12 @@ internal sealed class TimelineLayout(
     private double SlotMinimum => Math.Max(
         chart.Slots.Max(slot => LargestToken(slot)),
         chart.Lanes.SelectMany(lane => lane.Markers).Where(marker => marker is not null)
-            .Select(marker => LargestToken(marker!) + 16)
-            .DefaultIfEmpty(MinimumColumn)
+            .Select(
+                marker => LargestToken(marker!) + 16
+            )
+            .DefaultIfEmpty(
+                MinimumColumn
+            )
             .Max()
     ) + ColumnGap;
 
@@ -417,10 +461,15 @@ internal sealed class TimelineLayout(
     private double RowHeight(TimelineLane lane, double pitch)
     {
         var laneLines = Wrap(lane.Name, LabelColumn - 16).Count * LineBox;
+
         var markerHeight = lane.Markers
             .Where(marker => marker is not null)
-            .Select(marker => Wrap(marker!, pitch - ColumnGap - 16).Count * LineBox + 8)
-            .DefaultIfEmpty(0)
+            .Select(
+                marker => Wrap(marker!, pitch - ColumnGap - 16).Count * LineBox + 8
+            )
+            .DefaultIfEmpty(
+                0
+            )
             .Max();
 
         return Math.Max(LineBox, Math.Max(laneLines, markerHeight)) + 16;
@@ -436,19 +485,29 @@ internal sealed class TimelineLayout(
     public string Description()
     {
         var slots = string.Join(", ", chart.Slots);
+
         var lanes = string.Join(
             "; ",
-            chart.Lanes.Select(lane => $"{lane.Name}: " + string.Join(
-                ", ",
-                chart.Slots.Select((slot, index) => lane.Markers[index] is { } marker ? $"{slot} {marker}" : null)
-                    .Where(entry => entry is not null)
-            ))
+            chart.Lanes.Select(
+                lane => $"{lane.Name}: " + string.Join(
+                    ", ",
+                    chart.Slots.Select((slot, index) => lane.Markers[index] is { } marker ? $"{slot} {marker}" : null)
+                        .Where(
+                            entry => entry is not null
+                        )
+                )
+            )
         );
 
         return $"Timeline slots: {slots}. Lanes: {lanes}.";
     }
 
-    public List<XElement> Draw(double x0, double y0, double width, double height)
+    public List<XElement> Draw(
+        double x0,
+        double y0,
+        double width,
+        double height
+    )
     {
         List<XElement> elements = new();
         var pitch = Pitch(width);
@@ -471,8 +530,8 @@ internal sealed class TimelineLayout(
 
         // Dashed guides and lane rules first, so markers with opaque surfaces mask them.
         double rowTop = y0 + headerHeight;
-        var rowTops = new double[chart.Lanes.Count];
-        var rowHeights = new double[chart.Lanes.Count];
+        double[] rowTops = new double[chart.Lanes.Count];
+        double[] rowHeights = new double[chart.Lanes.Count];
 
         for (var lane = 0; lane < chart.Lanes.Count; lane++)
         {
@@ -485,31 +544,35 @@ internal sealed class TimelineLayout(
 
         for (var index = 0; index < chart.Slots.Count; index++)
         {
-            elements.Add(new XElement(
-                Svg + "line",
-                new XAttribute("x1", F(slotCenter(index))),
-                new XAttribute("y1", F(y0 + headerHeight)),
-                new XAttribute("x2", F(slotCenter(index))),
-                new XAttribute("y2", F(bottom)),
-                new XAttribute("stroke", Color("muted")),
-                new XAttribute("stroke-width", "1"),
-                new XAttribute("stroke-dasharray", "4 4")
-            ));
+            elements.Add(
+                new XElement(
+                    Svg + "line",
+                    new XAttribute("x1", F(slotCenter(index))),
+                    new XAttribute("y1", F(y0 + headerHeight)),
+                    new XAttribute("x2", F(slotCenter(index))),
+                    new XAttribute("y2", F(bottom)),
+                    new XAttribute("stroke", Color("muted")),
+                    new XAttribute("stroke-width", "1"),
+                    new XAttribute("stroke-dasharray", "4 4")
+                )
+            );
         }
 
         for (var lane = 0; lane < chart.Lanes.Count; lane++)
         {
             var center = rowTops[lane] + rowHeights[lane] / 2;
 
-            elements.Add(new XElement(
-                Svg + "line",
-                new XAttribute("x1", F(x0 + LabelColumn)),
-                new XAttribute("y1", F(center)),
-                new XAttribute("x2", F(x0 + width)),
-                new XAttribute("y2", F(center)),
-                new XAttribute("stroke", Color("rule")),
-                new XAttribute("stroke-width", "1")
-            ));
+            elements.Add(
+                new XElement(
+                    Svg + "line",
+                    new XAttribute("x1", F(x0 + LabelColumn)),
+                    new XAttribute("y1", F(center)),
+                    new XAttribute("x2", F(x0 + width)),
+                    new XAttribute("y2", F(center)),
+                    new XAttribute("stroke", Color("rule")),
+                    new XAttribute("stroke-width", "1")
+                )
+            );
 
             var laneLines = Wrap(chart.Lanes[lane].Name, LabelColumn - 16);
             var laneTop = center - laneLines.Count * LineBox / 2;
@@ -538,28 +601,32 @@ internal sealed class TimelineLayout(
                 var left = slotCenter(index) - markerWidth / 2;
                 var top = center - markerHeight / 2;
 
-                elements.Add(new XElement(
-                    Svg + "rect",
-                    new XAttribute("x", F(left)),
-                    new XAttribute("y", F(top)),
-                    new XAttribute("width", F(markerWidth)),
-                    new XAttribute("height", F(markerHeight)),
-                    new XAttribute("rx", "4"),
-                    new XAttribute("fill", Color("surface")),
-                    new XAttribute("stroke", Color("accent")),
-                    new XAttribute("stroke-width", "1.25")
-                ));
+                elements.Add(
+                    new XElement(
+                        Svg + "rect",
+                        new XAttribute("x", F(left)),
+                        new XAttribute("y", F(top)),
+                        new XAttribute("width", F(markerWidth)),
+                        new XAttribute("height", F(markerHeight)),
+                        new XAttribute("rx", "4"),
+                        new XAttribute("fill", Color("surface")),
+                        new XAttribute("stroke", Color("accent")),
+                        new XAttribute("stroke-width", "1.25")
+                    )
+                );
 
                 for (var line = 0; line < lines.Count; line++)
                 {
-                    elements.Add(Text(
-                        slotCenter(index),
-                        BaselineOf(top + 4, line),
-                        lines[line],
-                        Color("accent"),
-                        "middle",
-                        fontSize
-                    ));
+                    elements.Add(
+                        Text(
+                            slotCenter(index),
+                            BaselineOf(top + 4, line),
+                            lines[line],
+                            Color("accent"),
+                            "middle",
+                            fontSize
+                        )
+                    );
                 }
             }
         }

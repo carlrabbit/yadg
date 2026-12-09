@@ -1,5 +1,5 @@
-using Yadg.Core;
 using Xunit;
+using Yadg.Core;
 
 namespace Yadg.IntegrationTests;
 
@@ -18,7 +18,12 @@ public sealed class M0027A2StateLabelTests
     [Fact]
     public void StateDiagram_ThroughAdapter_IsAcceptedWithoutDiagnostics_AndKeepsLongLabelInsideCanvas()
     {
-        var result = DiagramForgeAdapter.Render(StateSource, themeJson: null, location: "m27-a2", figureId: "m27-a2-state");
+        var result = DiagramForgeAdapter.Render(
+            StateSource,
+            themeJson: null,
+            location: "m27-a2",
+            figureId: "m27-a2-state"
+        );
 
         Assert.Empty(result.Diagnostics);
         Assert.NotNull(result.Svg);

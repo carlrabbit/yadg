@@ -38,6 +38,7 @@ version: 1
 
         // Range 0..2e-28 needs one-unit steps: ticks 0, 1e-28, 2e-28 (three gridlines, strictly ordered).
         var gridlines = Gridlines(result.Svg!);
+
         Assert.Equal(3, gridlines.Count);
         Assert.Equal(gridlines.OrderByDescending(y => y).ToArray(), gridlines.ToArray());
         Assert.Contains(">0.0000000000000000000000000001</text>", result.Svg, StringComparison.Ordinal);
@@ -63,7 +64,11 @@ version: 1
     | End | end | LIMIT |
   :::
 :::
-""".Replace("LIMIT", DecimalLimit, StringComparison.Ordinal),
+""".Replace(
+                "LIMIT",
+                DecimalLimit,
+                StringComparison.Ordinal
+            ),
             "wide"
         );
 
@@ -71,6 +76,7 @@ version: 1
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics));
 
         var gridlines = Gridlines(result.Svg!);
+
         Assert.Equal(5, gridlines.Count);
         Assert.Contains(">-" + limit + "</text>", result.Svg, StringComparison.Ordinal);
         Assert.Contains(">" + limit + "</text>", result.Svg, StringComparison.Ordinal);
@@ -91,7 +97,11 @@ version: 1
     | End | end | -79228162514264337593543950334 |
   :::
 :::
-""".Replace("LIMIT", DecimalLimit, StringComparison.Ordinal),
+""".Replace(
+                "LIMIT",
+                DecimalLimit,
+                StringComparison.Ordinal
+            ),
             "tiny-huge"
         );
 
@@ -101,6 +111,7 @@ version: 1
 
         // Only the start and end intervals are bars; the unresolvable nudge is a level tick, not an inflated rectangle.
         var bars = Bars(result.Svg!);
+
         Assert.Equal(2, bars.Count);
         Assert.All(bars, bar => Assert.True(bar.Height > 1, $"bar height {bar.Height} is not a substantial interval"));
     }
@@ -120,7 +131,11 @@ version: 1
     | End | end | 1 |
   :::
 :::
-""".Replace("LIMIT", DecimalLimit, StringComparison.Ordinal),
+""".Replace(
+                "LIMIT",
+                DecimalLimit,
+                StringComparison.Ordinal
+            ),
             "reject"
         );
 
@@ -128,6 +143,7 @@ version: 1
         Assert.False(result.IsValid);
 
         var error = Assert.Single(result.Diagnostics, d => d.IsError);
+
         Assert.Contains("running balance", error.Message, StringComparison.Ordinal);
         Assert.Contains("rounded", error.Message, StringComparison.Ordinal);
         Assert.NotNull(error.Location);
@@ -185,17 +201,23 @@ version: 1
 
         // The resolved palette accent is the timeline marker stroke; the inherited colour must paint chart text with it.
         var accent = XDocument.Parse(result.Svg!).Descendants(Svg + "rect")
-            .Single(rect => rect.Attribute("rx")?.Value == "4")
-            .Attribute("stroke")!.Value;
+            .Single(
+                rect => rect.Attribute("rx")?.Value == "4"
+            )
+            .Attribute(
+                "stroke"
+            )!.Value;
 
         // Inherited from the stack: mono role, bold weight (inner stack), and colour; local override: waterfall style normal.
         var opening = TextNode(result.Svg!, "Opening");
+
         Assert.StartsWith("Courier New", opening.Attribute("font-family")!.Value, StringComparison.Ordinal);
         Assert.Equal("bold", opening.Attribute("font-weight")!.Value);
         Assert.Equal("normal", opening.Attribute("font-style")!.Value);
         Assert.Equal(accent, opening.Attribute("fill")!.Value);
 
         var plan = TextNode(result.Svg!, "Plan");
+
         Assert.StartsWith("Courier New", plan.Attribute("font-family")!.Value, StringComparison.Ordinal);
         Assert.Equal("bold", plan.Attribute("font-weight")!.Value);
         Assert.Equal("italic", plan.Attribute("font-style")!.Value);
@@ -216,7 +238,8 @@ version: 1
     | Plan | WWWWWWWW |
   :::
 :::
-""");
+"""
+        );
 
         var mono = MarkerWidth(
             """
@@ -228,7 +251,8 @@ version: 1
     | Plan | WWWWWWWW |
   :::
 :::
-""");
+"""
+        );
 
         Assert.NotEqual(sans, mono, 3);
     }
@@ -241,7 +265,9 @@ version: 1
 
         return XDocument.Parse(result.Svg!).Descendants(Svg + "rect")
             .Where(rect => rect.Attribute("rx")?.Value == "4")
-            .Select(rect => double.Parse(rect.Attribute("width")!.Value, CultureInfo.InvariantCulture))
+            .Select(
+                rect => double.Parse(rect.Attribute("width")!.Value, CultureInfo.InvariantCulture)
+            )
             .Single();
     }
 
@@ -249,24 +275,33 @@ version: 1
         XDocument.Parse(svg).Descendants(Svg + "text").Single(node => node.Value == text);
 
     private static List<double> Gridlines(string svg)
-    {
-        return XDocument.Parse(svg).Descendants(Svg + "line")
-            .Where(line => line.Attribute("stroke-width")?.Value is "0.75" or "1.25")
-            .Where(line => line.Attribute("y1")?.Value == line.Attribute("y2")?.Value)
-            .Select(line => double.Parse(line.Attribute("y1")!.Value, CultureInfo.InvariantCulture))
+=>
+    XDocument.Parse(svg).Descendants(Svg + "line")
+            .Where(
+                line => line.Attribute("stroke-width")?.Value is "0.75" or "1.25"
+            )
+            .Where(
+                line => line.Attribute("y1")?.Value == line.Attribute("y2")?.Value
+            )
+            .Select(
+                line => double.Parse(line.Attribute("y1")!.Value, CultureInfo.InvariantCulture)
+            )
             .ToList();
-    }
 
     private static List<(double Height, double Top)> Bars(string svg)
     {
-        var content = XDocument.Parse(svg).Descendants(Svg + "g").First(g => g.Attribute("id")?.Value == "graphic-content");
+        var content = XDocument.Parse(svg).Descendants(Svg + "g").First(
+            g => g.Attribute("id")?.Value == "graphic-content"
+        );
 
         return content.Elements(Svg + "rect")
             .Where(rect => rect.Attribute("fill")?.Value is not "none")
-            .Select(rect => (
-                Height: double.Parse(rect.Attribute("height")!.Value, CultureInfo.InvariantCulture),
-                Top: double.Parse(rect.Attribute("y")!.Value, CultureInfo.InvariantCulture)
-            ))
+            .Select(
+                rect => (
+                    Height: double.Parse(rect.Attribute("height")!.Value, CultureInfo.InvariantCulture),
+                    Top: double.Parse(rect.Attribute("y")!.Value, CultureInfo.InvariantCulture)
+                )
+            )
             .ToList();
     }
 }

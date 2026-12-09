@@ -6763,8 +6763,10 @@ public static class GraphicsRenderer
             var nextMaxX = maxX + inset.Right;
             var nextMaxY = maxY + inset.Bottom;
 
-            if (!double.IsFinite(nextMinX) || !double.IsFinite(nextMinY)
-                || !double.IsFinite(nextMaxX) || !double.IsFinite(nextMaxY))
+            if (!double.IsFinite(nextMinX)
+                || !double.IsFinite(nextMinY)
+                || !double.IsFinite(nextMaxX)
+                || !double.IsFinite(nextMaxY))
             {
                 Fatal(document.Root.Line, "Canvas inset produces a nonfinite canvas extent.");
                 return;
@@ -7844,26 +7846,45 @@ public static class GraphicsRenderer
 
             // Resolved chart typography: the inherited and local role, weight, style and colour the leaf paints with.
             // Measurement receives the same resolved properties, so measured widths are the painted widths.
-            var typography = new ChartTypography(
+            ChartTypography typography = new(
                 node.Attributes.GetValueOrDefault("font-role", "sans"),
                 node.Attributes.GetValueOrDefault("font-weight", "normal"),
                 node.Attributes.GetValueOrDefault("font-style", "normal"),
                 theme.Color(node.Attributes.GetValueOrDefault("color", "$text"), theme.Palette["text"])
             );
 
-            Func<string, double, string, string, string, double> measure = (text, size, role, weight, style) =>
+            Func<string, double, string, string, string, double> measure = (
+                text,
+                size,
+                role,
+                weight,
+                style
+            ) =>
                 MeasureRun(new(text), size, role, weight, style);
 
             if (node.Kind == "waterfall")
             {
-                if (!WaterfallChart.TryParse(table, node.Attributes.GetValueOrDefault("unit", string.Empty), errors, body.Line, out var chart)
+                if (!WaterfallChart.TryParse(
+                    table,
+                    node.Attributes.GetValueOrDefault("unit", string.Empty),
+                    errors,
+                    body.Line,
+                    out var chart
+                )
                     || chart is null)
                 {
                     FatalChartErrors(errors);
                     return;
                 }
 
-                chartLayouts[node] = new WaterfallLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight, typography);
+                chartLayouts[node] = new WaterfallLayout(
+                    chart,
+                    measure,
+                    theme.Palette,
+                    fontSize,
+                    theme.LineHeight,
+                    typography
+                );
             }
             else
             {
@@ -7873,7 +7894,14 @@ public static class GraphicsRenderer
                     return;
                 }
 
-                chartLayouts[node] = new TimelineLayout(chart, measure, theme.Palette, fontSize, theme.LineHeight, typography);
+                chartLayouts[node] = new TimelineLayout(
+                    chart,
+                    measure,
+                    theme.Palette,
+                    fontSize,
+                    theme.LineHeight,
+                    typography
+                );
             }
         }
 
@@ -7885,34 +7913,41 @@ public static class GraphicsRenderer
             }
         }
 
-        private double ChartMinimumWidth(GraphicNode node) => chartLayouts.TryGetValue(node, out var layout)
-            ? layout switch
-            {
-                WaterfallLayout waterfall => waterfall.MinimumWidth,
-                TimelineLayout timeline => timeline.MinimumWidth,
-                _ => 0,
-            }
-            : 0;
+        private double ChartMinimumWidth(GraphicNode node) =>
+            chartLayouts.TryGetValue(node, out var layout)
+                ? layout switch
+                {
+                    WaterfallLayout waterfall => waterfall.MinimumWidth,
+                    TimelineLayout timeline => timeline.MinimumWidth,
+                    _ => 0,
+                }
+                : 0;
 
-        private double ChartPreferredWidth(GraphicNode node) => chartLayouts.TryGetValue(node, out var layout)
-            ? layout switch
-            {
-                WaterfallLayout waterfall => waterfall.PreferredWidth,
-                TimelineLayout timeline => timeline.PreferredWidth,
-                _ => 0,
-            }
-            : 0;
+        private double ChartPreferredWidth(GraphicNode node) =>
+            chartLayouts.TryGetValue(node, out var layout)
+                ? layout switch
+                {
+                    WaterfallLayout waterfall => waterfall.PreferredWidth,
+                    TimelineLayout timeline => timeline.PreferredWidth,
+                    _ => 0,
+                }
+                : 0;
 
-        private double ChartNaturalHeight(GraphicNode node, double width) => chartLayouts.TryGetValue(node, out var layout)
-            ? layout switch
-            {
-                WaterfallLayout waterfall => waterfall.NaturalHeight(width),
-                TimelineLayout timeline => timeline.NaturalHeight(width),
-                _ => 0,
-            }
-            : 0;
+        private double ChartNaturalHeight(GraphicNode node, double width) =>
+            chartLayouts.TryGetValue(node, out var layout)
+                ? layout switch
+                {
+                    WaterfallLayout waterfall => waterfall.NaturalHeight(width),
+                    TimelineLayout timeline => timeline.NaturalHeight(width),
+                    _ => 0,
+                }
+                : 0;
 
-        private void DrawChart(GraphicNode node, Box box, XElement parent)
+        private void DrawChart(
+            GraphicNode node,
+            Box box,
+            XElement parent
+        )
         {
             if (!chartLayouts.TryGetValue(node, out var layout))
             {
@@ -7947,9 +7982,7 @@ public static class GraphicsRenderer
         }
 
         private void AppendAccessible(string text)
-        {
-            accessibleText += (accessibleText.Length == 0 ? "" : " ") + text;
-        }
+=> accessibleText += (accessibleText.Length == 0 ? "" : " ") + text;
 
         private readonly Dictionary<GraphicNode, object> chartLayouts = new(ReferenceEqualityComparer.Instance);
 

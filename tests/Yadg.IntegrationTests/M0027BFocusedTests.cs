@@ -45,10 +45,12 @@ version: 1
 
         var doc = XDocument.Parse(result.Svg!);
         var svg = doc.Root!;
+
         Assert.Equal(F(width), svg.Attribute("width")!.Value);
         Assert.Equal(F(height), svg.Attribute("height")!.Value);
 
         var background = svg.Elements().First(e => e.Name.LocalName == "rect");
+
         Assert.Equal(F(x), background.Attribute("x")!.Value);
         Assert.Equal(F(y), background.Attribute("y")!.Value);
         Assert.Equal(F(width), background.Attribute("width")!.Value);
@@ -61,12 +63,14 @@ version: 1
         var baseline = ViewBox(Render(Plain).Svg);
 
         var two = ViewBox(Render(Plain.Replace("#root ", "#root canvas-inset=\"3 5\" ", StringComparison.Ordinal)).Svg);
+
         Assert.Equal(baseline.X - 5, two.X, 6);
         Assert.Equal(baseline.Y - 3, two.Y, 6);
         Assert.Equal(baseline.Width + 10, two.Width, 6);
         Assert.Equal(baseline.Height + 6, two.Height, 6);
 
         var scalar = ViewBox(Render(Plain.Replace("#root ", "#root canvas-inset=4 ", StringComparison.Ordinal)).Svg);
+
         Assert.Equal(baseline.X - 4, scalar.X, 6);
         Assert.Equal(baseline.Y - 4, scalar.Y, 6);
         Assert.Equal(baseline.Width + 8, scalar.Width, 6);
@@ -77,6 +81,7 @@ version: 1
     public void Theme_inset_applies_and_local_root_inset_replaces_it_as_a_whole()
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-m0027-b-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(directory);
 
         try
@@ -89,13 +94,19 @@ version: 1
             var baseline = ViewBox(Render(Plain).Svg);
 
             var themed = ViewBox(Render(Plain, "inset.json", directory).Svg);
+
             Assert.Equal(baseline.X - 20, themed.X, 6);
             Assert.Equal(baseline.Width + 32, themed.Width, 6);
 
             // A local inset replaces the theme inset entirely: only the local four-side scalar applies.
             var local = ViewBox(
-                Render(Plain.Replace("#root ", "#root canvas-inset=4 ", StringComparison.Ordinal), "inset.json", directory).Svg
+                Render(
+                    Plain.Replace("#root ", "#root canvas-inset=4 ", StringComparison.Ordinal),
+                    "inset.json",
+                    directory
+                ).Svg
             );
+
             Assert.Equal(baseline.X - 4, local.X, 6);
             Assert.Equal(baseline.Width + 8, local.Width, 6);
         }
@@ -109,6 +120,7 @@ version: 1
     public void Light_and_dark_themes_with_the_same_inset_have_equal_geometry()
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-m0027-b-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(directory);
 
         try
@@ -117,6 +129,7 @@ version: 1
                 Path.Combine(directory, "inset-light.json"),
                 """{ "version": 1, "base": "light", "canvasInset": 6 }"""
             );
+
             File.WriteAllText(
                 Path.Combine(directory, "inset-dark.json"),
                 """{ "version": 1, "base": "dark", "canvasInset": 6 }"""
@@ -139,17 +152,23 @@ version: 1
     [Fact]
     public void Nested_canvas_inset_is_rejected_as_inapplicable()
     {
-        var result = Render("""
+        var result = Render(
+            """
 version: 1
 ::: stack {#root width=260}
   ::: card {#source canvas-inset=4}
     Body text
   :::
 :::
-""");
+"""
+        );
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Diagnostics, d => d.IsError && d.Message.Contains("canvas-inset", StringComparison.Ordinal));
+
+        Assert.Contains(
+            result.Diagnostics,
+            d => d.IsError && d.Message.Contains("canvas-inset", StringComparison.Ordinal)
+        );
     }
 
     [Theory]
@@ -161,13 +180,18 @@ version: 1
         var result = Render(Plain.Replace("#root ", $"#root canvas-inset=\"{value}\" ", StringComparison.Ordinal));
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Diagnostics, d => d.IsError && d.Message.Contains("canvas-inset", StringComparison.Ordinal));
+
+        Assert.Contains(
+            result.Diagnostics,
+            d => d.IsError && d.Message.Contains("canvas-inset", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
     public void Invalid_theme_canvas_inset_warns_and_preserves_the_zero_default()
     {
         var directory = Path.Combine(Path.GetTempPath(), "yadg-m0027-b-" + Guid.NewGuid().ToString("N"));
+
         Directory.CreateDirectory(directory);
 
         try
@@ -190,14 +214,21 @@ version: 1
         }
     }
 
-    private static GraphicsRenderResult Render(string body, string? theme = null, string? themeDirectory = null) =>
+    private static GraphicsRenderResult Render(
+        string body,
+        string? theme = null,
+        string? themeDirectory = null
+    ) =>
         GraphicsRenderer.Render(body, "inset-fixture", theme: theme ?? "light", themeDirectory: themeDirectory);
 
     private static (double X, double Y, double Width, double Height) ViewBox(string? svg)
     {
         var viewBox = XDocument.Parse(svg!).Root!.Attribute("viewBox")!.Value;
+
         var parts = viewBox.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(part => double.Parse(part, CultureInfo.InvariantCulture))
+            .Select(
+                part => double.Parse(part, CultureInfo.InvariantCulture)
+            )
             .ToArray();
 
         return (parts[0], parts[1], parts[2], parts[3]);
