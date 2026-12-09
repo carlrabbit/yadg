@@ -411,7 +411,7 @@ try {
         [xml] $documentXml = Read-ZipText $wordArchive 'word/document.xml'
         $documentNamespaces = [Xml.XmlNamespaceManager]::new($documentXml.NameTable)
         $documentNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-        foreach ($paragraph in @($documentXml.SelectNodes('//w:p[.//w:t[contains(.,"{{yadg:prototype:") or contains(.,"{{/yadg:prototype:") or contains(.,"unorderedListItem:") or contains(.,"orderedListItem:")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
+        foreach ($paragraph in @($documentXml.SelectNodes('//w:p[.//w:t[contains(.,"{{yadg:prototype:") or contains(.,"{{/yadg:prototype:") or contains(.,"unorderedListItem:") or contains(.,"orderedListItem:") or contains(.,"figureCaption:") or contains(.,"tableCaption:")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
         Set-ZipText $wordArchive 'word/document.xml' $documentXml.OuterXml
     } finally { $wordArchive.Dispose() }
     $repairDocOriginalSha = Get-Sha256 $repairDocInput
