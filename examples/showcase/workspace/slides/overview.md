@@ -223,6 +223,58 @@ connect native-path.bottom -> combine {end-marker=none}
 connect combine -> svg-boundary.top {style=accent route=straight}
 ```
 
+# An authored vector picture {#image}
+
+## image {#image}
+
+```svg {#slide-authored-vector caption="User-authored vector example"}
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="100" viewBox="0 0 360 100">
+  <rect x="2" y="2" width="356" height="96" rx="8" fill="#F2F6FA" stroke="#607D98"/>
+  <path d="M24 50h58m-10-10 10 10-10 10" fill="none" stroke="#244B70" stroke-width="3"/>
+  <text x="100" y="57" font-family="sans-serif" font-size="18" fill="#244B70">Authored SVG</text>
+</svg>
+```
+
+# Reconcile a balance {#image}
+
+## image {#image}
+
+```graphic {#slide-balance-bridge caption="Illustrative balance reconciliation"}
+version: 1
+
+::: stack {width=640 canvas-inset=16}
+  ::: waterfall {#bridge unit=BT}
+    | Label | Kind | Value |
+    |---|---|---:|
+    | Opening | start | 560 |
+    | Addition A | change | +10 |
+    | Addition B | change | +20 |
+    | Addition C | change | +25 |
+    | Discharge | change | -606 |
+    | Closing | end | 9 |
+  :::
+:::
+```
+
+# Compare discrete event slots {#image}
+
+## image {#image}
+
+```graphic {#slide-event-slots caption="Illustrative payment scenarios"}
+version: 1
+
+::: stack {width=640 canvas-inset=16}
+  ::: timeline {#payments}
+    | Lane | 31 Mar | 5 Apr | 30 Apr |
+    |---|---|---|---|
+    | Contract | +25 | | |
+    | Delayed | | | +25 |
+    | Default | 0 | | |
+    | Partial | +10 | +15 | |
+  :::
+:::
+```
+
 # Development has expanded in stages {#text-above-image}
 
 ## text {#text}
@@ -254,7 +306,7 @@ timeline
 
 ### Three SVG producers
 
-Choose the layout that fits the figure. Local PNG/JPEG images remain separate.
+Choose the layout that fits the figure. Local PNG/JPEG and user SVG are separate inputs.
 
 ## table {#table}
 

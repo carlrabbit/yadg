@@ -203,7 +203,19 @@ JPEG/JPG
 
 The image target is relative to the Markdown source file and must remain lexically inside the workspace. Remote URLs and data URIs are unsupported.
 
-Arbitrary source-file SVG figures are unsupported. SVG is the internally generated product of the three built-in diagram and graphics producers.
+YADG has three built-in SVG producers: text-grid diagrams, DiagramForge and native graphics. You can also supply your own SVG as an identified lowercase `svg` fence or a local `.svg` image. The source is embedded as a vector picture, not editable Office shapes. You own its graphic content, complexity, visual quality and compatibility with the chosen Office consumer. YADG checks the existing passive embedding boundary (well-formed XML, no DTD, active content, external resources or `xml:base`) and requires positive finite intrinsic width and height in SVG user units or px and a valid `viewBox`. Local paths are source-relative, within the effective workspace root, without linked path components; SVG files use UTF-8. Invalid or missing SVG is fatal even in YOLO. Fenced bodies are literal, not value-substituted. PNG and JPEG support is unchanged.
+
+An identified `svg` fence is a literal vector picture:
+
+```svg {#authored-vector caption="User-authored vector example"}
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="100" viewBox="0 0 360 100">
+  <rect x="2" y="2" width="356" height="96" rx="8" fill="#F2F6FA" stroke="#607D98"/>
+  <path d="M24 50h58m-10-10 10 10-10 10" fill="none" stroke="#244B70" stroke-width="3"/>
+  <text x="100" y="57" font-family="sans-serif" font-size="18" fill="#244B70">Authored SVG</text>
+</svg>
+```
+
+A local `.svg` file is referenced like another source-relative image, for example `![Vector figure](images/diagram.svg){#local-vector}`.
 
 ## Captions and references
 
@@ -284,7 +296,7 @@ YADG provides three independent SVG producers.
 | Configuration | `diagrams.autoDetect` | `diagrams.diagramforgeTheme` | `graphics.theme` |
 | Output | Passive SVG | Passive SVG | Passive SVG |
 
-All run in process without an external diagram executable or network requirement. An identified figure uses ordinary DOCX figure placement and captions/references, or one prepared PPTX image region. Its contents are a single vector picture, not editable individual Office elements. Local PNG/JPEG images remain separate.
+All built-in producers run in process without an external diagram executable or network requirement. An identified figure uses ordinary DOCX figure placement and captions/references, or one prepared PPTX image region. Its contents are a single vector picture, not editable individual Office elements. Local PNG/JPEG and user SVG are separate inputs.
 
 ## Built-in text-grid diagrams
 

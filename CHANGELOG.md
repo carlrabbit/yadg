@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### YADG 1.4.0
+
+- Explicit non-destructive DOCX/PPTX template repair, including independent list-kind resources and selected native presentation prototypes.
+- User-authored SVG fences and local SVG files in both formats through the existing passive embedding boundary.
+- Document-scoped unique drawing identifiers for newly inserted/cloned Word drawings; existing invalid template IDs are reported rather than silently repaired.
+- Pinned DiagramForge state-transition label and viewport correction; bounded routing can still produce warnings.
+- Native waterfall and discrete timeline leaves, and optional final canvas inset.
+- Updated authoring examples and installed-tool release qualification.
+
 ## 1.3.0 — 2026-12-08
 
 ### YADG 1.3.0

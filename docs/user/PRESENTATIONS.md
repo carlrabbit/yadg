@@ -64,7 +64,18 @@ Level-2 headings select regions. Their text is only an authoring label and is no
 | `text-table` | `text:text`, `table:table` |
 | `table-text` | `table:table`, `text:text` |
 
-Text regions support paragraphs, composed bold/italic/strikethrough, inline code, supported external hyperlinks, content headings and nested lists. Image regions accept one local PNG/JPEG Markdown image, one identified `diagramforge` fence, one qualifying built-in text-grid diagram, or one identified `graphic` fence. All three SVG producers create a single vector picture contained within the template region; component shapes are not generated. See [Box diagrams](BOX-DIAGRAMS.md), [DiagramForge](MARKDOWN-AUTHORING.md#diagramforge-diagrams) and [Native graphics](NATIVE-GRAPHICS.md). Table regions accept one pipe table with a header and at least one body row; its column count must match the prepared native table. Source values are substituted literally in titles, text, lists and table cells.
+Text regions support paragraphs, composed bold/italic/strikethrough, inline code, supported external hyperlinks, content headings and nested lists. Image regions accept one local PNG/JPEG or SVG Markdown image, one identified `diagramforge` fence, one qualifying built-in text-grid diagram, or one identified `graphic` fence. Built-in SVG producers and user SVG create a single vector picture contained within the template region; component shapes are not generated. See [Box diagrams](BOX-DIAGRAMS.md), [DiagramForge](MARKDOWN-AUTHORING.md#diagramforge-diagrams) and [Native graphics](NATIVE-GRAPHICS.md). Table regions accept one pipe table with a header and at least one body row; its column count must match the prepared native table. Source values are substituted literally in titles, text, lists and table cells.
+
+## Explicit template repair
+
+Repair is an explicit, non-destructive operation that adds selected missing native template resources. It writes a new file, never overwrites the input or an existing destination, and does not repair arbitrary corrupt Office packages or redesign existing formatting. Inspect a dry run first, then use the repaired copy as the template after reviewing it. DOCX repairs cover supported style roles and independent native ordered/unordered numbering. PPTX repairs cover selected supported layouts, regions and formatting samples; existing valid resources are preserved. A missing layout can be constructed with `--layout` alone or with `--component prototype`. `--columns` (1–8) is for construction of a table-bearing layout. Strict authoring still checks the resources actually needed by the content.
+
+```powershell
+yadg template repair overview.pptx --layout image-text --dry-run
+yadg template repair overview.pptx --layout image-text --output overview.repaired.pptx
+```
+
+Do not combine `--output` and `--dry-run`. Existing valid no-op copy remains unchanged. Repair can fail on ambiguity or insufficient geometry rather than overwrite existing material.
 
 ## Prepare the template
 

@@ -1,7 +1,7 @@
-# M0025 installed-candidate release smoke. It never builds or packs: it installs the exact package supplied and drives the installed shim.
+# M0028 installed-candidate release smoke. It never builds or packs: it installs the exact package supplied and drives the installed shim.
 param(
     [Parameter(Mandatory = $true)][string] $PackagePath,
-    [string] $EvidenceRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/release/evidence/M0025'),
+    [string] $EvidenceRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/release/evidence/M0028'),
     [string] $LibreOfficePath = 'C:\Program Files\LibreOffice\program\soffice.com'
 )
 
@@ -72,6 +72,16 @@ function Read-ZipText($archive, [string] $entryName) {
     try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
+function Set-ZipText($archive, [string] $entryName, [string] $text) {
+    $existing = $archive.GetEntry($entryName)
+    if ($null -eq $existing) { throw "Required package entry is missing: $entryName" }
+    $existing.Delete()
+    $entry = $archive.CreateEntry($entryName)
+    $stream = $entry.Open()
+    $writer = [IO.StreamWriter]::new($stream, [Text.UTF8Encoding]::new($false))
+    try { $writer.Write($text) } finally { $writer.Dispose() }
+}
+
 function Get-ZipEntrySha256($entry) {
     $stream = $entry.Open()
     $memory = [IO.MemoryStream]::new()
@@ -88,10 +98,10 @@ try {
     $props = [xml](Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw)
     $version = [string]$props.Project.PropertyGroup.VersionPrefix
     $versionSuffix = [string]$props.Project.PropertyGroup.VersionSuffix
-    Add-Check 'central-release-version' (($version -eq '1.3.0') -and [string]::IsNullOrEmpty($versionSuffix)) "VersionPrefix=$version; VersionSuffix='$versionSuffix'."
+    Add-Check 'central-release-version' (($version -eq '1.4.0') -and [string]::IsNullOrEmpty($versionSuffix)) "VersionPrefix=$version; VersionSuffix='$versionSuffix'."
     $readmeSource = Get-Content -LiteralPath (Join-Path $repo 'README.md') -Raw
     $changelogSource = Get-Content -LiteralPath (Join-Path $repo 'CHANGELOG.md') -Raw
-    Add-Check 'release-documentation-version' (($readmeSource -match 'dotnet tool install --global Yadg --version 1\.3\.0') -and ($changelogSource -match '(?m)^### YADG 1\.3\.0\r?$') -and ($changelogSource -notmatch '(?m)^## 1\.3\.0\s+—')) 'README install version and Unreleased 1.3.0 changelog agree; no release date is assigned.'
+    Add-Check 'release-documentation-version' (($readmeSource -match 'dotnet tool install --global Yadg --version 1\.4\.0') -and ($changelogSource -match '(?m)^### YADG 1\.4\.0\r?$') -and ($changelogSource -notmatch '(?m)^## 1\.4\.0\s+—')) 'README install version and Unreleased 1.4.0 changelog agree; no release date is assigned.'
     $package = [IO.Path]::GetFullPath($PackagePath)
     Add-Check 'package-path' ((Test-Path -LiteralPath $package -PathType Leaf) -and ([IO.Path]::GetFileName($package) -eq "Yadg.$version.nupkg")) "Expected Yadg.$version.nupkg at $package."
     $packageSha = Get-Sha256 $package
@@ -180,7 +190,7 @@ try {
         'help-root' = @('--help'); 'help-init' = @('init', '--help'); 'help-check' = @('check', '--help'); 'help-inspect' = @('inspect', '--help')
         'help-inspect-styles' = @('inspect', 'styles', '--help'); 'help-inspect-template' = @('inspect', 'template', '--help'); 'help-build' = @('build', '--help')
         'help-render' = @('render', '--help'); 'help-publish' = @('publish', '--help'); 'help-document' = @('document', '--help')
-        'help-presentation' = @('presentation', '--help'); 'help-graphics-preview' = @('graphics', 'preview', '--help'); 'help-debug' = @('debug', '--help'); 'help-debug-cancellation' = @('debug', 'cancellation', '--help')
+        'help-presentation' = @('presentation', '--help'); 'help-graphics-preview' = @('graphics', 'preview', '--help'); 'help-template-repair' = @('template', 'repair', '--help'); 'help-debug' = @('debug', '--help'); 'help-debug-cancellation' = @('debug', 'cancellation', '--help')
     }
     foreach ($name in $helpCommands.Keys) {
         $help = Invoke-Yadg $name $root $helpCommands[$name]
@@ -198,6 +208,8 @@ try {
     Add-Check 'help-check-surface' (($checkHelp -match '--list') -and ($checkHelp -match '--yolo')) 'check help names --list and --yolo.'
     $previewHelp = Get-Content -LiteralPath (Join-Path $logs 'help-graphics-preview.txt') -Raw
     Add-Check 'help-graphics-preview-surface' (($previewHelp -match '--source') -and ($previewHelp -match '--output') -and ($previewHelp -match '--workspace') -and ($previewHelp -match '--config')) 'Installed graphics preview help documents explicit input, config/workspace and output options.'
+    $repairHelp = Get-Content -LiteralPath (Join-Path $logs 'help-template-repair.txt') -Raw
+    Add-Check 'help-template-repair-surface' (($repairHelp -match '--component') -and ($repairHelp -match '--layout') -and ($repairHelp -match '--dry-run') -and ($repairHelp -match '--output')) 'Installed repair help documents supported selectors and transactional output options.'
 
     # 4. Bootstrap: clean init, schema-v1 defaults, no generated output, conflict preserves bytes.
     $bootstrap = Join-Path $root 'bootstrap'
@@ -240,7 +252,7 @@ try {
     $slideCount = [regex]::Matches($slideSource, '(?m)^#\s+').Count
     $atlasSource = Get-Content -LiteralPath (Join-Path $exampleWorkspace 'chapters/10-diagram-atlas.md') -Raw
     $diagramForgeCount = [regex]::Matches($atlasSource, '(?m)^```diagramforge\s+').Count
-    Add-Check 'example-content-inventory' (($chapterCount -eq 11) -and ($slideCount -eq 17) -and ($diagramForgeCount -eq 22)) "Chapters=$chapterCount, slide headings=$slideCount, atlas DiagramForge fences=$diagramForgeCount."
+    Add-Check 'example-content-inventory' (($chapterCount -eq 11) -and ($slideCount -eq 20) -and ($diagramForgeCount -eq 22)) "Chapters=$chapterCount, slide headings=$slideCount, atlas DiagramForge fences=$diagramForgeCount."
     $layoutIds = @([regex]::Matches($slideSource, '(?m)^#\s+.*?\{#(?<id>[A-Za-z0-9_-]+)\}') | ForEach-Object { $_.Groups['id'].Value } | Sort-Object -Unique)
     Add-Check 'example-layout-selector-inventory' ($layoutIds.Count -eq 16) "Distinct slide layout selectors: $($layoutIds.Count); repeated image layout is expected."
     $hostInfo['example'] = [ordered]@{
@@ -263,7 +275,7 @@ try {
         $fenceMatch = [regex]::Match($display.Groups['body'].Value, '(?ms)^```graphic\s+\{#(?<id>[A-Za-z0-9_-]+)[^}]*\}\s*\r?\n(?<body>.*?)^```\s*$')
         if ($fenceMatch.Success) { $graphicsExamples.Add([ordered]@{ id = $fenceMatch.Groups['id'].Value; text = $fenceMatch.Value; body = $fenceMatch.Groups['body'].Value }) }
     }
-    Add-Check 'graphics-guide-example-inventory' ($graphicsExamples.Count -eq 7) "Extracted $($graphicsExamples.Count) complete display examples from NATIVE-GRAPHICS.md."
+    Add-Check 'graphics-guide-example-inventory' ($graphicsExamples.Count -eq 9) "Extracted $($graphicsExamples.Count) complete display examples from NATIVE-GRAPHICS.md."
     $acceptedSources = [ordered]@{
         'interest-workflow' = 'B-interest-workflow.md'
         'cashflow-lineage' = 'D-record-lineage.md'
@@ -355,7 +367,9 @@ try {
         $docxSvgEntries = @($docxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' })
         $atlasSha = Get-Sha256 $atlasPreview
         $docxAtlasMatch = @($docxSvgEntries | Where-Object { (Get-ZipEntrySha256 $_) -eq $atlasSha }).Count -gt 0
-        Add-Check 'showcase-docx-svg-embedding' (($docxSvgEntries.Count -ge 3) -and ($docxXml -match 'svgBlip') -and $docxAtlasMatch) "DOCX SVG count=$($docxSvgEntries.Count); exact atlas SVG embedded=$docxAtlasMatch."
+        Add-Check 'showcase-docx-svg-embedding' (($docxSvgEntries.Count -ge 6) -and ($docxXml -match 'svgBlip') -and $docxAtlasMatch) "DOCX SVG count=$($docxSvgEntries.Count); exact atlas SVG embedded=$docxAtlasMatch."
+        $showcaseSvgText = (@($docxSvgEntries | ForEach-Object { Read-ZipText $docxArchive $_.FullName })) -join "`n"
+        Add-Check 'showcase-docx-user-and-chart-svg' (($showcaseSvgText -match 'Authored SVG') -and ($showcaseSvgText -match 'Addition A') -and ($showcaseSvgText -match 'Discharge') -and ($showcaseSvgText -match 'Contract') -and ($showcaseSvgText -match 'Default')) 'DOCX embeds the authored SVG fence, reconciled waterfall and discrete timeline SVG pictures.'
         $intentionalDocxExamples = @('{{section:architecture}}', '{{content:cover-summary}}', '{{figure:authoring-boundary}}')
         $docxXmlWithoutExamples = $docxXml
         foreach ($literal in $intentionalDocxExamples) { $docxXmlWithoutExamples = $docxXmlWithoutExamples.Replace($literal, '') }
@@ -370,12 +384,133 @@ try {
         $deckSvgEntries = @($deckArchive.Entries | Where-Object { $_.FullName -match '^ppt/media/[^/]+\.svg$' })
         $slideSha = Get-Sha256 $slidePreview
         $deckSlideMatch = @($deckSvgEntries | Where-Object { (Get-ZipEntrySha256 $_) -eq $slideSha }).Count -gt 0
-        Add-Check 'showcase-pptx-17-slides' ($slideEntries.Count -eq 17) "Authored PPTX slide count=$($slideEntries.Count)."
+        Add-Check 'showcase-pptx-20-slides' ($slideEntries.Count -eq 20) "Authored PPTX slide count=$($slideEntries.Count)."
         Add-Check 'showcase-pptx-native-structure' (($slideXml -match '<p:pic') -and ($slideXml -match 'svgBlip') -and ($slideXml -match '<a:tbl') -and ($slideXml -match 'Three ways to create an SVG figure') -and ($slideXml -notmatch '\{\{')) 'Showcase has editable text/table objects, native pictures and no unresolved controls.'
-        Add-Check 'showcase-pptx-svg-embedding' (($deckSvgEntries.Count -ge 3) -and $deckSlideMatch) "PPTX SVG count=$($deckSvgEntries.Count); exact companion-slide SVG embedded=$deckSlideMatch."
+        Add-Check 'showcase-pptx-svg-embedding' (($deckSvgEntries.Count -ge 6) -and $deckSlideMatch) "PPTX SVG count=$($deckSvgEntries.Count); exact companion-slide SVG embedded=$deckSlideMatch."
+        $showcaseDeckSvg = (@($deckSvgEntries | ForEach-Object { Read-ZipText $deckArchive $_.FullName })) -join "`n"
+        Add-Check 'showcase-pptx-user-and-chart-svg' (($showcaseDeckSvg -match 'Authored SVG') -and ($showcaseDeckSvg -match 'Addition A') -and ($showcaseDeckSvg -match 'Discharge') -and ($showcaseDeckSvg -match 'Contract') -and ($showcaseDeckSvg -match 'Default')) 'PPTX embeds the authored SVG fence, reconciled waterfall and discrete timeline SVG pictures.'
     } finally { $deckArchive.Dispose() }
     Copy-Item -LiteralPath $exampleDocx -Destination (Join-Path $outputs 'authored-showcase.docx')
     Copy-Item -LiteralPath $exampleDeck -Destination (Join-Path $outputs 'authored-showcase.pptx')
+
+    # 4c. Repair selected missing resources in disposable copies of existing application-origin fixtures.
+    $repairDocInput = Join-Path $root 'repair-docx-missing-unordered.docx'
+    $repairDocOutput = Join-Path $outputs 'repair-docx-unordered.docx'
+    $wordRepairFixture = Join-Path $repo 'tests/fixtures/m0010/word-origin.docx'
+    Copy-Item -LiteralPath $wordRepairFixture -Destination $repairDocInput
+    $wordArchive = [IO.Compression.ZipFile]::Open($repairDocInput, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        [xml] $stylesXml = Read-ZipText $wordArchive 'word/styles.xml'
+        $wordNamespaces = [Xml.XmlNamespaceManager]::new($stylesXml.NameTable)
+        $wordNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+        foreach ($style in @($stylesXml.SelectNodes('//w:style[starts-with(@w:styleId,"ListBullet")]', $wordNamespaces))) { $style.ParentNode.RemoveChild($style) | Out-Null }
+        Set-ZipText $wordArchive 'word/styles.xml' $stylesXml.OuterXml
+    } finally { $wordArchive.Dispose() }
+    $repairDocOriginalSha = Get-Sha256 $repairDocInput
+    $repairDocDry = Invoke-Yadg 'repair-docx-unordered-dry-run' $root @('template','repair',$repairDocInput,'--component','unordered','--dry-run')
+    Add-Check 'repair-docx-unordered-dry-run' (($repairDocDry.ExitCode -eq 0) -and -not (Test-Path $repairDocOutput) -and ((Get-Sha256 $repairDocInput) -eq $repairDocOriginalSha)) "Dry run exit=$($repairDocDry.ExitCode); input preserved and no output created."
+    $repairDoc = Invoke-Yadg 'repair-docx-unordered' $root @('template','repair',$repairDocInput,'--component','unordered','--output',$repairDocOutput)
+    Add-Check 'repair-docx-unordered' (($repairDoc.ExitCode -eq 0) -and (Test-Path $repairDocOutput) -and ((Get-Sha256 $repairDocInput) -eq $repairDocOriginalSha)) "Repair exit=$($repairDoc.ExitCode); input hash unchanged."
+    $repairDocArchive = [IO.Compression.ZipFile]::OpenRead($repairDocOutput)
+    try {
+        $repairedStylesXml = Read-ZipText $repairDocArchive 'word/styles.xml'
+        $repairedNumberingXml = Read-ZipText $repairDocArchive 'word/numbering.xml'
+        Add-Check 'repair-docx-native-unordered-numbering' (($repairedStylesXml -match 'YadgRepairUnordered') -and ($repairedNumberingXml -match 'w:numFmt w:val="bullet"') -and ([regex]::Matches($repairedNumberingXml,'<w:lvl\b').Count -ge 9)) 'Repaired DOCX contains the selected native unordered style and nine-level bullet numbering.'
+    } finally { $repairDocArchive.Dispose() }
+    $repairDocConflictBefore = Get-Sha256 $repairDocOutput
+    $repairDocConflict = Invoke-Yadg 'repair-docx-unordered-no-overwrite' $root @('template','repair',$repairDocInput,'--component','unordered','--output',$repairDocOutput)
+    Add-Check 'repair-docx-no-overwrite' (($repairDocConflict.ExitCode -eq 2) -and ((Get-Sha256 $repairDocOutput) -eq $repairDocConflictBefore)) 'Repair refuses an existing destination and preserves its bytes.'
+    $repairDocWorkspace = Join-Path $root 'repair-docx-authoring'
+    Copy-Item -Path $exampleWorkspace -Destination $repairDocWorkspace -Recurse
+    Copy-Item -LiteralPath $repairDocOutput -Destination (Join-Path $repairDocWorkspace 'YadgTemplates/report.docx') -Force
+    $repairDocCheck = Invoke-Yadg 'repair-docx-strict-authoring-check' $repairDocWorkspace @('check')
+    $repairDocBuild = Invoke-Yadg 'repair-docx-strict-authoring-build' $repairDocWorkspace @('build')
+    Add-Check 'repair-docx-strict-authoring' (($repairDocCheck.ExitCode -eq 0) -and ($repairDocBuild.ExitCode -eq 0)) "Repaired template strict check/build exits=$($repairDocCheck.ExitCode)/$($repairDocBuild.ExitCode)."
+    Copy-Item -LiteralPath $repairDocOutput -Destination (Join-Path $outputs 'repaired-unordered.docx')
+
+    $repairPptInput = Join-Path $root 'repair-pptx-missing-content-prototype.pptx'
+    $repairPptOutput = Join-Path $outputs 'repair-pptx-content-prototype.pptx'
+    $pptRepairFixture = Join-Path $repo 'tests/fixtures/m0018/powerpoint-origin.pptx'
+    Copy-Item -LiteralPath $pptRepairFixture -Destination $repairPptInput
+    $pptArchive = [IO.Compression.ZipFile]::Open($repairPptInput, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $drawingNamespaces = [Xml.XmlNamespaceManager]::new([Xml.NameTable]::new())
+        $drawingNamespaces.AddNamespace('p', 'http://schemas.openxmlformats.org/presentationml/2006/main')
+        $drawingNamespaces.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
+        $targetEntry = $null
+        foreach ($entry in @($pptArchive.Entries | Where-Object { $_.FullName -match '^ppt/slides/slide\d+\.xml$' })) {
+            $slideText = Read-ZipText $pptArchive $entry.FullName
+            if ($slideText.Contains('{{slide:content}}')) { $targetEntry = $entry.FullName; break }
+        }
+        if (-not $targetEntry) { throw 'Application-origin PowerPoint fixture has no content prototype slide.' }
+        [xml] $contentSlideXml = Read-ZipText $pptArchive $targetEntry
+        $drawingNamespaces = [Xml.XmlNamespaceManager]::new($contentSlideXml.NameTable)
+        $drawingNamespaces.AddNamespace('p', 'http://schemas.openxmlformats.org/presentationml/2006/main')
+        $drawingNamespaces.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
+        foreach ($markerShape in @($contentSlideXml.SelectNodes('//p:sp[.//a:t[contains(.,"{{")]] | //p:graphicFrame[.//a:t[contains(.,"{{")]]', $drawingNamespaces))) { $markerShape.ParentNode.RemoveChild($markerShape) | Out-Null }
+        Set-ZipText $pptArchive $targetEntry $contentSlideXml.OuterXml
+    } finally { $pptArchive.Dispose() }
+    $repairPptOriginalSha = Get-Sha256 $repairPptInput
+    $repairPptDry = Invoke-Yadg 'repair-pptx-content-dry-run' $root @('template','repair',$repairPptInput,'--layout','content','--dry-run')
+    Add-Check 'repair-pptx-content-dry-run' (($repairPptDry.ExitCode -eq 0) -and -not (Test-Path $repairPptOutput) -and ((Get-Sha256 $repairPptInput) -eq $repairPptOriginalSha)) "Dry run exit=$($repairPptDry.ExitCode); input preserved and no output created."
+    $repairPpt = Invoke-Yadg 'repair-pptx-content-layout-only' $root @('template','repair',$repairPptInput,'--layout','content','--output',$repairPptOutput)
+    Add-Check 'repair-pptx-layout-only' (($repairPpt.ExitCode -eq 0) -and (Test-Path $repairPptOutput) -and ((Get-Sha256 $repairPptInput) -eq $repairPptOriginalSha)) "--layout-only repair exit=$($repairPpt.ExitCode); input hash unchanged."
+    $repairPptArchive = [IO.Compression.ZipFile]::OpenRead($repairPptOutput)
+    try {
+        $repairedSlideXml = (@($repairPptArchive.Entries | Where-Object { $_.FullName -match '^ppt/slides/slide\d+\.xml$' } | ForEach-Object { Read-ZipText $repairPptArchive $_.FullName })) -join "`n"
+        Add-Check 'repair-pptx-native-prototype' (($repairedSlideXml -match '\{\{slide:content\}\}') -and ($repairedSlideXml -match '\{\{content\}\}')) 'Repair created a complete native content prototype with slide and region markers.'
+    } finally { $repairPptArchive.Dispose() }
+    $repairPptWorkspace = Join-Path $root 'repair-pptx-authoring'
+    New-Item -ItemType Directory -Force -Path $repairPptWorkspace | Out-Null
+    $repairPptSource = Join-Path $repairPptWorkspace 'source.md'
+    Set-Content -LiteralPath $repairPptSource -Encoding utf8 -Value "# Repaired content`n`n- First item`n- Second item"
+    $repairPptAuthored = Join-Path $outputs 'repaired-content-list.pptx'
+    $repairPptBuild = Invoke-Yadg 'repair-pptx-strict-authoring-build' $repairPptWorkspace @('presentation','build','--template',$repairPptOutput,'--source',$repairPptSource,'--output',$repairPptAuthored)
+    Add-Check 'repair-pptx-strict-authoring' (($repairPptBuild.ExitCode -eq 0) -and (Test-Path $repairPptAuthored)) "Strict authoring from repaired native prototype exit=$($repairPptBuild.ExitCode)."
+    Copy-Item -LiteralPath $repairPptOutput -Destination (Join-Path $outputs 'repaired-content-prototype.pptx')
+
+    # 4d. Exercise local SVG files through the installed command in both formats on a disposable showcase copy.
+    $localSvgWorkspace = Join-Path $root 'local-svg-showcase'
+    Copy-Item -Path $exampleWorkspace -Destination $localSvgWorkspace -Recurse
+    $localSvgDirectory = Join-Path $localSvgWorkspace 'assets'
+    New-Item -ItemType Directory -Force -Path $localSvgDirectory | Out-Null
+    $localSvgPath = Join-Path $localSvgDirectory 'user.svg'
+    $localSvgText = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40"><rect x="1" y="1" width="118" height="38" fill="#F2F6FA" stroke="#607D98"/><text x="8" y="26" font-family="sans-serif" font-size="16" fill="#244B70">Local SVG</text></svg>'
+    [IO.File]::WriteAllText($localSvgPath, $localSvgText, [Text.UTF8Encoding]::new($false))
+    $localSvgSha = Get-Sha256 $localSvgPath
+    Add-Content -LiteralPath (Join-Path $localSvgWorkspace 'chapters/07-diagrams.md') -Encoding utf8 -Value "`n`n![Local vector example](../assets/user.svg){#local-vector}"
+    Add-Content -LiteralPath (Join-Path $localSvgWorkspace 'slides/overview.md') -Encoding utf8 -Value "`n`n# A local vector file {#image}`n`n## image {#image}`n`n![Local vector example](../assets/user.svg){#slide-local-vector}"
+    $localSvgCheck = Invoke-Yadg 'local-svg-showcase-check' $localSvgWorkspace @('check')
+    Add-Check 'local-svg-showcase-check' (($localSvgCheck.ExitCode -eq 0) -and ($localSvgCheck.Stderr.Trim() -eq '')) "Disposable local SVG check exit=$($localSvgCheck.ExitCode): $($localSvgCheck.Stderr)."
+    $localSvgBuild = Invoke-Yadg 'local-svg-showcase-build' $localSvgWorkspace @('build')
+    Add-Check 'local-svg-showcase-build' (($localSvgBuild.ExitCode -eq 0) -and ($localSvgBuild.Stderr.Trim() -eq '')) "Disposable local SVG build exit=$($localSvgBuild.ExitCode): $($localSvgBuild.Stderr)."
+    $localSvgDocx = Join-Path $localSvgWorkspace 'YadgPreWords/report.docx'
+    $localSvgDeck = Join-Path $localSvgWorkspace 'YadgPresentations/overview.pptx'
+    $localDocxArchive = [IO.Compression.ZipFile]::OpenRead($localSvgDocx)
+    try {
+        $localDocxSvg = @($localDocxArchive.Entries | Where-Object { $_.FullName -match '(^|/)media/[^/]+\.svg$' })
+        $localDocxMatch = @($localDocxSvg | Where-Object { (Get-ZipEntrySha256 $_) -eq $localSvgSha }).Count -eq 1
+        Add-Check 'local-svg-docx-exact-content' $localDocxMatch 'DOCX embeds the local UTF-8 SVG source byte-for-byte.'
+    } finally { $localDocxArchive.Dispose() }
+    $localDeckArchive = [IO.Compression.ZipFile]::OpenRead($localSvgDeck)
+    try {
+        $localDeckSvg = @($localDeckArchive.Entries | Where-Object { $_.FullName -match '^ppt/media/[^/]+\.svg$' })
+        $localDeckMatch = @($localDeckSvg | Where-Object { (Get-ZipEntrySha256 $_) -eq $localSvgSha }).Count -eq 1
+        Add-Check 'local-svg-pptx-exact-content' $localDeckMatch 'PPTX embeds the local UTF-8 SVG source byte-for-byte.'
+    } finally { $localDeckArchive.Dispose() }
+    $localSvgBeforeDocx = Get-Sha256 $localSvgDocx
+    $localSvgBeforeDeck = Get-Sha256 $localSvgDeck
+    [IO.File]::WriteAllText($localSvgPath, '<!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text>&x;</text></svg>', [Text.UTF8Encoding]::new($false))
+    foreach ($yolo in @($false, $true)) {
+        $unsafeArgs = @('build')
+        if ($yolo) { $unsafeArgs += '--yolo' }
+        $mode = if ($yolo) { 'yolo' } else { 'strict' }
+        $unsafeSvg = Invoke-Yadg "local-svg-unsafe-$mode" $localSvgWorkspace $unsafeArgs
+        Add-Check "local-svg-unsafe-$mode-rejected" (($unsafeSvg.ExitCode -eq 2) -and ($unsafeSvg.Stderr -match 'YADG-SVG-')) "Unsafe local SVG exit=$($unsafeSvg.ExitCode); diagnostics=$($unsafeSvg.Stderr.Trim())."
+        Add-Check "local-svg-$mode-preserves-output" (((Get-Sha256 $localSvgDocx) -eq $localSvgBeforeDocx) -and ((Get-Sha256 $localSvgDeck) -eq $localSvgBeforeDeck)) 'Existing DOCX and PPTX outputs remain byte-identical after unsafe SVG rejection.'
+    }
+    Copy-Item -LiteralPath $localSvgDocx -Destination (Join-Path $outputs 'local-svg-showcase.docx')
+    Copy-Item -LiteralPath $localSvgDeck -Destination (Join-Path $outputs 'local-svg-showcase.pptx')
 
     # 5. Mixed workspace from the committed consumer sample and committed template fixtures.
     $ws = Join-Path $root 'workspace'
@@ -550,6 +685,9 @@ try {
             New-Item -ItemType Directory -Force -Path $slideDir | Out-Null
             $slideTargets = [ordered]@{
                 'native-graphics' = 'Three ways to create an SVG figure'
+                'authored-vector' = 'An authored vector picture'
+                'balance-bridge' = 'Reconcile a balance'
+                'event-slots' = 'Compare discrete event slots'
                 'text-grid' = 'The source-controlled workspace'
                 'diagramforge' = 'A wireframe is a design sketch'
                 'updated-comparison' = 'Choose the diagram path for the job'
@@ -573,14 +711,14 @@ try {
             }
         } finally { $presentation.Close() }
     } finally { $pp.Quit() }
-    Add-Check 'powerpoint-opens-showcase' ($slideCount -eq 17) "PowerPoint $ppVersion opened the 17-slide showcase."
+    Add-Check 'powerpoint-opens-showcase' ($slideCount -eq 20) "PowerPoint $ppVersion opened the 20-slide showcase."
     $hostInfo['powerPoint'] = [ordered]@{ version = $ppVersion; slides = $slideCount; representativeSlides = $slidePages }
     $impressDir = Join-Path $consumer 'impress'
     New-Item -ItemType Directory -Force -Path $impressDir | Out-Null
     Copy-Item -LiteralPath $authoredDeck -Destination (Join-Path $impressDir 'overview.pptx')
     # LibreOffice's first-run profile creation aborts (0xC0000409 in soffice.bin) for long profile paths; observed at about 150+ characters.
     # The Impress profile therefore uses a short disposable directory under the temporary root. The input deck stays in the run folder.
-    $impressProfileRoot = Join-Path ([IO.Path]::GetTempPath()) ('yadg-m0025-impress-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    $impressProfileRoot = Join-Path ([IO.Path]::GetTempPath()) ('yadg-m0028-impress-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $profile = 'file:///' + ($impressProfileRoot -replace '\\', '/')
     $impress = Invoke-Tool $LibreOfficePath @("-env:UserInstallation=$profile", '--headless', '--convert-to', 'pdf', 'overview.pptx', '--outdir', $impressDir) $impressDir
     Save-Log 'impress-convert' $impress
@@ -647,7 +785,7 @@ finally {
     $pinned = (Get-Content -LiteralPath (Join-Path $repo 'eng/diagramforge-pin.json') -Raw | ConvertFrom-Json).revision
     $documentationHashes = @('README.md','CHANGELOG.md','docs/user/NATIVE-GRAPHICS.md','docs/user/MARKDOWN-AUTHORING.md','docs/user/CONFIGURATION.md','docs/engineering/RELEASE.md' | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 (Join-Path $repo $_) } })
     $evidenceRecord = [ordered]@{
-        milestone = 'M0025'
+        milestone = 'M0028'
         status = $status
         failure = $failure
         candidateRevision = $revision

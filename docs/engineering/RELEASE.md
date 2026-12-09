@@ -2,17 +2,17 @@
 
 ## Status
 
-Authoritative for YADG 1.3 release engineering. M0025 supersedes M0015 for the integrated candidate after M0022/M0024; the earlier exact-package approval remains historical.
+Authoritative for current YADG 1.4 release engineering. M0028 supersedes M0025 for the integrated candidate after M0026/M0027; earlier exact-package approvals and publication records remain historical.
 
 Historical release milestones remain historical evidence; this document describes the current release target and reusable packaging contract.
 
 ## Current release target
 
 ```text
-YADG 1.3.0
+YADG 1.4.0
 ```
 
-[M0025](../milestones/M0025-v1.3-integrated-release-readiness.md) governs the new integrated candidate. [M0015](../milestones/M0015-v1.2-release-readiness.md) approved an earlier 1.2.0 candidate. The owner and A1 feed query confirm 1.2.0 is released; its published package identity/date are not established by that query. Do not publish it as the current candidate. Qualification and exact-package owner approval precede separately authorized publication.
+[M0028](../milestones/M0028-v1.4-release-readiness.md) governs the current integrated candidate. [M0025](../milestones/M0025-v1.3-integrated-release-readiness.md) records the historical 1.3.0 candidate and publication. Qualification and exact-package owner approval precede separately authorized publication.
 
 ## Distribution
 
@@ -22,7 +22,7 @@ Package type:      .NET tool
 Command:           yadg
 Target framework:  net10.0
 Platform target:   x64
-Version:           1.3.0
+Version:           1.4.0
 ```
 
 The package is framework-dependent.
@@ -66,11 +66,11 @@ M0015 does not certify full non-Windows product support.
 Use the central MSBuild product version:
 
 ```text
-VersionPrefix = 1.3.0
+VersionPrefix = 1.4.0
 VersionSuffix = empty
 ```
 
-M0025 A2 selects 1.3.0 after the workstation confirmed the published 1.2.0 version. Confirm the new target is absent in the authoritative feed before qualification; do not overwrite or independently choose another version.
+M0028 selects 1.4.0 after the authoritative NuGet.org version index confirmed that it was absent. Confirm the target is absent before qualification; do not overwrite or independently choose another version.
 
 The following must agree:
 
@@ -146,7 +146,7 @@ dotnet pack src/Yadg.Cli/Yadg.Cli.csproj --configuration Release --no-build --ou
 Default package output:
 
 ```text
-artifacts/package/Yadg.1.3.0.nupkg
+artifacts/package/Yadg.1.4.0.nupkg
 ```
 
 `eng/pack.ps1` must:
@@ -231,7 +231,7 @@ This remains the ordinary source-tree validation layer.
 
 ## Tier 3
 
-Use M0025's actual installed-candidate example workspace for one representative Word/Writer and PowerPoint/Impress consumer pass, with relevant prior feature-origin evidence reused. The historical M0014-only Tier 3 check is not a standalone fresh release gate.
+Use M0028's actual installed-candidate example workspace for one representative Word/Writer and PowerPoint/Impress consumer pass, with relevant prior feature-origin evidence reused. The historical M0014-only Tier 3 check is not a standalone fresh release gate.
 
 Required locus:
 
@@ -247,17 +247,17 @@ Record current candidate native consumption observations and runtime versions. R
 
 ## Tier 4 — packaged consumer validation
 
-M0025 adapts the existing M0015 exact-package consumer smoke, using the current installed example as real Office target and retaining representative CLI/direct/selected, lifecycle and failure checks from the compact fixture. The ready M0025 milestone defines the binding scope and target loci; the former M0015 matrix is historical. Run canonical validation once and pack once from the clean final candidate. The smoke installs the exact package from a disposable local-only feed into an isolated tool path, verifies runtime bytes and uses the absolute installed shim, never builds/repacks. The planned canonical consumer command after M0025 adaptation:
+M0028 adapts the existing exact-package consumer smoke, using the current installed example as real Office target and retaining representative CLI/direct/selected, lifecycle and failure checks from the compact fixture. The ready M0028 milestone defines the binding scope and target loci; former release matrices are historical. Run canonical validation once and pack once from the clean final candidate. The smoke installs the exact package from a disposable local-only feed into an isolated tool path, verifies runtime bytes and uses the absolute installed shim, never builds/repacks. The canonical consumer command is:
 
 ```powershell
-./eng/test-release-tier4.ps1 -PackagePath artifacts/package/Yadg.1.3.0.nupkg
+./eng/test-release-tier4.ps1 -PackagePath artifacts/package/Yadg.1.4.0.nupkg
 ```
 
-Optional -EvidenceRoot (default artifacts/release/evidence/M0025) and -LibreOfficePath (default C:\Program Files\LibreOffice\program\soffice.com) remain. M0025 renames/adapts the historical eng/test-m0015-tier4.ps1 implementation as eng/test-release-tier4.ps1. Current exact-candidate checks include all three SVG producers, graphics preview, both init forms, actual embedded showcase DOCX/PPTX, real Word/Writer/PowerPoint/Impress, package resources/notices and local-only push. No repeat historical matrices. Record actual SDK/runtime and consumer versions.
+Optional -EvidenceRoot (default artifacts/release/evidence/M0028) and -LibreOfficePath (default C:\Program Files\LibreOffice\program\soffice.com) remain. Current exact-candidate checks include all built-in and user SVG paths, graphics preview, template repair, both init forms, actual embedded showcase DOCX/PPTX, real Word/Writer/PowerPoint/Impress, package resources/notices and local-only push. No repeat historical matrices. Record actual SDK/runtime and consumer versions.
 
 ## Help and documentation release surface
 
-Installed help and version must agree with the maintained user guides, including graphics preview options, init --example, workspace/direct configuration, renderer defaults and explicit publish options. M0025 A1 supplies the planner-authored documentation synchronization before packaging; verify the supplied complete graphics examples, links and actual extracted example against the exact installed candidate. The implementer may correct narrowly established factual errors but does not compose or redesign public prose. Respect strict/YOLO and warning/failure semantics. If material product behavior contradicts the contract, return a focused correction decision to planning. No unrelated documentation cleanup.
+Installed help and version must agree with the maintained user guides, including template repair, graphics preview options, init --example, workspace/direct configuration, renderer defaults and explicit publish options. M0028 supplies the planner-authored documentation synchronization before packaging; verify the supplied complete examples, links and actual extracted example against the exact installed candidate. The implementer may correct narrowly established factual errors but does not compose or redesign public prose. Respect strict/YOLO and warning/failure semantics. If material product behavior contradicts the contract, return a focused correction decision to planning. No unrelated documentation cleanup.
 
 ## Changelog
 
@@ -284,18 +284,18 @@ The submitted package was 3,160,084 bytes with SHA-256 `0F0258442C6D4780BB29E634
 Write ignored evidence under:
 
 ```text
-artifacts/release/evidence/M0025/
+artifacts/release/evidence/M0028/
 ```
 
 Record the full clean candidate revision, package ID/version/SHA256, DiagramForge pin, package inspection and isolated install, actual checks/results and host/runtime versions, representative native outputs and input identities, applicable reused evidence and remaining limitations, and publication status at the time of qualification. The separately authorized publication event is recorded below. One concise evidence summary is sufficient; do not require new receipt registries. Copy the exact package, representative native files, actual inputs and review instructions to the owner-designated Transfer directory as specified by M0025; verify copied bytes, keep local original, and record the folder and package hash. No Google conversion or public sharing.
 
 ## Human release review
 
-M0025 owns HR-M0025-01: explicit owner acceptance of the exact package SHA256, candidate revision, review snapshot and release documentation. Earlier M0015 approval does not qualify the integrated candidate. Record the actual owner decision in the milestone completion note; no waiver, fabricated receipt or approval of different bytes. Stop at AWAITING HUMAN REVIEW if only approval remains. Preserve approved package bytes; closeout-only commits do not require repacking if release inputs are unchanged.
+M0028 owns HR-M0028-01: explicit owner acceptance of the exact package SHA256, candidate revision and review artifacts. Earlier approvals do not qualify the integrated candidate. Record the actual owner decision in the milestone completion note; no waiver, fabricated receipt or approval of different bytes. Stop at AWAITING HUMAN REVIEW if only approval remains. Preserve approved package bytes; closeout-only commits do not require repacking if release inputs are unchanged.
 
 ## External publication
 
-Excluded from M0025:
+Excluded from M0028:
 
 - NuGet.org push;
 - GitHub Release;

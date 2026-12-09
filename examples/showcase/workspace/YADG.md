@@ -18,6 +18,7 @@ references:
   figures: label-number
   tables: label-number
 presentations:
+  # For explicit template repair use yadg template repair on a separate copy; the supplied templates already contain their authoring resources.
   - id: overview
     template: YadgTemplates/overview.pptx
     sources:

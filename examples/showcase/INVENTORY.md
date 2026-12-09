@@ -51,12 +51,12 @@ Status key:
 |---|---|---|---|
 | Named deck configuration (`presentations:`) | PRESENTATION-AUTHORING | `YADG.md` (`overview`) | Demonstrated |
 | Deck sources excluded from DOCX discovery | CROSS-FORMAT-AUTHORING | `slides/overview.md` is declared as a deck source; `yadg check --list` shows it only under Presentations | Demonstrated |
-| Sixteen standard layouts | PRESENTATION-AUTHORING (layout catalog) | `slides/overview.md` (table below); all sixteen selectors are used across 17 slides; the template carries one `{{slide:<layout>}}` prototype for each | Demonstrated |
+| Sixteen standard layouts | PRESENTATION-AUTHORING (layout catalog) | `slides/overview.md` (table below); all sixteen selectors are used across 20 slides; the template carries one `{{slide:<layout>}}` prototype for each | Demonstrated |
 | Typed text regions with nested bullet lists (AC-10) | PRESENTATION-AUTHORING | Two-level bullet list on the `content` slide (`Run yadg check --list.` and `Run yadg build.`, each with a nested item); the template bullet prototype is matched by level | Demonstrated |
 | Native editable tables | PRESENTATION-AUTHORING | Two tables on the `table` and `table-text` slides | Demonstrated |
 | Image regions with local raster | PRESENTATION-AUTHORING | `images/workspace-anatomy.png` on the `text-image` slide | Demonstrated |
 | DiagramForge picture regions | PRESENTATION-AUTHORING, DIAGRAMFORGE | `slide-workflow`, `slide-wireframe` and `slide-timeline` fences | Demonstrated |
-| Native graphics picture region | NATIVE-GRAPHICS | `slide-native-graphics` on the 17th reusable image-layout slide | Demonstrated |
+| Native graphics picture region | NATIVE-GRAPHICS | `slide-native-graphics` on the reusable image-layout slide | Demonstrated |
 | Text-grid picture region | PRESENTATION-AUTHORING, BOX-DIAGRAMS | `slide-text-grid` (`diagram` fence) | Demonstrated |
 | Inline code in slides | PRESENTATION-AUTHORING | Inline code on the `content` slide (`yadg check --list`, `yadg build`); the template carries 22 `{{codeInline}}` formatting exemplars | Demonstrated |
 | Standalone deck commands (`presentation check` and `presentation build`) | COMMAND-LINE | `YADG.md` describes them. The build check covers the deck through `build`. | Described |
