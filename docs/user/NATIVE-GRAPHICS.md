@@ -82,10 +82,10 @@ The following attribute groups describe the closed vocabulary. Keys not permitte
 
 | Kind | Allowed groups and additional keys |
 |---|---|
-| stack | P D B F S; gap, radius |
-| card | P D B F S; gap, radius, icon |
-| row | P D B F S; gap, radius |
-| grid | P D B F S; gap, radius, row-gap, column-gap, columns (required), rows |
+| stack | P D B F S; gap, radius; root-only canvas-inset |
+| card | P D B F S; gap, radius, icon; root-only canvas-inset |
+| row | P D B F S; gap, radius; root-only canvas-inset |
+| grid | P D B F S; gap, radius, row-gap, column-gap, columns (required), rows; root-only canvas-inset |
 | text | P D B F S; radius, text-align |
 | table | P D B F S; columns, cell-padding, rule-color, rule-width, row-styles, cell-styles |
 | spacer | P D; grow |
@@ -93,8 +93,8 @@ The following attribute groups describe the closed vocabulary. Keys not permitte
 | shape circle | P except weight; B F S; kind=circle, size (symmetric padding only) |
 | shape ellipse/diamond/hexagon | P D B F S; kind (symmetric padding only) |
 | bar | P D S; max (required), value or segments (exactly one), fill, track-color |
-| waterfall | P D S; unit (optional literal string) |
-| timeline | P D S; no additional keys |
+| waterfall | P D B F S; unit (optional literal string) |
+| timeline | P D B F S; no additional keys |
 
 Every directive may have a local ID. Placement attributes do not apply to the root. A fixed width (including fixed-square icons/circles) is incompatible with row weight. A table's columns attribute is a track list, not the grid column-count shorthand. See the [complete grammar](../specs/native-graphics-grammar.md) and [binding corrections](../specs/native-graphics-corrections.md) for exact attribute applicability and recovery rules.
 
@@ -292,7 +292,7 @@ version: 1
 :::
 ```
 
-`timeline` shows discrete events in lanes across categorical slots. The first header is `Lane`. The other headers are slot labels, in the order you author them. Each cell is either empty (no event) or one marker label, which may be `0`. Slot headers are literal text. YADG does not parse dates, infer durations or sort slots.
+`timeline` shows discrete events in lanes across categorical slots. The first header is `Lane`. The other headers are slot labels, in the order you author them. Each cell is either empty (no event) or one marker label, which may be `0`. Slot headers are literal text. YADG does not parse dates, infer durations or sort slots. Neither leaf infers domain sign, status or colour; data labels preserve authored signs and event words, and no per-record or per-event colours are available.
 
 ```graphic {#payment-views caption="Discrete payment views"}
 version: 1
@@ -310,7 +310,49 @@ version: 1
 :::
 ```
 
-These two leaves are the only chart-like primitives in native graphics. There are no arbitrary charts, XY plots, Gantt charts or calendar axes.
+Waterfall and timeline are composable leaves inside `stack`, `row`, `grid` or `card`. Waterfall reads one plain pipe table with exactly `Label`, `Kind`, `Value` (case-sensitive). `start`, `subtotal` and `end` are absolute balances; `change` is signed. The first row must be `start`, the last `end`, with at least one `change`. Subtotals and end must reconcile exactly; malformed or unrepresentable decimal values and balances are fatal. The common linear axis includes zero; very small intervals may be marked at their level with an exact label and warning rather than visually inflated. `timeline` reads one plain pipe table beginning with `Lane` and unique nonempty slot headers. Lanes are unique; authored slot order is preserved and spacing is equal, not proportional to elapsed time. An empty cell has no event; literal `0` is an event. Missing or extra cells are errors; there is no automatic date parsing, calculation from external data, or Gantt behavior.
+
+Chart text uses common typography `F` properties: `font-role`, `font-size`, `font-weight`, `font-style` and `color`, with the same inheritance and override rules as other directives. Root `canvas-inset` applies only to `stack`, `row`, `grid` or `card` roots. Use `canvas-inset=16` or `canvas-inset="8 12 16 20"` for final painted-bounds clearance; theme JSON `canvasInset` accepts one number or a 2/4-element array, with a local root override replacing the theme value. The default is zero. Inset does not move nodes or change routing. At fixed Office placement more canvas may mean smaller apparent content. Inset is not root padding or page margin.
+
+These two leaves are the only chart-like primitives in native graphics. There are no arbitrary charts, XY plots, Gantt charts or calendar axes. Arbitrary raw SVG is a separate image input, not part of the native graphics DSL.
+
+The following illustrative examples use an authored balance reconciliation and discrete event slots:
+
+````markdown
+```graphic {#balance-bridge caption="Illustrative balance reconciliation"}
+version: 1
+
+::: stack {width=640 canvas-inset=16}
+  ::: waterfall {#bridge unit=BT}
+    | Label | Kind | Value |
+    |---|---|---:|
+    | Opening | start | 560 |
+    | Addition A | change | +10 |
+    | Addition B | change | +20 |
+    | Addition C | change | +25 |
+    | Discharge | change | -606 |
+    | Closing | end | 9 |
+  :::
+:::
+```
+````
+
+````markdown
+```graphic {#event-slots caption="Illustrative payment scenarios"}
+version: 1
+
+::: stack {width=640 canvas-inset=16}
+  ::: timeline {#payments}
+    | Lane | 31 Mar | 5 Apr | 30 Apr |
+    |---|---|---|---|
+    | Contract | +25 | | |
+    | Delayed | | | +25 |
+    | Default | 0 | | |
+    | Partial | +10 | +15 | |
+  :::
+:::
+```
+````
 
 ### Shapes and icons
 
@@ -656,7 +698,7 @@ connect combine -> svg-boundary.top {style=accent route=straight}
 ```
 ````
 
-Use the actual prepared template's layout and region IDs. See [presentation authoring](PRESENTATIONS.md) and [the showcase deck](../../examples/showcase/workspace/slides/overview.md). Deck figure IDs are deck-scoped; the caption is accessibility metadata, not visible slide text. In either format the picture is fitted with aspect ratio preserved. Same body, theme and resource revision produce the same preview SVG bytes used for authoring. Local arbitrary SVG file images are not enabled.
+Use the actual prepared template's layout and region IDs. See [presentation authoring](PRESENTATIONS.md) and [the showcase deck](../../examples/showcase/workspace/slides/overview.md). Deck figure IDs are deck-scoped; the caption is accessibility metadata, not visible slide text. In either format the picture is fitted with aspect ratio preserved. Same body, theme and resource revision produce the same preview SVG bytes used for authoring. User-supplied SVG is a separate input path with the shared passive embedding boundary described in [Markdown authoring](MARKDOWN-AUTHORING.md#file-backed-figures).
 
 ## 8. Troubleshooting and practical limits
 
@@ -672,6 +714,7 @@ Use preview to isolate a graphic, then check/build the actual document or deck. 
 | YADG-GRAPHIC-WARN-003 | Text metric or icon fallback; use supported names and review text. |
 | YADG-GRAPHIC-WARN-004 | Route, label, marker or visual-bounds recovery; reserve space and review final geometry. |
 | YADG-GRAPHIC-WARN-005 | Invalid finite bar proportions; correct actual values/max. |
+| YADG-GRAPHIC-WARN-010 | A waterfall interval is below SVG serialization precision; its exact label remains and a zero-thickness level tick marks it without inflating the interval. |
 | YADG-GRAPHIC-CLI-001 | Preview input, selection or output error; check file extension, ID and explicit config choice. |
 
 Normal text wraps; requested sizes may grow to preserve unbreakable text; no hidden clipping or forced font shrinking. Collisions can remain with warnings, so inspect the actual SVG at intended physical placement size. The static metric model targets English/German Latin text and common symbols; other scalars may be preserved with approximate metrics. No full Unicode shaping or host font probing; Office may substitute named fallback fonts. No font binaries are distributed. No editable inner Office shapes, auto graph layout, arbitrary SVG/CSS, remote resource fetching or computed data. Avoid packing dense detail into a small slide.

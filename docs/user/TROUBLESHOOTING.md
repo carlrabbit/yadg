@@ -14,6 +14,19 @@ Strict errors fail the command. Warnings do not.
 
 Use YOLO only when you deliberately want a best-effort authoring artifact while fixing the strict problem.
 
+## Repair a supported missing template resource
+
+Repair is an explicit, non-destructive operation that adds selected missing native template resources. It writes a new file, never overwrites the input or an existing destination, and does not repair arbitrary corrupt Office packages or redesign existing formatting. Inspect a dry run first, then use the repaired copy as the template after reviewing it. DOCX repairs cover supported style roles and independent native ordered/unordered numbering. PPTX repairs cover selected supported layouts, regions and formatting samples; existing valid resources are preserved. A missing layout can be constructed with `--layout` alone or with `--component prototype`. `--columns` (1–8) is for construction of a table-bearing layout. Strict authoring still checks the resources actually needed by the content.
+
+```powershell
+yadg template repair report.docx --component unordered --dry-run
+yadg template repair report.docx --component unordered --output report.repaired.docx
+yadg template repair overview.pptx --layout image-text --dry-run
+yadg template repair overview.pptx --layout image-text --output overview.repaired.pptx
+```
+
+Do not combine `--output` and `--dry-run`. An existing valid no-op copy remains unchanged. Repair can fail on ambiguity or insufficient geometry rather than overwrite existing material.
+
 ## Find a Markdown/YAML error
 
 Source diagnostics use workspace-relative paths and one-based line/column when a concrete location is available.
@@ -203,10 +216,10 @@ Check:
 
 - path is relative to the Markdown source;
 - file exists/readable;
-- PNG/JPEG format;
+- PNG/JPEG/SVG format;
 - path remains lexically inside the workspace.
 
-Remote/data URI assets are unsupported.
+Remote/data URI assets are unsupported. For SVG files, also verify UTF-8, passive XML, intrinsic dimensions and workspace-contained source-relative paths; missing or unsafe SVG fails in strict and YOLO.
 
 YOLO can insert an obvious placeholder for a missing/unreadable in-workspace figure; it does not silently remove the semantic object.
 
@@ -234,7 +247,7 @@ yadg graphics preview --source content.md --id capacity --output capacity.svg
 
 Use the same explicit workspace or direct config as the intended build when comparing the output. Check the exact `graphic` fence metadata, version, matching directive indentation and supported attribute/Markdown vocabulary (YADG-GRAPHIC-001/002). Resolve ambiguous or missing IDs, table keys and endpoints (-003) rather than changing them to unrelated targets. Unsafe or unproducible SVG (-004/005) is fatal. Preview selection/output failures use YADG-GRAPHIC-CLI-001.
 
-Presentation recovery warnings do not require YOLO: insufficient space or missing cells (-WARN-001), theme/role fallback (-WARN-002), unknown icon or unsupported text metric (-WARN-003), routing/marker/label/bounds recovery (-WARN-004) and invalid finite bar ratios (-WARN-005). Adjust the authored content or layout and inspect the actual SVG; do not hide warnings by changing the intended relationship or data. Check full-size and fitted Office output for readability and font substitution. The [native graphics reference](NATIVE-GRAPHICS.md#8-troubleshooting-and-practical-limits) explains the recovery boundary and available syntax.
+Presentation recovery warnings do not require YOLO: insufficient space or missing cells (-WARN-001), theme/role fallback (-WARN-002), unknown icon or unsupported text metric (-WARN-003), routing/marker/label/bounds recovery (-WARN-004), invalid finite bar ratios (-WARN-005), and an exact-value waterfall level tick below SVG serialization precision (-WARN-010). The tick keeps its exact label and the interval is not visually inflated. Adjust the authored content or layout and inspect the actual SVG; do not hide warnings by changing the intended relationship or data. Check full-size and fitted Office output for readability and font substitution. The [native graphics reference](NATIVE-GRAPHICS.md#8-troubleshooting-and-practical-limits) explains the recovery boundary and available syntax.
 
 ## Retired Mermaid configuration
 

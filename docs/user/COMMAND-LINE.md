@@ -15,6 +15,23 @@ yadg init [--workspace <path>] [--example]
 
 Without `--example`, `init` creates the minimal starter (`YADG.md`, `content.md`, `YadgTemplates/`). With `--example`, it extracts the complete embedded example workspace. Either form refuses any existing owned path before writing (exit code `2`) and needs neither Office nor LibreOffice.
 
+## Explicit template repair
+
+```text
+yadg template repair <path> [--output <path>] [--dry-run] [--component <role>] [--layout <id>] [--columns <n>]
+```
+
+Repair is an explicit, non-destructive operation that adds selected missing native template resources. It writes a new file, never overwrites the input or an existing destination, and does not repair arbitrary corrupt Office packages or redesign existing formatting. Inspect a dry run first, then use the repaired copy as the template after reviewing it. DOCX repairs cover supported style roles and independent native ordered/unordered numbering. PPTX repairs cover selected supported layouts, regions and formatting samples; existing valid resources are preserved. A missing layout can be constructed with `--layout` alone or with `--component prototype`. `--columns` (1–8) is for construction of a table-bearing layout. Strict authoring still checks the resources actually needed by the content.
+
+```powershell
+yadg template repair report.docx --component unordered --dry-run
+yadg template repair report.docx --component unordered --output report.repaired.docx
+yadg template repair overview.pptx --layout image-text --dry-run
+yadg template repair overview.pptx --layout image-text --output overview.repaired.pptx
+```
+
+Do not combine `--output` and `--dry-run`. Existing valid no-op copy remains unchanged. Repair can fail on ambiguity or insufficient geometry rather than overwrite existing material.
+
 ## Preview a native graphic
 
 ```text

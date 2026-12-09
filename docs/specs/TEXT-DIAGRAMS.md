@@ -131,6 +131,8 @@ Generated SVG:
 
 M0014 authorizes SVG only for internally generated text diagrams. It does not add general file-backed SVG figure support.
 
+M0026 separately adds user-authored SVG fences and local `.svg` images through the shared passive boundary. That additive path does not change text-diagram parsing or geometry.
+
 ## Workspace auto-detection configuration
 
 Root `YADG.md` schema v1 accepts:

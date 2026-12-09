@@ -326,7 +326,7 @@ wireframe: Workspace preview
 
 ## Three paths to native SVG {#atlas-native-graphics-topic}
 
-Character-grid geometry, DiagramForge descriptions and native graphics directives are three independent sources for validated static SVG figures. The authored Office document and deck remain native and editable around those pictures. The bar records the atlas composition: 10 Mermaid-compatible kinds, 11 conceptual kinds and 1 wireframe kind. It does not show adoption or performance, and the ten native-graphics directive kinds are not diagram families.
+Character-grid geometry, DiagramForge descriptions and native graphics directives are three independent sources for validated static SVG figures. The authored Office document and deck remain native and editable around those pictures. The bar records the atlas composition: 10 Mermaid-compatible kinds, 11 conceptual kinds and 1 wireframe kind. It does not show adoption or performance. The ten original native-graphics directives illustrated here are not diagram families; waterfall and timeline are additional native leaves.
 ```graphic {#atlas-native-graphics caption="Three paths to native SVG and native Office artifacts"}
 version: 1
 

@@ -8,10 +8,10 @@ YADG also creates editable PowerPoint presentations from Markdown and prepared s
 
 ## Install
 
-The YADG 1.3.0 candidate is a framework-dependent .NET 10 tool. After it is available from your NuGet source, install it with:
+The YADG 1.4.0 candidate is a framework-dependent .NET 10 tool. After it is available from your NuGet source, install it with:
 
 ```powershell
-dotnet tool install --global Yadg --version 1.3.0
+dotnet tool install --global Yadg --version 1.4.0
 yadg --version
 ```
 
@@ -29,7 +29,7 @@ yadg init
 
 `init` creates a documented `YADG.md`, starter `content.md` and an empty `YadgTemplates/`. For DOCX, add a prepared Word template at `YadgTemplates/report.docx` with the visible tag `{{content:introduction}}`, then author Markdown in `content.md`. For PPTX-only or mixed workspaces, follow [the presentation startup walkthrough](https://github.com/carlrabbit/yadg/blob/main/docs/user/GETTING-STARTED.md#presentation-only-and-mixed-workspaces). YADG uses visible text tags rather than Word content controls.
 
-For a complete worked example instead, run `yadg init --example --workspace <path>`. It extracts an offline example publication and briefing (DOCX and PPTX templates, 11 chapters, 17 slides, 22 DiagramForge atlas kinds, a native graphics atlas illustration and companion slide, and themes) that passes `yadg check` and builds with `yadg build`. Finalizing it still needs Word or LibreOffice. See [the example assets](https://github.com/carlrabbit/yadg/blob/main/examples/showcase/README.md) for provenance and maintenance.
+For a complete worked example instead, run `yadg init --example --workspace <path>`. It extracts an offline example publication and briefing (DOCX and PPTX templates, 11 chapters, 20 slides, 22 DiagramForge atlas kinds, a native graphics atlas illustration and companion slide, and themes) that passes `yadg check` and builds with `yadg build`. Finalizing it still needs Word or LibreOffice. See [the example assets](https://github.com/carlrabbit/yadg/blob/main/examples/showcase/README.md) for provenance and maintenance.
 
 ```powershell
 yadg check --list
@@ -59,7 +59,7 @@ Built-in text diagrams preserve source-grid geometry and generate internal SVG w
 
 DiagramForge diagrams (`diagramforge` fences) are built into YADG: they render in process from native DiagramForge syntax and are embedded as validated SVG vector figures; no external tool is needed. In DOCX identified text-grid and DiagramForge diagrams use ordinary figure placement; in PPTX they occupy an existing image region as SVG pictures. The retired Mermaid fence and `producers` root are errors with migration guidance. See [Box diagrams](https://github.com/carlrabbit/yadg/blob/main/docs/user/BOX-DIAGRAMS.md) and [Configuration](https://github.com/carlrabbit/yadg/blob/main/docs/user/CONFIGURATION.md).
 
-Data-bearing compositions can use the built-in declarative `graphic` fence for native SVG preview and DOCX/PPTX figures. It uses Markdown text, cards, tables, icons, shapes, bars and explicit relationships; it is separate from DiagramForge. See [Native graphics](https://github.com/carlrabbit/yadg/blob/main/docs/user/NATIVE-GRAPHICS.md) for the complete v1 authoring syntax, preview command and limits. It uses the same ordinary figure/image placement as the other producers; all three preserve the surrounding native Office content but the illustration itself remains a picture.
+Data-bearing compositions can use the built-in declarative `graphic` fence for native SVG preview and DOCX/PPTX figures. It uses Markdown text, cards, tables, icons, shapes, bars and explicit relationships; it is separate from DiagramForge. See [Native graphics](https://github.com/carlrabbit/yadg/blob/main/docs/user/NATIVE-GRAPHICS.md) for the complete v1 authoring syntax, preview command and limits. Built-in and user-supplied SVG figures use the same ordinary figure/image placement; the illustration itself remains a picture.
 
 ## Strict and YOLO
 
@@ -84,6 +84,19 @@ YOLO reports each recovery as a visible degradation and still fails when it cann
 - [Command-line behavior](https://github.com/carlrabbit/yadg/blob/main/docs/user/COMMAND-LINE.md) — help and version, stdout and stderr, exit codes, configuration selection, and Ctrl+C cancellation.
 - [DOCX template authoring](https://github.com/carlrabbit/yadg/blob/main/docs/user/DOCX-TEMPLATE-AUTHORING.md) — visible tags, front matter, styles, prototypes, and template presentation.
 - [Troubleshooting](https://github.com/carlrabbit/yadg/blob/main/docs/user/TROUBLESHOOTING.md) — diagnostics, diagram and graphics failures, renderers, and YOLO behavior.
+
+YADG has three built-in SVG producers: text-grid diagrams, DiagramForge and native graphics. You can also supply your own SVG as an identified lowercase `svg` fence or a local `.svg` image. The source is embedded as a vector picture, not editable Office shapes. You own its graphic content, complexity, visual quality and compatibility with the chosen Office consumer. YADG checks the existing passive embedding boundary (well-formed XML, no DTD, active content, external resources or `xml:base`) and requires positive finite intrinsic width and height in SVG user units or px and a valid `viewBox`. Local paths are source-relative, within the effective workspace root, without linked path components; SVG files use UTF-8. Invalid or missing SVG is fatal even in YOLO. Fenced bodies are literal, not value-substituted. PNG and JPEG support is unchanged.
+
+Repair is an explicit, non-destructive operation that adds selected missing native template resources. It writes a new file, never overwrites the input or an existing destination, and does not repair arbitrary corrupt Office packages or redesign existing formatting. Inspect a dry run first, then use the repaired copy as the template after reviewing it. DOCX repairs cover supported style roles and independent native ordered/unordered numbering. PPTX repairs cover selected supported layouts, regions and formatting samples; existing valid resources are preserved. A missing layout can be constructed with `--layout` alone or with `--component prototype`. `--columns` (1–8) is for construction of a table-bearing layout. Strict authoring still checks the resources actually needed by the content.
+
+```powershell
+yadg template repair report.docx --component unordered --dry-run
+yadg template repair report.docx --component unordered --output report.repaired.docx
+yadg template repair overview.pptx --layout image-text --dry-run
+yadg template repair overview.pptx --layout image-text --output overview.repaired.pptx
+```
+
+Do not combine `--output` and `--dry-run`. Existing valid no-op copy remains unchanged. Repair can fail on ambiguity or insufficient geometry rather than overwrite existing material.
 
 The historical [AUTHORING.md](https://github.com/carlrabbit/yadg/blob/main/docs/user/AUTHORING.md) and [TEMPLATES.md](https://github.com/carlrabbit/yadg/blob/main/docs/user/TEMPLATES.md) paths remain as maintained links to the canonical guides.
 

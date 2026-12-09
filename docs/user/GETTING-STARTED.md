@@ -23,7 +23,7 @@ yadg --version
 
 The authoritative full-product target is Windows x64.
 
-Microsoft Word rendering requires activated desktop Word in an interactive logged-on Windows session. LibreOffice rendering requires Writer. All three SVG producers are built in and need no external diagram tool.
+Microsoft Word rendering requires activated desktop Word in an interactive logged-on Windows session. LibreOffice rendering requires Writer. All three built-in SVG producers need no external diagram tool; user SVG is a separate input path.
 
 ## 1. Create a workspace
 
@@ -332,7 +332,7 @@ Use a built-in text-grid diagram when the source characters should set each elem
 ```
 ````
 
-Use `diagramforge` when DiagramForge's semantic, conceptual or wireframe syntax and automatic layout fit better. Use `graphic` when cards, data tables, quantitative bars, icons and explicit connections should form one measured composition. The [native graphics guide](NATIVE-GRAPHICS.md) provides complete copyable examples and a preview command that needs no Office application. In DOCX all three identified forms behave as figures in the prepared template; in PPTX each occupies one existing image region as an SVG picture. The complete `init --example` workspace contains the 22 DiagramForge kinds and the native graphics atlas and companion slide. See [Box diagrams](BOX-DIAGRAMS.md).
+Use `diagramforge` when DiagramForge's semantic, conceptual or wireframe syntax and automatic layout fit better. Use `graphic` when cards, data tables, quantitative bars, icons and explicit connections should form one measured composition. The [native graphics guide](NATIVE-GRAPHICS.md) provides complete copyable examples and a preview command that needs no Office application. Built-in and user-supplied SVG figures use the ordinary DOCX figure placement; in PPTX each occupies one existing image region as an SVG picture. The complete `init --example` workspace contains the 22 DiagramForge kinds and the native graphics atlas and companion slide. See [Box diagrams](BOX-DIAGRAMS.md).
 
 See [Markdown authoring](MARKDOWN-AUTHORING.md#diagramforge-diagrams) for examples of each family, the pinned native syntax reference and theme configuration. Retired `mermaid` fences and the `producers` root are errors; see the migration steps there.
 
