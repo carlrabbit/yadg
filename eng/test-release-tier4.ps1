@@ -405,6 +405,21 @@ try {
         $wordNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
         foreach ($style in @($stylesXml.SelectNodes('//w:style[starts-with(@w:styleId,"ListBullet")]', $wordNamespaces))) { $style.ParentNode.RemoveChild($style) | Out-Null }
         Set-ZipText $wordArchive 'word/styles.xml' $stylesXml.OuterXml
+        # The showcase template has a valid bound prototype that correctly outranks
+        # its named style. Remove that binding and prototype from this disposable
+        # repair fixture so the missing style is genuinely the unresolved resource.
+        [xml] $documentXml = Read-ZipText $wordArchive 'word/document.xml'
+        $documentNamespaces = [Xml.XmlNamespaceManager]::new($documentXml.NameTable)
+        $documentNamespaces.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+        $prototypeOpen = $documentXml.SelectSingleNode('//w:p[.//w:t[contains(.,"{{yadg:prototype:bullet-item}}")]]', $documentNamespaces)
+        if ($null -eq $prototypeOpen) { throw 'Showcase Word template has no unordered-list prototype to remove from the disposable repair fixture.' }
+        $prototypeClose = $prototypeOpen.NextSibling
+        while ($null -ne $prototypeClose -and -not $prototypeClose.InnerText.Contains('{{/yadg:prototype:bullet-item}}')) { $prototypeClose = $prototypeClose.NextSibling }
+        if ($null -eq $prototypeClose) { throw 'Showcase Word unordered-list prototype has no closing marker.' }
+        $prototypeOpen.ParentNode.RemoveChild($prototypeOpen) | Out-Null
+        $prototypeClose.ParentNode.RemoveChild($prototypeClose) | Out-Null
+        foreach ($paragraph in @($documentXml.SelectNodes('//w:p[.//w:t[contains(.,"unorderedListItem: bullet-item")]]', $documentNamespaces))) { $paragraph.ParentNode.RemoveChild($paragraph) | Out-Null }
+        Set-ZipText $wordArchive 'word/document.xml' $documentXml.OuterXml
     } finally { $wordArchive.Dispose() }
     $repairDocOriginalSha = Get-Sha256 $repairDocInput
     $repairDocDry = Invoke-Yadg 'repair-docx-unordered-dry-run' $root @('template','repair',$repairDocInput,'--component','unordered','--dry-run')
