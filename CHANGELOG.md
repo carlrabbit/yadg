@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+## 1.4.0 — 2026-12-09
+
 ### YADG 1.4.0
+
+Published to NuGet.org on 2026-12-09 at 12:51:19 UTC: [Yadg 1.4.0](https://www.nuget.org/packages/Yadg/1.4.0). The NuGet.org version index, signed flat-container archive, and a fresh isolated NuGet.org-only installation were verified; `yadg --version` reported `1.4.0`.
 
 - Explicit non-destructive DOCX/PPTX template repair, including independent list-kind resources and selected native presentation prototypes.
 - User-authored SVG fences and local SVG files in both formats through the existing passive embedding boundary.

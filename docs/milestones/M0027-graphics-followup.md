@@ -1,7 +1,7 @@
 # Milestone — Graphics follow-up: correctness, clearance and quantitative compositions
 
 **ID:** M0027
-**State:** complete — planner accepted 2026-12-09; not released
+**State:** complete — planner accepted 2026-12-09; released in YADG 1.4.0 on 2026-12-09
 **Type:** feature
 
 ## Implementation responsibility

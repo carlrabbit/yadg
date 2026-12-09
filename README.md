@@ -8,7 +8,7 @@ YADG also creates editable PowerPoint presentations from Markdown and prepared s
 
 ## Install
 
-The YADG 1.4.0 candidate is a framework-dependent .NET 10 tool. After it is available from your NuGet source, install it with:
+YADG 1.4.0 is a published, framework-dependent .NET 10 tool. Install it from NuGet.org with:
 
 ```powershell
 dotnet tool install --global Yadg --version 1.4.0

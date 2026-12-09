@@ -1,7 +1,7 @@
 # Milestone — Template structural repair and user-supplied SVG
 
 **ID:** M0026
-**State:** complete — planner accepted 2026-12-09; not released
+**State:** complete — planner accepted 2026-12-09; released in YADG 1.4.0 on 2026-12-09
 **Type:** feature
 
 ## Goal and target capability
