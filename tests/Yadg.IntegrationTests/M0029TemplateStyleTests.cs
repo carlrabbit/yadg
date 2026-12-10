@@ -40,7 +40,9 @@ public sealed class M0029TemplateStyleTests
 
         var styleRule = document.MainDocumentPart.StyleDefinitionsPart!.Styles!
             .Elements<Style>()
-            .Single(style => style.StyleId?.Value == "YadgRule");
+            .Single(
+                style => style.StyleId?.Value == "YadgRule"
+            );
 
         var border = styleRule.StyleParagraphProperties!.ParagraphBorders!.BottomBorder!;
 
@@ -63,8 +65,15 @@ public sealed class M0029TemplateStyleTests
 
         var strict = WordAuthoring.Analyze(fixture.Template, workspace.Document, workspace.Values.Values);
 
-        Assert.False(strict.IsValid, string.Join(Environment.NewLine, strict.Diagnostics.Select(d => d.Code + " " + d.Message)));
-        Assert.Contains(strict.Diagnostics, diagnostic => diagnostic.IsError && diagnostic.Message.Contains("thematicBreak", StringComparison.Ordinal));
+        Assert.False(
+            strict.IsValid,
+            string.Join(Environment.NewLine, strict.Diagnostics.Select(d => d.Code + " " + d.Message))
+        );
+
+        Assert.Contains(
+            strict.Diagnostics,
+            diagnostic => diagnostic.IsError && diagnostic.Message.Contains("thematicBreak", StringComparison.Ordinal)
+        );
 
         var yolo = WordAuthoring.Analyze(fixture.Template, workspace.Document, workspace.Values.Values, yolo: true);
 
@@ -79,14 +88,20 @@ public sealed class M0029TemplateStyleTests
 
         var breaks = document.MainDocumentPart!.Document.Body!
             .Elements<Paragraph>()
-            .Where(paragraph => paragraph.ParagraphProperties?.ParagraphBorders?.BottomBorder is not null)
+            .Where(
+                paragraph => paragraph.ParagraphProperties?.ParagraphBorders?.BottomBorder is not null
+            )
             .ToList();
 
         // The fallback is the native default rule, not a silently dropped break.
         Assert.Single(breaks);
     }
 
-    private static void ConfigureThematicBreakStyle(string template, string styleId, string selector)
+    private static void ConfigureThematicBreakStyle(
+        string template,
+        string styleId,
+        string selector
+    )
     {
         using var document = WordprocessingDocument.Open(template, true);
         var main = document.MainDocumentPart!;
