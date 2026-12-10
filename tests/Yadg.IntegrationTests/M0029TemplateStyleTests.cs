@@ -1,4 +1,6 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using Yadg.Core;
 using Yadg.Word;
@@ -95,6 +97,34 @@ public sealed class M0029TemplateStyleTests
 
         // The fallback is the native default rule, not a silently dropped break.
         Assert.Single(breaks);
+    }
+
+    [Fact]
+    public void Thematic_break_outputs_with_and_without_template_style_pass_openxml_package_validation()
+    {
+        using var fixture = M0016FocusedTests.Fixture.Create();
+
+        ConfigureThematicBreakStyle(fixture.Template, "YadgRule", "YadgRule");
+
+        File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Intro {#intro}\n\nFirst.\n\n---\n\n---\n\nSecond.\n");
+
+        var workspace = WorkspaceLoader.Load(fixture.Root);
+
+        Assert.True(workspace.IsValid, string.Join(Environment.NewLine, workspace.Diagnostics));
+
+        var analysis = WordAuthoring.Analyze(fixture.Template, workspace.Document, workspace.Values.Values);
+
+        Assert.True(analysis.IsValid, string.Join(Environment.NewLine, analysis.Diagnostics));
+
+        var output = Path.Combine(fixture.Root, "validated.docx");
+
+        WordAuthoring.Author(fixture.Template, output, workspace.Document, workspace.Values.Values);
+
+        using var document = WordprocessingDocument.Open(output, false);
+
+        var errors = new OpenXmlValidator(FileFormatVersions.Office2019).Validate(document).ToList();
+
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
     }
 
     private static void ConfigureThematicBreakStyle(

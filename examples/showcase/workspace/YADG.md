@@ -6,7 +6,7 @@ values:
   publication-subtitle: "YADG engineering and authoring guide"
   edition: "Example workspace"
 markdown:
-  thematicBreak: error
+  # thematicBreak: error|ignore  (omit for format defaults: DOCX native rule, PPTX error)
   codeInline: style
 diagrams:
   autoDetect: true

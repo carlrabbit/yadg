@@ -4,6 +4,8 @@ Technical publications often combine two kinds of work. Authors maintain require
 
 YADG separates these responsibilities without giving up native Office documents. Markdown is a practical representation of headings, paragraphs, tables, lists and references. Prepared Word and PowerPoint documents carry the typography, layout, numbering, fields and editable presentation structures that matter to the receiving application.
 
+---
+
 The objective is not to reproduce every feature of every document editor in Markdown. It is to preserve a useful semantic vocabulary and make presentation an explicit, reusable asset.
 
 > **Content is not layout.** A stable source describes what the publication says; a native template describes how it is presented.
