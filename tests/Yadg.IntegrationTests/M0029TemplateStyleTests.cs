@@ -106,7 +106,10 @@ public sealed class M0029TemplateStyleTests
 
         ConfigureThematicBreakStyle(fixture.Template, "YadgRule", "YadgRule");
 
-        File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Intro {#intro}\n\nFirst.\n\n---\n\n---\n\nSecond.\n");
+        File.WriteAllText(
+            Path.Combine(fixture.Root, "content.md"),
+            "# Intro {#intro}\n\nFirst.\n\n---\n\n---\n\nSecond.\n"
+        );
 
         var workspace = WorkspaceLoader.Load(fixture.Root);
 
