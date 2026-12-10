@@ -136,7 +136,7 @@ This is normally the most reliable way to preserve template-specific list presen
 
 ## Unsupported thematic break
 
-Strict default:
+PowerPoint strict default (DOCX renders a native horizontal rule by default; an explicit `thematicBreak: error` reports it in DOCX too):
 
 ```text
 error
@@ -149,7 +149,7 @@ markdown:
   thematicBreak: ignore
 ```
 
-YOLO may also omit the thematic break for that invocation.
+YOLO may also omit the thematic break for that invocation, reporting one degradation per break in PowerPoint. An explicit `ignore` applies to both formats.
 
 ## Inline code is unsupported
 
@@ -227,7 +227,7 @@ YOLO can insert an obvious placeholder for a missing/unreadable in-workspace fig
 
 DiagramForge is embedded, so there is no external command to configure. Check:
 
-- the fence is exactly `diagramforge {#id caption="..."}` with a stable ID and no other attributes (`YADG-DIAGRAMFORGE-001`);
+- the fence metadata is exactly `diagramforge`, optionally followed by `{#id}`, `{caption="..."}` or both, and no other attributes (`YADG-DIAGRAMFORGE-001`);
 - the body is not empty (`YADG-DIAGRAMFORGE-002`);
 - the body is native DiagramForge syntax (`YADG-DIAGRAMFORGE-003`), and not unsupported Mermaid syntax. A chained flowchart line such as `A --> B --> C` produces this diagnostic: write one edge per line (`A --> B` and `B --> C`);
 - the configured `diagrams.diagramforgeTheme` path is relative, inside the configuration directory, present, and a valid DiagramForge theme (`YADG-DIAGRAMFORGE-THEME-001` and `-THEME-002`);
