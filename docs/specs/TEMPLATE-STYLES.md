@@ -105,6 +105,8 @@ The `codeInline` role is introduced by M0012. The workspace default is `markdown
 
 M0017 also accepts `styles.blockquote` and `styles.codeBlock` paragraph-style selectors. When omitted, their template compatibility selectors are `Quote` and `HTMLPreformatted`. These two capabilities are required only when selected Markdown content uses the corresponding blocks. A concrete paragraph style must exist in the template; otherwise strict check/build reports the unresolved role. Blockquotes use the selected quote style at each nesting level, and code-block lines use the selected preformatted style without inheriting the placement paragraph style.
 
+M0029 also accepts an optional styles.thematicBreak paragraph-style selector. It is resolved only when the selected Markdown content contains a thematic break. When omitted, DOCX renders each break with a native horizontal-rule paragraph (paragraph bottom border, no heading, list or outline semantics) and needs no template change. When selected, the paragraph carries the selected style, and the visible rule must come from that style's effective bottom border, directly or through asedOn inheritance; the native paragraph does not restate the rule. A selector that is missing, of the wrong type or without a visible bottom border is a strict check/build error reporting the unresolved role; under --yolo the native default rule is used and one degradation is recorded. Template front matter remains schema version 1.
+
 Nested lists use the existing ordered/unordered paragraph role and the corresponding Word numbering level, through level nine. The template owns numbering formats and visible list styling at each level.
 
 ## Front-matter compatibility

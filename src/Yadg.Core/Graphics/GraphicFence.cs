@@ -4,20 +4,22 @@ using Markdig.Syntax;
 
 namespace Yadg.Core.Graphics;
 
+/// <summary>
+/// One valid graphic fence. <see cref="Id"/> is the processing key (private when the fence has no authored ID);
+/// <see cref="AuthoredId"/> is the public explicit ID, null for anonymous fences.
+/// </summary>
 public sealed record GraphicFenceInfo(
     string Id,
     string? Caption,
     string Body,
-    int OpeningLine
+    int OpeningLine,
+    string? AuthoredId = null
 );
 
-/// <summary>Shared recognition and literal extraction for explicit graphic fences.</summary>
+/// <summary>Shared recognition and literal extraction for graphic fences (explicit or anonymous).</summary>
 public static class GraphicFence
 {
-    private static readonly Regex Metadata = new(
-        "^graphic \\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?: caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.CultureInvariant
-    );
+    private static readonly Regex Metadata = AuthoredIdentity.LabelInfo("graphic");
 
     public static bool IsGraphicLabel(string? info)
     {
@@ -64,7 +66,7 @@ public static class GraphicFence
         {
             diagnostic = new(
                 "YADG-GRAPHIC-001",
-                "Graphic fence requires exactly a stable #id and optional caption=\"...\" attribute.",
+                "Graphic fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}.",
                 true,
                 $"{sourcePath}:{block.Line + 1}"
             );
@@ -88,11 +90,14 @@ public static class GraphicFence
 
         var body = string.Join('\n', sourceLines.Skip(block.Line + 1).Take(bodyEnd - block.Line - 1));
 
+        var authoredId = match.Groups["id"].Success ? match.Groups["id"].Value : null;
+
         fence = new(
-            match.Groups["id"].Value,
+            AuthoredIdentity.ForObject(authoredId),
             match.Groups["caption"].Success ? match.Groups["caption"].Value : null,
             body,
-            block.Line + 1
+            block.Line + 1,
+            authoredId
         );
 
         return true;

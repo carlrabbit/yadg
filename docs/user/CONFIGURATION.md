@@ -11,7 +11,7 @@ yadg:
 values:
   release: "2.4"
 markdown:
-  thematicBreak: error
+  # thematicBreak: error|ignore  (omit for format defaults: DOCX native rule, PPTX error)
   codeInline: style
 diagrams:
   autoDetect: false
@@ -41,7 +41,7 @@ All keys are case-sensitive. Values are parsed as YAML and validated by the sect
 |---|---|---|
 | `yadg` | Mapping; required when front matter exists | `version`: integer `1`. No other child keys. |
 | `values` | Optional mapping; empty by default | Stable IDs matching `[A-Za-z][A-Za-z0-9_-]*` map to single-line YAML string scalars. Empty strings are valid. Numbers, booleans, null, sequences, mappings, and multiline values are invalid. Values are literal, nonrecursive data, not secrets. |
-| `markdown` | Optional mapping | `thematicBreak`: `error` (default) or `ignore`; `codeInline`: `style` (default), `error`, or `ignore`. Unknown keys or values fail. These settings are not persistent YOLO behavior. |
+| `markdown` | Optional mapping | `thematicBreak`: omitted by default (DOCX renders a native horizontal rule; PPTX errors), or explicit `error` or `ignore`; `codeInline`: `style` (default), `error`, or `ignore`. Unknown keys or values fail. These settings are not persistent YOLO behavior. |
 | `graphics` | Optional mapping | `theme`: `light` (default), `dark`, or a relative local JSON theme path resolved within the selected configuration directory. Applies only to native `graphic` fences. |
 | `diagrams` | Optional mapping | `autoDetect`: YAML boolean, default `false`. Only unlabeled and exact lowercase `text` fences are candidates; weak candidates remain unsupported fenced code. `diagramforgeTheme`: optional relative path to a native DiagramForge JSON theme. See [Diagrams](#diagrams-and-the-diagramforge-theme). |
 | `references` | Optional mapping | `headings`: `number` (default); `figures`: `number` (default) or `label-number`; `tables`: `number` (default) or `label-number`. Controls generated `[@id]` display and relies on real template caption/numbering mechanics. |

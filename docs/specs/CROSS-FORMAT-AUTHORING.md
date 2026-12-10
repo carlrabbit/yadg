@@ -12,7 +12,7 @@ This is a constrained, in-process authoring extension (built-in text diagrams an
 
 ## Shared Markdown policies
 
-The existing schema-v1 `markdown.thematicBreak: error|ignore` and `markdown.codeInline: error|ignore|style` apply equally to configured DOCX and PPTX sources, including PPTX slide titles, text regions and table cells where the syntax can occur.
+An explicit schema-v1 `markdown.thematicBreak: error|ignore` and `markdown.codeInline: error|ignore|style` apply equally to configured DOCX and PPTX sources, including PPTX slide titles, text regions and table cells where the syntax can occur. When `thematicBreak` is omitted, the format default applies: DOCX renders each thematic break as a native horizontal rule paragraph, and PPTX uses `error`.
 
 - `thematicBreak: error` rejects a thematic-break block; `ignore` omits the block without dropping adjacent content. Under `--yolo` an `error` thematic break may be omitted with one recorded degradation, as it is in DOCX.
 - `codeInline: error` rejects code spans. `ignore` retains code characters as plain text; `style` retains them with a document/presentation template-owned code role, not a hardcoded generic monospace font.

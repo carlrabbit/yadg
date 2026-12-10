@@ -50,7 +50,7 @@ Typography, numbering, geometry and native resources.
 
 ## image {#image}
 
-```diagramforge {#slide-workflow caption="Explicit DOCX workflow"}
+```diagramforge {caption="Explicit DOCX workflow"}
 diagram: chevrons
 steps:
   - Check

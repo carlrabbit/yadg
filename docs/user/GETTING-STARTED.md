@@ -300,7 +300,7 @@ The path is relative to the Markdown source and must remain lexically inside the
 {#component-table}
 ```
 
-Tables require stable IDs.
+Tables need a stable ID only when you reference or place them directly; add `{caption="..."}` on the line after a table for a caption.
 
 ## Add a DiagramForge diagram
 

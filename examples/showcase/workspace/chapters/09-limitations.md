@@ -13,7 +13,6 @@ The following grid table uses multiline cell content in a generated Word table. 
 | Diagrams  | Keep labels concise. |
 |           | Choose adequate size.|
 +-----------+----------------------+
-{#boundary-grid}
 
 The supported Word and PowerPoint contracts differ. Do not attempt to put a literal fenced code block, a blockquote or a grid table inside a slide text region.
 

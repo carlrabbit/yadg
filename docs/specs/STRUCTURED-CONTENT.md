@@ -28,7 +28,7 @@ Tables and figures are first-class referenceable objects.
 
 M0016 adds ordinary `[authored words](#stable-id)` links to rendered tables and figures, alongside generated numeric `[@stable-id]` references. An ordinary fragment link preserves its words and targets the one actual emitted occurrence; it does not request a number or caption text. See `WORD-REFERENCES.md` for workspace display settings and target validation.
 
-A table or figure carries one stable ID that participates in the workspace-wide registry shared with sections and future stable objects.
+A table or figure may carry one optional stable ID. A present ID participates in the workspace-wide registry shared with sections and future stable objects. An object without an ID is anonymous: it is valid, renders at its source position, is never a reference target or direct-placement target, and receives an internal key private to the current preparation. Anonymous keys are not listed, counted, selectable, used as bookmarks, or shown in user-facing text; see `AUTHORING-EXPERIENCE.md`.
 
 The semantic model must not contain Open XML SDK types.
 
@@ -94,7 +94,7 @@ Nested items use the same template-owned list role/prototype with the effective 
 
 M0017 uses Markdig's `Table`, `TableRow`, and `TableCell` AST as the sole semantic source for pipe and Pandoc-style grid tables. YADG does not split Markdown table lines or cell content itself.
 
-Pipe tables are the preferred form for simple rectangular tables. Grid tables are the alternative when cells need multiple lines or merged rows/columns. Each table requires one `{#id}` attribute-only line immediately after the table; optional `caption="..."` remains supported on that line. The metadata line is attached to the table and never rendered as a paragraph.
+Pipe tables are the preferred form for simple rectangular tables. Grid tables are the alternative when cells need multiple lines or merged rows/columns. A table may have an optional attribute-only line immediately after it, containing `{#id}` and/or `caption="..."` (for example `{caption="Product overview"}`). The metadata line is attached to the table and never rendered as a paragraph. Caption metadata is independent of the ID.
 
 A table becomes a referenceable YADG table only when immediately followed by an attribute-only line containing its stable ID:
 
@@ -108,7 +108,7 @@ A table becomes a referenceable YADG table only when immediately followed by an 
 
 The attribute line belongs to the table and is not rendered.
 
-Every table must have a stable ID. An un-ID'd Markdown table is invalid.
+A table without a stable ID is valid and anonymous (see above). A metadata line that is neither attribute-only nor well-formed is an error, and a metadata line whose ID duplicates another explicit ID is a duplicate-identity error.
 
 The attribute line accepts a stable ID and the existing optional caption attribute.
 
@@ -159,7 +159,7 @@ Caption numbering, `SEQ` fields, bookmarks, cross-references, and list-of-tables
 
 ### Markdown syntax and identity
 
-A M0003 figure is a block paragraph consisting of one Markdown image with one stable ID attached directly to the image:
+A figure is a block paragraph consisting of one Markdown image, with an optional stable ID attached directly to the image:
 
 ```markdown
 ![System context](images/system-context.png){#system-context}
@@ -173,9 +173,9 @@ An empty alt text means the figure has no caption:
 ![](images/logo.png){#logo}
 ```
 
-Every M0003 figure must have a stable ID.
+An image without a stable ID is an anonymous figure: it is valid, renders at its source position and is not a reference or placement target.
 
-Ordinary inline images and images without stable IDs are unsupported.
+Ordinary inline images are unsupported: an image must be a standalone block paragraph. An image mixed into running text is `YADG-FIGURE-002`; an image title in the image syntax is `YADG-FIGURE-001`.
 
 Markdown image titles are not part of the M0003 figure contract and must not be used as caption or metadata.
 

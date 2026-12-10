@@ -26,7 +26,7 @@ public static class DiagramForgeAdapter
     /// <param name="source">Raw native source body from the diagramforge fence (front matter, indentation and line breaks preserved).</param>
     /// <param name="themeJson">Optional configured native theme JSON (already validated). Null selects DiagramForge's default theme.</param>
     /// <param name="location">Diagnostic location for the figure.</param>
-    /// <param name="figureId">Stable figure ID used in diagnostics.</param>
+    /// <param name="figureId">Explicit figure ID, or a neutral source description for anonymous figures; used in diagnostics (see AuthoredIdentity.Describe).</param>
     public static DiagramForgeRender Render(
         string source,
         string? themeJson,
@@ -135,7 +135,12 @@ public static class DiagramForgeAdapter
 
             if (figure.GeneratedSourceType == GeneratedSourceType.DiagramForge)
             {
-                var rendered = Render(figure.GeneratedSource!, themeJson, location, figure.Id);
+                var rendered = Render(
+                    figure.GeneratedSource!,
+                    themeJson,
+                    location,
+                    AuthoredIdentity.Describe(figure.Id, "diagram", figure.SourcePath, figure.SourceLine)
+                );
 
                 diagnostics.AddRange(rendered.Diagnostics);
 
@@ -176,7 +181,12 @@ public static class DiagramForgeAdapter
                 diagnostics.Add(
                     new(
                         "YADG-GRAPHIC-004",
-                        $"Generated source for figure '{figure.Id}' has no recognized producer discriminator.",
+                        $"Generated source for figure '{AuthoredIdentity.Describe(
+                            figure.Id,
+                            "diagram",
+                            figure.SourcePath,
+                            figure.SourceLine
+                        )}' has no recognized producer discriminator.",
                         true,
                         location
                     )

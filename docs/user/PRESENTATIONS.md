@@ -116,7 +116,7 @@ flowchart LR
 ```
 ````
 
-The DiagramForge ID must be unique within the deck. Its optional caption is accessibility metadata and is not rendered as a slide caption; without one, the picture uses the diagram's text labels or the figure ID when no labels are available. The diagram is rendered in process and embedded as a native vector picture contained in the region, with its aspect ratio preserved. An invalid body, unsupported syntax or unsafe generated output fails check and build in both strict and YOLO mode; no placeholder is substituted for a failed DiagramForge diagram.
+A present DiagramForge ID must be unique within the deck; an ID-less fence is anonymous and cannot be selected. Its optional caption is accessibility metadata and is not rendered as a slide caption; without one, the picture uses the diagram's text labels or the figure ID when no labels are available. The diagram is rendered in process and embedded as a native vector picture contained in the region, with its aspect ratio preserved. An invalid body, unsupported syntax or unsafe generated output fails check and build in both strict and YOLO mode; no placeholder is substituted for a failed DiagramForge diagram.
 
 ## Diagnostics and limitations
 

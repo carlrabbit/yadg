@@ -113,6 +113,9 @@ public sealed record YadgTableCell(
 
 public sealed record YadgCodeBlock(string Text, string? Language = null) : YadgBlock;
 
+/// <summary>A standard Markdown thematic break at an ordinary DOCX body position; rendered as a native horizontal rule.</summary>
+public sealed record YadgThematicBreak : YadgBlock;
+
 public sealed record YadgBlockQuote(IReadOnlyList<YadgBlock> Blocks) : YadgBlock;
 
 public sealed record YadgFigure(
