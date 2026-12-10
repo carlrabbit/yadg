@@ -870,7 +870,10 @@ public static partial class WordAuthoring
         };
     }
 
-    private static bool IsDeferredBlockRole(string role) => role is "blockquote" or "codeBlock" or "thematicBreak";
+    private static bool IsDeferredBlockRole(string role) =>
+        role is "blockquote"
+            or "codeBlock"
+            or "thematicBreak";
 
     private static TemplateMetadata ResolveUsedBlockPresentation(
         TemplateMetadata metadata,
@@ -3176,7 +3179,12 @@ public static partial class WordAuthoring
             if (!yolo)
             {
                 diagnostics.Add(
-                    new("YADG-FIGURE-008", $"Figure {AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)} has no validated image asset.", true, location)
+                    new(
+                        "YADG-FIGURE-008",
+                        $"Figure {AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)} has no validated image asset.",
+                        true,
+                        location
+                    )
                 );
             }
 
@@ -3207,7 +3215,12 @@ public static partial class WordAuthoring
             diagnostics.Add(
                 new(
                     "YADG-FIGURE-009",
-                    $"Cannot determine effective text width for figure {AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)}.",
+                    $"Cannot determine effective text width for figure {AuthoredIdentity.Name(
+                        figure.Id,
+                        "figure",
+                        figure.SourcePath,
+                        figure.SourceLine
+                    )}.",
                     true,
                     location
                 )
@@ -3242,7 +3255,7 @@ public static partial class WordAuthoring
             : EffectiveBottomBorder(styles?.Elements<Style>().ToArray() ?? Array.Empty<Style>(), selectedStyle);
 
         var usesTemplateStyle = templateBorder is not null;
-        var properties = new ParagraphProperties();
+        ParagraphProperties properties = new();
 
         if (usesTemplateStyle)
         {
@@ -3256,7 +3269,7 @@ public static partial class WordAuthoring
 
         if (usesTemplateStyle)
         {
-            var between = new BetweenBorder();
+            BetweenBorder between = new();
 
             foreach (var attribute in templateBorder!.GetAttributes())
             {
@@ -3300,13 +3313,16 @@ public static partial class WordAuthoring
         var current = start;
         HashSet<string> seen = new(StringComparer.Ordinal);
 
-        while (current is not null && current.StyleId?.Value is string id && seen.Add(id))
+        while (current is not null
+            && current.StyleId?.Value is string id
+            && seen.Add(id))
         {
             var bottom = current.StyleParagraphProperties?.ParagraphBorders?.BottomBorder;
 
             if (bottom is not null)
             {
                 var border = bottom.Val?.Value;
+
                 var invisible = border is null
                     || border == BorderValues.None
                     || border == BorderValues.Nil
@@ -3651,7 +3667,10 @@ public static partial class WordAuthoring
                     ? new Paragraph(
                         new Run(
                             new Text(
-                                $"[YADG {AuthoredIdentity.FigureLabel(figure)} unavailable: {BoundExcerpt(figure.AssetPath, 90)}{(string.IsNullOrWhiteSpace(
+                                $"[YADG {AuthoredIdentity.FigureLabel(figure)} unavailable: {BoundExcerpt(
+                                    figure.AssetPath,
+                                    90
+                                )}{(string.IsNullOrWhiteSpace(
                                     figure.AltText
                                 )
                                     ? ""
@@ -3675,7 +3694,11 @@ public static partial class WordAuthoring
 
                 break;
             case YadgThematicBreak:
-                yield return CreateThematicBreakParagraph(metadata, styles ?? document.MainDocumentPart?.StyleDefinitionsPart?.Styles);
+                yield return CreateThematicBreakParagraph(
+                    metadata,
+                    styles ?? document.MainDocumentPart?.StyleDefinitionsPart?.Styles
+                );
+
                 break;
             case YadgDiagram diagram:
                 yield return CreateSvgParagraph(diagram.SvgContent, "anonymous-diagram", anchor, document);

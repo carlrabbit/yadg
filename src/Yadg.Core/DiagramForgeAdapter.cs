@@ -135,7 +135,12 @@ public static class DiagramForgeAdapter
 
             if (figure.GeneratedSourceType == GeneratedSourceType.DiagramForge)
             {
-                var rendered = Render(figure.GeneratedSource!, themeJson, location, AuthoredIdentity.Describe(figure.Id, "diagram", figure.SourcePath, figure.SourceLine));
+                var rendered = Render(
+                    figure.GeneratedSource!,
+                    themeJson,
+                    location,
+                    AuthoredIdentity.Describe(figure.Id, "diagram", figure.SourcePath, figure.SourceLine)
+                );
 
                 diagnostics.AddRange(rendered.Diagnostics);
 
@@ -176,7 +181,12 @@ public static class DiagramForgeAdapter
                 diagnostics.Add(
                     new(
                         "YADG-GRAPHIC-004",
-                        $"Generated source for figure '{AuthoredIdentity.Describe(figure.Id, "diagram", figure.SourcePath, figure.SourceLine)}' has no recognized producer discriminator.",
+                        $"Generated source for figure '{AuthoredIdentity.Describe(
+                            figure.Id,
+                            "diagram",
+                            figure.SourcePath,
+                            figure.SourceLine
+                        )}' has no recognized producer discriminator.",
                         true,
                         location
                     )

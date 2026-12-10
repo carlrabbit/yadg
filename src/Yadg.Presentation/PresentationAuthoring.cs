@@ -335,7 +335,13 @@ public static partial class PresentationAuthoring
     )
     {
         var location = source.SourceLine is { } line ? $"{source.SourcePath}:{line}" : source.SourcePath;
-        var rendered = DiagramForgeAdapter.Render(source.Source, themeJson, location, AuthoredIdentity.Describe(source.Id, "diagram", source.SourcePath, source.SourceLine));
+
+        var rendered = DiagramForgeAdapter.Render(
+            source.Source,
+            themeJson,
+            location,
+            AuthoredIdentity.Describe(source.Id, "diagram", source.SourcePath, source.SourceLine)
+        );
 
         diagnostics.AddRange(rendered.Diagnostics);
 
@@ -346,7 +352,13 @@ public static partial class PresentationAuthoring
 
         // Caption is accessibility metadata for the picture; without one, use the diagram's own text labels.
         var caption = string.IsNullOrWhiteSpace(source.Caption) ? null : source.Caption;
-        var accessible = caption ?? DiagramAccessibleText(rendered.Svg, AuthoredIdentity.IsPrivate(source.Id) ? AuthoredIdentity.SourceDescription("DiagramForge diagram", source.SourcePath, source.SourceLine) : $"DiagramForge figure {source.Id}");
+
+        var accessible = caption ?? DiagramAccessibleText(
+            rendered.Svg,
+            AuthoredIdentity.IsPrivate(source.Id)
+                ? AuthoredIdentity.SourceDescription("DiagramForge diagram", source.SourcePath, source.SourceLine)
+                : $"DiagramForge figure {source.Id}"
+        );
 
         return new PresentationSvgDiagram(rendered.Svg, accessible, source.SourcePath, source.Id, accessible);
     }
@@ -396,7 +408,16 @@ public static partial class PresentationAuthoring
                                     }
 
                                     var caption = string.IsNullOrWhiteSpace(graphic.Caption) ? null : graphic.Caption;
-                                    var accessible = caption ?? DiagramAccessibleText(rendered.Svg, AuthoredIdentity.Describe(graphic.Id, "Graphic diagram", graphic.SourcePath, graphic.SourceLine));
+
+                                    var accessible = caption ?? DiagramAccessibleText(
+                                        rendered.Svg,
+                                        AuthoredIdentity.Describe(
+                                            graphic.Id,
+                                            "Graphic diagram",
+                                            graphic.SourcePath,
+                                            graphic.SourceLine
+                                        )
+                                    );
 
                                     return new PresentationSvgDiagram(
                                         rendered.Svg,

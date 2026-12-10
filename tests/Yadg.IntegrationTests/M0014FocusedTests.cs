@@ -36,7 +36,12 @@ public sealed class M0014FocusedTests
         var anonymous = MarkdownDocumentParser.Parse($"```diagram\n{NestedBoxes}\n```", "content.md");
 
         Assert.True(anonymous.IsValid, string.Join(Environment.NewLine, anonymous.Diagnostics));
-        Assert.StartsWith("_auto-", Assert.IsType<YadgFigure>(Assert.Single(anonymous.Document!.Blocks)).Id, StringComparison.Ordinal);
+
+        Assert.StartsWith(
+            "_auto-",
+            Assert.IsType<YadgFigure>(Assert.Single(anonymous.Document!.Blocks)).Id,
+            StringComparison.Ordinal
+        );
 
         foreach (var info in new[] {
             "diagram {#bad extra=\"x\"}",

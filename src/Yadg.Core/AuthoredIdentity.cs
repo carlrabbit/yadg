@@ -48,11 +48,20 @@ public static class AuthoredIdentity
     /// Human-facing label: an explicit ID as authored, otherwise a neutral kind-and-location description
     /// (never the generated key).
     /// </summary>
-    public static string Describe(string id, string kind, string? sourcePath, int? sourceLine = null) =>
+    public static string Describe(
+        string id,
+        string kind,
+        string? sourcePath,
+        int? sourceLine = null
+    ) =>
         IsPrivate(id) ? SourceDescription(kind, sourcePath, sourceLine) : id;
 
     /// <summary>Neutral "kind at file:line" description of an object without an authored ID.</summary>
-    public static string SourceDescription(string kind, string? sourcePath, int? sourceLine = null)
+    public static string SourceDescription(
+        string kind,
+        string? sourcePath,
+        int? sourceLine = null
+    )
     {
         // Diagnostic locations may already carry ":line"; the line is reported once, from sourceLine.
         var path = string.IsNullOrEmpty(sourcePath)
@@ -65,13 +74,23 @@ public static class AuthoredIdentity
     }
 
     /// <summary>User-facing label: <c>kind "id"</c> for an explicit ID, otherwise a neutral source description.</summary>
-    public static string Label(string id, string kind, string? sourcePath, int? sourceLine = null) =>
+    public static string Label(
+        string id,
+        string kind,
+        string? sourcePath,
+        int? sourceLine = null
+    ) =>
         IsPrivate(id)
             ? SourceDescription(kind, sourcePath, sourceLine)
             : $"{kind} \"{id}\"";
 
     /// <summary>Single-quoted explicit ID (<c>'id'</c>), or a neutral source description for private keys; for diagnostics.</summary>
-    public static string Name(string id, string kind, string? sourcePath, int? sourceLine = null) =>
+    public static string Name(
+        string id,
+        string kind,
+        string? sourcePath,
+        int? sourceLine = null
+    ) =>
         IsPrivate(id) ? SourceDescription(kind, sourcePath, sourceLine) : $"'{id}'";
 
     /// <summary>Label for a figure in user-facing text.</summary>

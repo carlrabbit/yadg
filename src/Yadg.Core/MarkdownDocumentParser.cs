@@ -41,7 +41,6 @@ public static class MarkdownDocumentParser
 
     private static readonly Regex SvgInfo = AuthoredIdentity.LabelInfo("svg");
 
-
     /// <param name="thematicBreakPolicy">Explicit "error" or "ignore"; null selects the DOCX default (native rule).</param>
     /// <param name="yolo">Best-effort recovery: explicit error breaks are omitted with one degradation each.</param>
     public static ParseResult Parse(
@@ -358,7 +357,12 @@ public static class MarkdownDocumentParser
                     return null;
                 case "error":
                     diagnostics.Add(
-                        Positioned("YADG-MD-UNSUPPORTED", "Unsupported Markdown construct 'thematic break'.", block, location)
+                        Positioned(
+                            "YADG-MD-UNSUPPORTED",
+                            "Unsupported Markdown construct 'thematic break'.",
+                            block,
+                            location
+                        )
                     );
 
                     return null;
@@ -536,7 +540,7 @@ public static class MarkdownDocumentParser
             {
                 string? id = null;
                 string? caption = null;
-                var hasMetadata = false;
+                bool hasMetadata = false;
 
                 if (language == "text" && arguments.Length > 0)
                 {
@@ -705,7 +709,10 @@ public static class MarkdownDocumentParser
             if (image is not null)
             {
                 // Block figure syntax is matched against this paragraph's own source line, never a global ordinal.
-                var imageLine = block.Line >= 0 && block.Line < sourceLines.Length ? sourceLines[block.Line] : string.Empty;
+                var imageLine = block.Line >= 0 && block.Line < sourceLines.Length
+                    ? sourceLines[block.Line]
+                    : string.Empty;
+
                 var figureMatch = FigureLine.Match(imageLine);
 
                 // A continuation line (soft or hard break) makes the paragraph mixed content, which is not a block figure.

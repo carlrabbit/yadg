@@ -34,7 +34,9 @@ public sealed class M0029FocusedTests
 
         var breaks = document.MainDocumentPart!.Document.Body!
             .Elements<Paragraph>()
-            .Where(paragraph => paragraph.ParagraphProperties?.ParagraphBorders?.BottomBorder is not null)
+            .Where(
+                paragraph => paragraph.ParagraphProperties?.ParagraphBorders?.BottomBorder is not null
+            )
             .ToList();
 
         Assert.Equal(2, breaks.Count);
@@ -58,7 +60,11 @@ public sealed class M0029FocusedTests
     {
         var parsed = MarkdownDocumentParser.Parse("Intro\n\n---\n", "content.md", "error");
 
-        Assert.Contains(parsed.Diagnostics, diagnostic => diagnostic.Code == "YADG-MD-UNSUPPORTED" && diagnostic.IsError);
+        Assert.Contains(
+            parsed.Diagnostics,
+            diagnostic => diagnostic.Code == "YADG-MD-UNSUPPORTED" && diagnostic.IsError
+        );
+
         Assert.DoesNotContain(parsed.Document?.Blocks ?? [], block => block is YadgThematicBreak);
     }
 

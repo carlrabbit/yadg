@@ -683,7 +683,9 @@ public static class Program
                 var duplicate = candidates.Where(item => item.AuthoredId is not null).GroupBy(
                     item => item.AuthoredId!,
                     StringComparer.Ordinal
-                ).FirstOrDefault(group => group.Count() > 1);
+                ).FirstOrDefault(
+                    group => group.Count() > 1
+                );
 
                 if (duplicate is not null)
                 {
@@ -836,8 +838,8 @@ public static class Program
                     $"graphics preview: rendered {(selected.AuthoredId is { } authoredId
                         ? $"'{authoredId}'"
                         : AuthoredIdentity.SourceDescription("graphic", input, selected.OpeningLine))} to {target} ({result.Dimensions!.Width.ToString(
-                        System.Globalization.CultureInfo.InvariantCulture
-                    )} x {result.Dimensions.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)})"
+                            System.Globalization.CultureInfo.InvariantCulture
+                        )} x {result.Dimensions.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)})"
                 );
             }
         );
@@ -2008,6 +2010,7 @@ public static class Program
             {
                 var text = File.ReadAllText(source);
                 var codePolicy = yolo && values.CodeInlinePolicy == "error" ? "ignore" : values.CodeInlinePolicy;
+
                 var parsed = MarkdownDocumentParser.Parse(
                     text,
                     source,

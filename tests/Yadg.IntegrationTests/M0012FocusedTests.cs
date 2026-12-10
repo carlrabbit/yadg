@@ -1177,6 +1177,7 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
+
         // An explicit error policy makes the thematic break a YOLO degradation; an omitted policy renders natively.
         File.WriteAllText(
             Path.Combine(fixture.Root, "YADG.md"),

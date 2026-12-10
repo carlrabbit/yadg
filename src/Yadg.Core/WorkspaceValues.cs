@@ -15,7 +15,10 @@ public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
     }
 
     /// <summary>Explicit "error" or "ignore"; null means omitted, resolved per output format at the authoring boundary.</summary>
-    public string? ThematicBreakPolicy { get; init; }
+    public string? ThematicBreakPolicy
+    {
+        get; init;
+    }
 
     public string CodeInlinePolicy { get; init; } = "style";
 
