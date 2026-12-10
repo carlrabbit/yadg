@@ -134,7 +134,7 @@ The M0003 form remains valid:
 {#interface-matrix}
 ```
 
-The attribute line supports only the stable ID and optional `caption` attribute in M0004. Unknown attributes are errors.
+The attribute line supports only an optional stable ID and optional `caption` attribute in M0004; caption-only metadata is valid. Unknown attributes are errors.
 
 A captioned table without a configured table-caption prototype may render plain caption text using the mapped/default caption style, but is not a numeric target.
 

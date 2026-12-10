@@ -27,6 +27,12 @@ public static class MarkdownDocumentParser
         RegexOptions.Compiled
     );
 
+    // A paragraph that starts like attribute metadata but is not valid metadata is an error, never silent text.
+    private static readonly Regex MetadataLike = new(
+        "^\\{\\s*(?:#|caption\\s*=)",
+        RegexOptions.Compiled
+    );
+
     // Standalone local image block: optional trailing {#id}; no title, caption attribute, or inline content.
     private static readonly Regex FigureLine = new(
         "^\\s*!\\[(?<alt>.*?)\\]\\((?<path>[^\\s\\)]+)(?:\\s+\"(?<title>[^\"]*)\")?\\)(?:\\{#(?<id>" + AuthoredIdentity.IdPattern + ")\\})?\\s*$",
@@ -80,6 +86,12 @@ public static class MarkdownDocumentParser
             if (match.Success)
             {
                 tableAttributeLines[i] = match;
+                parseLines[i] = string.Empty;
+            }
+            else if (i > 0 && MetadataLike.IsMatch(lines[i]) && (lines[i - 1].TrimStart().StartsWith('|') || lines[i - 1].TrimStart().StartsWith('+')))
+            {
+                // Markdig would read this line as another table row; malformed metadata must be an error, not cell text.
+                diagnostics.Add(new("YADG-META-001", "Malformed table attribute metadata '" + lines[i].Trim() + "'; use {#id}, {caption=\"...\"} or {#id caption=\"...\"} with an unreserved ID.", true, $"{location}:{i + 1}:1"));
                 parseLines[i] = string.Empty;
             }
         }
@@ -701,6 +713,22 @@ public static class MarkdownDocumentParser
         {
             if (TableId.IsMatch(InlineText(paragraph.Inline)))
             {
+                return null;
+            }
+
+            var paragraphText = InlineText(paragraph.Inline).Trim();
+
+            if (MetadataLike.IsMatch(paragraphText))
+            {
+                diagnostics.Add(
+                    Positioned(
+                        "YADG-META-001",
+                        "Malformed attribute metadata '" + paragraphText + "'; use {#id}, {caption=\"...\"} or {#id caption=\"...\"} with an unreserved ID.",
+                        block,
+                        location
+                    )
+                );
+
                 return null;
             }
 

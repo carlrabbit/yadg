@@ -18,7 +18,7 @@ Markdown may contain a passive user-authored SVG figure:
 ```
 ````
 
-The language is exact lowercase `svg`. The ID is required and follows the stable figure-ID grammar; the caption is optional. Metadata is read from the actual opening fence line. The body is preserved literally and is not subject to workspace value substitution or rendering. It is embedded as native SVG in DOCX and PPTX using ordinary figure placement and dimensions. PPTX uses the caption or ID as accessibility text and does not add a visible caption.
+The language is exact lowercase `svg`. The ID is optional and, when present, follows the stable figure-ID grammar; the caption is optional. An ID-less svg fence is anonymous: it renders at its source position and is not selectable or listed. Metadata is read from the actual opening fence line. The body is preserved literally and is not subject to workspace value substitution or rendering. It is embedded as native SVG in DOCX and PPTX using ordinary figure placement and dimensions. PPTX uses the caption or ID as accessibility text and does not add a visible caption.
 
 User-authored SVG uses the existing shared passive-SVG validation and embedding boundary. YADG rejects malformed XML, DTDs, active content, external resources and `xml:base`; it does not assess graphic correctness, visual quality, complexity, feature selection or consumer rendering compatibility. Validated source is embedded without rewriting or normalization beyond UTF-8 decoding.
 
