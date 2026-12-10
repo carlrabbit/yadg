@@ -59,6 +59,11 @@ public static class GraphicsRenderer
     {
         ArgumentNullException.ThrowIfNull(body);
 
+        // Private processing keys never reach SVG titles, accessible text or diagnostics; use a neutral source description.
+        figureId = AuthoredIdentity.IsPrivate(figureId)
+            ? AuthoredIdentity.SourceDescription("graphic", sourcePath, sourceLine)
+            : figureId;
+
         GraphicSource source = new(body, figureId, sourcePath, sourceLine);
         var parsed = GraphicParser.Parse(source);
         var diagnostics = parsed.Diagnostics.ToList();

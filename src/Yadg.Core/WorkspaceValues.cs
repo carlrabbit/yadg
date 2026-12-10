@@ -14,7 +14,8 @@ public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
         get; init;
     }
 
-    public string ThematicBreakPolicy { get; init; } = "error";
+    /// <summary>Explicit "error" or "ignore"; null means omitted, resolved per output format at the authoring boundary.</summary>
+    public string? ThematicBreakPolicy { get; init; }
 
     public string CodeInlinePolicy { get; init; } = "style";
 
@@ -350,7 +351,7 @@ public static class WorkspaceValuesParser
         HashSet<string> referenceKeys = new(StringComparer.Ordinal);
         HashSet<string> graphicsKeys = new(StringComparer.Ordinal);
         string? publishPath = null;
-        var thematicBreak = "error";
+        string? thematicBreak = null; // null: format-specific default (DOCX native rule, PPTX error)
         var codeInline = "style";
         bool diagramsAutoDetect = false;
         string? diagramForgeThemePath = null;

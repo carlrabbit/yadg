@@ -64,14 +64,15 @@ public sealed class M0003IntegrationTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "unsupported.md"),
-            "## Bad {#bad}\n\n- parent\n  - nested\n\n| A | B |\n|---|---|\n| 1 | 2 |"
+            "## Bad {#bad}\n\n- parent\n  - nested\n\n| A | B |\n|---|---|\n| 1 | 2 |\n{#bad}"
         );
 
         var invalid = RunCli(workspace.Root, "check");
 
         Assert.NotEqual(0, invalid.ExitCode);
         Assert.DoesNotContain("YADG-LIST-001", invalid.Output);
-        Assert.Contains("YADG-TABLE-001", invalid.Output);
+        // Table IDs are optional now; an explicit ID that collides with another object remains fatal.
+        Assert.Contains("YADG-REF-002", invalid.Output);
 
         File.Delete(Path.Combine(workspace.Root, "unsupported.md"));
 

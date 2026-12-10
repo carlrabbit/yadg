@@ -169,7 +169,7 @@ public static class ValueSubstitution
                 AltText = Resolve(
                     figure.AltText,
                     values,
-                    $"{figure.SourcePath}: figure caption '{figure.Id}'",
+                    $"{figure.SourcePath}: figure caption {AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)}",
                     yolo,
                     diagnostics
                 )

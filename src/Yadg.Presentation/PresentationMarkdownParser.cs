@@ -19,30 +19,19 @@ public static class PresentationMarkdownParser
 
     private static readonly Regex ValidSelector = new("^[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.Compiled);
 
-    private static readonly Regex DiagramForgeInfo = new(
-        "^diagramforge\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    // Optional attribute block for explicit fences: {#id}, {caption="..."} or {#id caption="..."} (shared grammar).
+    private static readonly Regex DiagramForgeInfo = AuthoredIdentity.LabelInfo("diagramforge");
 
-    private static readonly Regex SvgInfo = new(
-        "^svg\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    private static readonly Regex SvgInfo = AuthoredIdentity.LabelInfo("svg");
 
-    private static readonly Regex DiagramInfo = new(
-        "^diagram\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    private static readonly Regex DiagramInfo = AuthoredIdentity.LabelInfo("diagram");
 
-    private static readonly Regex AutoDiagramInfo = new(
-        "^text\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    private static readonly Regex AutoDiagramInfo = AuthoredIdentity.LabelInfo("text");
 
     public static PresentationDocument Parse(
         IEnumerable<PresentationSource> sources,
         string inlineCodePolicy = "style",
-        string thematicBreakPolicy = "error",
+        string? thematicBreakPolicy = null,
         bool yolo = false,
         bool diagramsAutoDetect = false
     )
@@ -370,7 +359,7 @@ public static class PresentationMarkdownParser
 
                 if (block is ThematicBreakBlock)
                 {
-                    if (thematicBreakPolicy == "error")
+                    if ((thematicBreakPolicy ?? "error") == "error")
                     {
                         if (yolo)
                         {
@@ -503,7 +492,7 @@ public static class PresentationMarkdownParser
                             "YADG-SVG-USER-001",
                             match.Success
                                 ? validation.Error ?? "SVG is invalid."
-                                : "SVG fence requires a stable ID and optional caption.",
+                                : "SVG fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}.",
                             true,
                             Location(sourcePath, block.Line)
                         )
@@ -512,10 +501,13 @@ public static class PresentationMarkdownParser
                     return null;
                 }
 
-                var id = match.Groups["id"].Value;
-                var caption = match.Groups["caption"].Success ? match.Groups["caption"].Value : null;
+                var id = AuthoredIdentity.Group(match, "id");
+                var caption = AuthoredIdentity.Group(match, "caption");
 
-                return new PresentationSvgDiagram(svg, caption ?? id, sourcePath, id, caption);
+                // Accessibility text: caption, else the explicit ID, else a neutral source description (never a generated key).
+                var alt = caption ?? id ?? AuthoredIdentity.SourceDescription("SVG diagram", sourcePath, block.Line + 1);
+
+                return new PresentationSvgDiagram(svg, alt, sourcePath, id, caption);
             }
 
             if (sourceLines is not null
@@ -555,7 +547,7 @@ public static class PresentationMarkdownParser
                     diagnostics.Add(
                         new(
                             MarkdownDocumentParser.DiagramForgeFenceCode,
-                            "DiagramForge fence requires exactly a stable ID and optional caption=\"...\" attribute.",
+                            "DiagramForge fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}.",
                             true,
                             Location(sourcePath, block.Line)
                         )
@@ -582,8 +574,8 @@ public static class PresentationMarkdownParser
 
                 return new PresentationDiagramForgeSource(
                     forgeSource,
-                    match.Groups["id"].Value,
-                    match.Groups["caption"].Success ? match.Groups["caption"].Value : null,
+                    AuthoredIdentity.ForObject(AuthoredIdentity.Group(match, "id")),
+                    AuthoredIdentity.Group(match, "caption"),
                     sourcePath,
                     block.Line + 1
                 );
@@ -626,7 +618,7 @@ public static class PresentationMarkdownParser
                     diagnostics.Add(
                         new(
                             "YADG-PPT-DIAGRAM-001",
-                            "Diagram fence requires exactly a stable ID and optional caption=\"...\" attribute.",
+                            "Diagram fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}.",
                             true,
                             Location(sourcePath, block.Line)
                         )
@@ -679,12 +671,14 @@ public static class PresentationMarkdownParser
                     return null;
                 }
 
+                var authoredCaption = AuthoredIdentity.Group(match, "caption");
+
                 return new PresentationSvgDiagram(
                     parsed.Model.Svg,
-                    match.Groups["caption"].Value,
+                    authoredCaption ?? AuthoredIdentity.SourceDescription("diagram", sourcePath, block.Line + 1),
                     sourcePath,
-                    match.Groups["id"].Value,
-                    match.Groups["caption"].Success ? match.Groups["caption"].Value : null
+                    AuthoredIdentity.Group(match, "id"),
+                    authoredCaption
                 );
             }
 
@@ -701,8 +695,8 @@ public static class PresentationMarkdownParser
 
                     if (match.Success)
                     {
-                        id = match.Groups["id"].Value;
-                        caption = match.Groups["caption"].Success ? match.Groups["caption"].Value : null;
+                        id = AuthoredIdentity.Group(match, "id");
+                        caption = AuthoredIdentity.Group(match, "caption");
                         allowed = true;
                     }
                 }

@@ -109,7 +109,7 @@ public enum PresentationSourceKind
 
 public enum PresentationCapability
 {
-    None, Paragraph, Character, Table, BulletNumbering, OrderedNumbering, OutlineLevel, SequenceField, PreparedRow, ContextualFormatting
+    None, Paragraph, Character, Table, BulletNumbering, OrderedNumbering, OutlineLevel, SequenceField, PreparedRow, ContextualFormatting, BottomBorder
 }
 
 public sealed record PresentationResolution(
@@ -870,7 +870,7 @@ public static partial class WordAuthoring
         };
     }
 
-    private static bool IsDeferredBlockRole(string role) => role is "blockquote" or "codeBlock";
+    private static bool IsDeferredBlockRole(string role) => role is "blockquote" or "codeBlock" or "thematicBreak";
 
     private static TemplateMetadata ResolveUsedBlockPresentation(
         TemplateMetadata metadata,
@@ -898,6 +898,12 @@ public static partial class WordAuthoring
             {
                 CollectBlockRoles(block, required);
             }
+        }
+
+        // The optional thematic-break selector has a native default and needs no resolution unless configured.
+        if (!metadata.Styles.ContainsKey("thematicBreak"))
+        {
+            required.Remove("thematicBreak");
         }
 
         Dictionary<string, string> stylesToResolve = new(StringComparer.Ordinal);
@@ -949,6 +955,9 @@ public static partial class WordAuthoring
     {
         switch (block)
         {
+            case YadgThematicBreak:
+                roles.Add("thematicBreak");
+                break;
             case YadgCodeBlock:
                 roles.Add("codeBlock");
                 break;
@@ -2483,6 +2492,7 @@ public static partial class WordAuthoring
                 "ordered" => PresentationCapability.OrderedNumbering,
                 "generatedTable" => PresentationCapability.Table,
                 "codeInline" => PresentationCapability.Character,
+                "thematicBreak" => PresentationCapability.BottomBorder,
                 _ when role.StartsWith("heading", StringComparison.Ordinal) => PresentationCapability.OutlineLevel,
                 "caption" => PresentationCapability.SequenceField,
                 _ => PresentationCapability.Paragraph
@@ -2557,6 +2567,7 @@ public static partial class WordAuthoring
                 "caption" => "builtin:plain-v1",
                 "codeInline" => "builtin:plain-v1",
                 "blockquote" or "codeBlock" => "builtin:plain-v1",
+                "thematicBreak" => "builtin:thematic-break-v1",
                 _ when role.StartsWith("heading", StringComparison.Ordinal) => "builtin:plain-v1",
                 _ => null
             };
@@ -2821,6 +2832,12 @@ public static partial class WordAuthoring
         PresentationCapability capability
     )
     {
+        if (capability == PresentationCapability.BottomBorder)
+        {
+            // A thematic-break style must draw a visible rule itself, directly or through inheritance.
+            return EffectiveBottomBorder(styles, style) is not null;
+        }
+
         if (capability == PresentationCapability.BulletNumbering)
         {
             return GetStyleListCapability(
@@ -3159,7 +3176,7 @@ public static partial class WordAuthoring
             if (!yolo)
             {
                 diagnostics.Add(
-                    new("YADG-FIGURE-008", $"Figure '{figure.Id}' has no validated image asset.", true, location)
+                    new("YADG-FIGURE-008", $"Figure {AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)} has no validated image asset.", true, location)
                 );
             }
 
@@ -3190,7 +3207,7 @@ public static partial class WordAuthoring
             diagnostics.Add(
                 new(
                     "YADG-FIGURE-009",
-                    $"Cannot determine effective text width for figure '{figure.Id}'.",
+                    $"Cannot determine effective text width for figure {AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)}.",
                     true,
                     location
                 )
@@ -3207,6 +3224,109 @@ public static partial class WordAuthoring
         string role,
         string fallback
     ) => metadata.Styles.TryGetValue(role, out var value) ? value : fallback;
+
+    /// <summary>Drawing name: the authored ID, or a neutral source description for anonymous figures (never a generated key).</summary>
+    private static string DrawingName(YadgFigure figure) =>
+        AuthoredIdentity.Describe(figure.Id, "figure", figure.SourcePath, figure.SourceLine);
+
+    /// <summary>
+    /// Native DOCX thematic break: a neutral, empty paragraph whose bottom border spans the containing text area.
+    /// Without a resolved template style it uses the default rule; with one it uses the style's effective bottom border.
+    /// </summary>
+    private static Paragraph CreateThematicBreakParagraph(TemplateMetadata metadata, Styles? styles)
+    {
+        var selectedStyle = metadata.Styles.GetValueOrDefault("thematicBreak");
+
+        var templateBorder = selectedStyle is null || selectedStyle.StartsWith("builtin:", StringComparison.Ordinal)
+            ? null
+            : EffectiveBottomBorder(styles?.Elements<Style>().ToArray() ?? Array.Empty<Style>(), selectedStyle);
+
+        var usesTemplateStyle = templateBorder is not null;
+        var properties = new ParagraphProperties();
+
+        if (usesTemplateStyle)
+        {
+            properties.Append(new ParagraphStyleId { Val = selectedStyle! });
+        }
+
+        // Neutralize inherited list, heading, keep and page-break characteristics of the anchor/style chain.
+        properties.Append(new KeepNext { Val = false });
+        properties.Append(new PageBreakBefore { Val = false });
+        properties.Append(new NumberingProperties(new NumberingLevelReference { Val = 0 }, new NumberingId { Val = 0 }));
+
+        if (usesTemplateStyle)
+        {
+            var between = new BetweenBorder();
+
+            foreach (var attribute in templateBorder!.GetAttributes())
+            {
+                between.SetAttribute(attribute);
+            }
+
+            // The style supplies bottom and spacing; copying its bottom to between keeps adjacent authored rules distinct.
+            properties.Append(new ParagraphBorders(between));
+        }
+        else
+        {
+            properties.Append(
+                new ParagraphBorders(
+                    new BottomBorder { Val = BorderValues.Single, Size = 6U, Space = 1U, Color = "auto" },
+                    new BetweenBorder { Val = BorderValues.Single, Size = 6U, Space = 1U, Color = "auto" }
+                )
+            );
+
+            properties.Append(
+                new SpacingBetweenLines
+                {
+                    Before = "120",
+                    After = "120",
+                    Line = "20",
+                    LineRule = LineSpacingRuleValues.Exact
+                }
+            );
+        }
+
+        properties.Append(new OutlineLevel { Val = 9 });
+
+        return new Paragraph(properties);
+    }
+
+    /// <summary>
+    /// Effective visible bottom paragraph border of a style, including inheritance through basedOn.
+    /// Returns null when the chain has no visible bottom border or an explicit none/zero-size border first.
+    /// </summary>
+    private static BottomBorder? EffectiveBottomBorder(Style[] available, Style? start)
+    {
+        var current = start;
+        HashSet<string> seen = new(StringComparer.Ordinal);
+
+        while (current is not null && current.StyleId?.Value is string id && seen.Add(id))
+        {
+            var bottom = current.StyleParagraphProperties?.ParagraphBorders?.BottomBorder;
+
+            if (bottom is not null)
+            {
+                var border = bottom.Val?.Value;
+                var invisible = border is null
+                    || border == BorderValues.None
+                    || border == BorderValues.Nil
+                    || (bottom.Size?.Value ?? 0U) == 0U;
+
+                return invisible ? null : bottom;
+            }
+
+            var basedOn = current.BasedOn?.Val?.Value;
+
+            current = string.IsNullOrEmpty(basedOn)
+                ? null
+                : available.FirstOrDefault(candidate => candidate.StyleId?.Value == basedOn);
+        }
+
+        return null;
+    }
+
+    private static BottomBorder? EffectiveBottomBorder(Style[] available, string styleId) =>
+        EffectiveBottomBorder(available, available.FirstOrDefault(candidate => candidate.StyleId?.Value == styleId)!);
 
     private static int EffectiveHeadingLevel(
         int sourceLevel,
@@ -3531,7 +3651,7 @@ public static partial class WordAuthoring
                     ? new Paragraph(
                         new Run(
                             new Text(
-                                $"[YADG figure \"{figure.Id}\" unavailable: {BoundExcerpt(figure.AssetPath, 90)}{(string.IsNullOrWhiteSpace(
+                                $"[YADG {AuthoredIdentity.FigureLabel(figure)} unavailable: {BoundExcerpt(figure.AssetPath, 90)}{(string.IsNullOrWhiteSpace(
                                     figure.AltText
                                 )
                                     ? ""
@@ -3553,6 +3673,9 @@ public static partial class WordAuthoring
                     yield return CreateCaption(figure.Id, figure.AltText, "figureCaption", metadata, targets);
                 }
 
+                break;
+            case YadgThematicBreak:
+                yield return CreateThematicBreakParagraph(metadata, styles ?? document.MainDocumentPart?.StyleDefinitionsPart?.Styles);
                 break;
             case YadgDiagram diagram:
                 yield return CreateSvgParagraph(diagram.SvgContent, "anonymous-diagram", anchor, document);
@@ -4171,7 +4294,7 @@ public static partial class WordAuthoring
     {
         if (figure.GeneratedSvg is not null)
         {
-            return CreateSvgParagraph(figure.GeneratedSvg, figure.Id, anchor, document);
+            return CreateSvgParagraph(figure.GeneratedSvg, DrawingName(figure), anchor, document);
         }
 
         var asset = figure.Asset!;
@@ -4191,7 +4314,7 @@ public static partial class WordAuthoring
         Drawing drawing = new(
             new DW.Inline(
                 new DW.Extent { Cx = width, Cy = height },
-                new DW.DocProperties { Id = 0U, Name = figure.Id },
+                new DW.DocProperties { Id = 0U, Name = DrawingName(figure) },
                 new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks { NoChangeAspect = true }),
                 new A.Graphic(
                     new A.GraphicData(
@@ -4613,7 +4736,8 @@ public static partial class WordAuthoring
                 or "caption"
                 or "codeInline"
                 or "blockquote"
-                or "codeBlock")
+                or "codeBlock"
+                or "thematicBreak")
             {
                 if (indent > 2)
                 {
@@ -5474,6 +5598,12 @@ public static partial class WordAuthoring
 
         foreach (var (id, count) in counts)
         {
+            // Private processing keys are never public targets: no bookmark, reference or caption-number lookup.
+            if (AuthoredIdentity.IsPrivate(id))
+            {
+                continue;
+            }
+
             var target = model.FindObject(id);
 
             if (count != 1)

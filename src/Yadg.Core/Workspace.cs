@@ -137,24 +137,7 @@ public static class WorkspaceLoader
                 bool InGraphic(System.Text.RegularExpressions.Match match) =>
                     graphicsLines.Contains(text[..match.Index].Count(character => character == '\n'));
 
-                if (values.ThematicBreakPolicy == "error"
-                    && System.Text.RegularExpressions.Regex.Matches(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$").Cast<System.Text.RegularExpressions.Match>().Any(
-                        match => !InGraphic(match)
-                    ))
-                {
-                    diagnostics.Add(
-                        new(
-                            "YADG-YOLO-MD-001",
-                            "Markdown thematic break omitted; fallback: no thematic-break output.",
-                            false,
-                            source
-                        )
-                        {
-                            IsDegradation = true
-                        }
-                    );
-                }
-
+                // Thematic-break degradations come from the parsed AST (MarkdownDocumentParser), not raw source rescans.
                 if (values.CodeInlinePolicy == "error"
                     && System.Text.RegularExpressions.Regex.Matches(text, @"(?<!`)`[^`\r\n]+`(?!`)").Cast<System.Text.RegularExpressions.Match>().Any(
                         match => !InGraphic(match)
@@ -207,9 +190,10 @@ public static class WorkspaceLoader
                 var result = MarkdownDocumentParser.Parse(
                     File.ReadAllText(path),
                     path,
-                    yolo && values.ThematicBreakPolicy == "error" ? "ignore" : values.ThematicBreakPolicy,
+                    values.ThematicBreakPolicy,
                     yolo && values.CodeInlinePolicy == "error" ? "ignore" : values.CodeInlinePolicy,
-                    values.DiagramsAutoDetect
+                    values.DiagramsAutoDetect,
+                    yolo
                 );
 
                 if (result.Document is not null)

@@ -32,8 +32,13 @@ public sealed class M0014FocusedTests
         Assert.Equal("Flow", figure.AltText);
         Assert.NotNull(figure.GeneratedSvg);
 
+        // Bare fences are anonymous figures with a private processing key (never a public ID).
+        var anonymous = MarkdownDocumentParser.Parse($"```diagram\n{NestedBoxes}\n```", "content.md");
+
+        Assert.True(anonymous.IsValid, string.Join(Environment.NewLine, anonymous.Diagnostics));
+        Assert.StartsWith("_auto-", Assert.IsType<YadgFigure>(Assert.Single(anonymous.Document!.Blocks)).Id, StringComparison.Ordinal);
+
         foreach (var info in new[] {
-            "diagram",
             "diagram {#bad extra=\"x\"}",
             "Diagram {#flow}",
             "diagram {#flow caption=\"x\" extra=\"y\"}"

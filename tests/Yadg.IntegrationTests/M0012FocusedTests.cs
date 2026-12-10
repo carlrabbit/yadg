@@ -12,10 +12,16 @@ public sealed class M0012FocusedTests
     [Fact]
     public void Markdown_policies_keep_defaults_and_preserve_ignored_inline_code_text()
     {
+        // An omitted thematic-break policy renders a native DOCX rule; only explicit error reports it.
         var defaults = MarkdownDocumentParser.Parse("---", "content.md");
 
-        Assert.Contains(defaults.Diagnostics, d => d.Code == "YADG-MD-UNSUPPORTED");
-        Assert.Contains(defaults.Diagnostics, d => d.Location == "content.md:1:1");
+        Assert.DoesNotContain(defaults.Diagnostics, d => d.IsError);
+        Assert.Contains(defaults.Document!.Blocks, block => block is YadgThematicBreak);
+
+        var explicitError = MarkdownDocumentParser.Parse("---", "content.md", "error");
+
+        Assert.Contains(explicitError.Diagnostics, d => d.Code == "YADG-MD-UNSUPPORTED");
+        Assert.Contains(explicitError.Diagnostics, d => d.Location == "content.md:1:1");
 
         var codeError = MarkdownDocumentParser.Parse(
             "first line\n\nA `code` span.",
@@ -53,7 +59,8 @@ public sealed class M0012FocusedTests
         List<Diagnostic> diagnostics = new();
         var defaults = WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\n---\n", "YADG.md", diagnostics);
 
-        Assert.Equal("error", defaults.ThematicBreakPolicy);
+        // Omitted means format-specific default (null), not an explicit error.
+        Assert.Null(defaults.ThematicBreakPolicy);
         Assert.Equal("style", defaults.CodeInlinePolicy);
 
         diagnostics.Clear();
@@ -1170,7 +1177,11 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        // An explicit error policy makes the thematic break a YOLO degradation; an omitted policy renders natively.
+        File.WriteAllText(
+            Path.Combine(fixture.Root, "YADG.md"),
+            "---\nyadg:\n  version: 1\nmarkdown:\n  thematicBreak: error\n---\n"
+        );
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),

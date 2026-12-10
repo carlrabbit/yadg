@@ -540,7 +540,7 @@ public static class Program
 
         Option<string?> id = new("--id")
         {
-            Description = "Exact graphic figure ID; omitted only when there is one candidate."
+            Description = "Explicit graphic fence ID (an authored {#id}); omit when the source has exactly one graphic fence."
         };
 
         Option<FileInfo?> config = new("--config")
@@ -679,9 +679,11 @@ public static class Program
                     }
                 }
 
-                var duplicate = candidates.GroupBy(item => item.Id, StringComparer.Ordinal).FirstOrDefault(
-                    group => group.Count() > 1
-                );
+                // Only explicit IDs can be duplicated or selected; anonymous fences carry private processing keys.
+                var duplicate = candidates.Where(item => item.AuthoredId is not null).GroupBy(
+                    item => item.AuthoredId!,
+                    StringComparer.Ordinal
+                ).FirstOrDefault(group => group.Count() > 1);
 
                 if (duplicate is not null)
                 {
@@ -706,18 +708,30 @@ public static class Program
                     return;
                 }
 
+                if (selectedId is not null && !AuthoredIdentity.IsAuthoredIdSyntax(selectedId))
+                {
+                    Console.Error.WriteLine(
+                        $"error YADG-GRAPHIC-CLI-001: --id '{selectedId}' is not a valid explicit graphic ID."
+                    );
+
+                    fail();
+                    return;
+                }
+
                 var selected = selectedId is null
                     ? candidates.Count == 1
                         ? candidates[0]
                         : null
-                    : candidates.SingleOrDefault(candidate => candidate.Id == selectedId);
+                    : candidates.SingleOrDefault(candidate => candidate.AuthoredId == selectedId);
 
                 if (selected is null)
                 {
                     Console.Error.WriteLine(
                         selectedId is null
-                            ? $"error YADG-GRAPHIC-CLI-001: Source contains {candidates.Count} graphic fences; supply --id to select exactly one."
-                            : $"error YADG-GRAPHIC-CLI-001: No graphic fence has ID '{selectedId}'."
+                            ? candidates.Count == 0
+                                ? "error YADG-GRAPHIC-CLI-001: Source contains no graphic fence."
+                                : $"error YADG-GRAPHIC-CLI-001: Source contains {candidates.Count} graphic fences. Add an explicit ID such as {{#id}} to the desired fence and pass --id id, or put that single fence in its own file."
+                            : $"error YADG-GRAPHIC-CLI-001: No graphic fence has explicit ID '{selectedId}'. Only fences with an authored {{#id}} can be selected."
                     );
 
                     fail();
@@ -819,7 +833,9 @@ public static class Program
                 }
 
                 Console.WriteLine(
-                    $"graphics preview: rendered '{selected.Id}' to {target} ({result.Dimensions!.Width.ToString(
+                    $"graphics preview: rendered {(selected.AuthoredId is { } authoredId
+                        ? $"'{authoredId}'"
+                        : AuthoredIdentity.SourceDescription("graphic", input, selected.OpeningLine))} to {target} ({result.Dimensions!.Width.ToString(
                         System.Globalization.CultureInfo.InvariantCulture
                     )} x {result.Dimensions.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)})"
                 );
@@ -955,7 +971,7 @@ public static class Program
 
                 PrintDiagnostics(diagnostics, loaded.Root);
 
-                var refs = loaded.Document.References.Count + loaded.Document.Tables.Count + loaded.Document.Figures.Count;
+                var refs = PublicReferenceCount(loaded.Document);
 
                 if (diagnostics.Any(d => d.IsError))
                 {
@@ -1991,9 +2007,15 @@ public static class Program
             try
             {
                 var text = File.ReadAllText(source);
-                var thematic = yolo && values.ThematicBreakPolicy == "error" ? "ignore" : values.ThematicBreakPolicy;
                 var codePolicy = yolo && values.CodeInlinePolicy == "error" ? "ignore" : values.CodeInlinePolicy;
-                var parsed = MarkdownDocumentParser.Parse(text, source, thematic, codePolicy, values.DiagramsAutoDetect);
+                var parsed = MarkdownDocumentParser.Parse(
+                    text,
+                    source,
+                    values.ThematicBreakPolicy,
+                    codePolicy,
+                    values.DiagramsAutoDetect,
+                    yolo
+                );
 
                 if (parsed.Document is not null)
                 {
@@ -2015,29 +2037,6 @@ public static class Program
 
                 bool InGraphic(System.Text.RegularExpressions.Match match) =>
                     graphicsLines.Contains(text[..match.Index].Count(character => character == '\n'));
-
-                if (yolo && values.ThematicBreakPolicy == "error")
-                {
-                    foreach (var match in System.Text.RegularExpressions.Regex.Matches(
-                        text,
-                        @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$"
-                    ).Cast<System.Text.RegularExpressions.Match>().Where(
-                        match => !InGraphic(match)
-                    ))
-                    {
-                        diagnostics.Add(
-                            new(
-                                "YADG-YOLO-MD-001",
-                                "Markdown thematic break omitted; fallback: no thematic-break output.",
-                                false,
-                                source
-                            )
-                            {
-                                IsDegradation = true
-                            }
-                        );
-                    }
-                }
 
                 if (yolo && values.CodeInlinePolicy == "error")
                 {
@@ -2881,21 +2880,30 @@ public static class Program
 
         Console.WriteLine("References");
 
-        foreach (var id in workspace.Document.References.Keys.OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var id in PublicIds(workspace.Document.References.Keys))
         {
             Console.WriteLine($"  {id}  section");
         }
 
-        foreach (var id in workspace.Document.Tables.Keys.OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var id in PublicIds(workspace.Document.Tables.Keys))
         {
             Console.WriteLine($"  {id}  table");
         }
 
-        foreach (var id in workspace.Document.Figures.Keys.OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var id in PublicIds(workspace.Document.Figures.Keys))
         {
             Console.WriteLine($"  {id}  figure");
         }
     }
+
+    /// <summary>Authored IDs only, in stable order; private processing keys are never listed or selectable.</summary>
+    private static IEnumerable<string> PublicIds(IEnumerable<string> keys) =>
+        keys.Where(key => AuthoredIdentity.PublicId(key) is not null).OrderBy(x => x, StringComparer.Ordinal);
+
+    private static int PublicReferenceCount(YadgDocument document) =>
+        PublicIds(document.References.Keys).Count()
+        + PublicIds(document.Tables.Keys).Count()
+        + PublicIds(document.Figures.Keys).Count();
 
     private static Command CreateInitCommand(Action fail)
     {
@@ -2958,7 +2966,7 @@ public static class Program
                     # values:
                     #   release: "1.2"
                     # markdown:
-                    #   thematicBreak: error
+                    #   # thematicBreak: error|ignore  (omit for format defaults: DOCX native rule, PPTX error)
                     #   codeInline: style
                     # diagrams:
                     #   autoDetect: false

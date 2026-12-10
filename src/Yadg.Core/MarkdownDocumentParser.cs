@@ -23,36 +23,34 @@ public static class MarkdownDocumentParser
     );
 
     private static readonly Regex TableId = new(
-        "^\\s*\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\\\"(?<caption>[^\\\"]*)\\\")?\\}\\s*$",
+        "^\\s*" + AuthoredIdentity.AttributeBlockPattern + "\\s*$",
         RegexOptions.Compiled
     );
 
+    // Standalone local image block: optional trailing {#id}; no title, caption attribute, or inline content.
     private static readonly Regex FigureLine = new(
-        "^\\s*!\\[(?<alt>.*?)\\]\\((?<path>[^\\s\\)]+)(?:\\s+\"(?<title>[^\"]*)\")?\\)\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)\\}\\s*$",
+        "^\\s*!\\[(?<alt>.*?)\\]\\((?<path>[^\\s\\)]+)(?:\\s+\"(?<title>[^\"]*)\")?\\)(?:\\{#(?<id>" + AuthoredIdentity.IdPattern + ")\\})?\\s*$",
         RegexOptions.Compiled
     );
 
-    private static readonly Regex DiagramForgeInfo = new(
-        "^diagramforge\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    private static readonly Regex DiagramForgeInfo = AuthoredIdentity.LabelInfo("diagramforge");
 
-    private static readonly Regex DiagramInfo = new(
-        "^diagram\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    private static readonly Regex DiagramInfo = AuthoredIdentity.LabelInfo("diagram");
 
-    private static readonly Regex TextDiagramInfo = new(
-        "^text\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-        RegexOptions.Compiled
-    );
+    private static readonly Regex TextDiagramInfo = AuthoredIdentity.LabelInfo("text");
 
+    private static readonly Regex SvgInfo = AuthoredIdentity.LabelInfo("svg");
+
+
+    /// <param name="thematicBreakPolicy">Explicit "error" or "ignore"; null selects the DOCX default (native rule).</param>
+    /// <param name="yolo">Best-effort recovery: explicit error breaks are omitted with one degradation each.</param>
     public static ParseResult Parse(
         string markdown,
         string location = "<input>",
-        string thematicBreakPolicy = "error",
+        string? thematicBreakPolicy = null,
         string codeInlinePolicy = "style",
-        bool diagramsAutoDetect = false
+        bool diagramsAutoDetect = false,
+        bool yolo = false
     )
     {
         var pipeline = new MarkdownPipelineBuilder().UsePipeTables().UseGridTables().UseGenericAttributes().UseEmphasisExtras(
@@ -102,14 +100,8 @@ public static class MarkdownDocumentParser
                     : null)
             ).ToArray();
 
-        var figureMetadata = lines.Select(line => FigureLine.Match(line)).Where(m => m.Success)
-            .Select(
-                m => (Id: m.Groups["id"].Value, Alt: m.Groups["alt"].Value, Path: m.Groups["path"].Value, HasTitle: m.Groups["title"].Success)
-            ).ToArray();
-
         List<YadgBlock> blocks = new();
         int headingOrdinal = 0;
-        int figureOrdinal = 0;
         var astBlocks = ast.ToArray();
         HashSet<int> attachedTableAttributeLines = new();
 
@@ -156,8 +148,8 @@ public static class MarkdownDocumentParser
 
                 if (attrMatch.Success)
                 {
-                    id ??= attrMatch.Groups["id"].Value;
-                    caption ??= attrMatch.Groups["caption"].Success ? attrMatch.Groups["caption"].Value : null;
+                    id ??= AuthoredIdentity.Group(attrMatch, "id");
+                    caption ??= AuthoredIdentity.Group(attrMatch, "caption");
                 }
 
                 var convertedTable = ConvertTable(table, id, caption, diagnostics, location, codeInlinePolicy);
@@ -176,12 +168,11 @@ public static class MarkdownDocumentParser
                 location,
                 headingMetadata,
                 ref headingOrdinal,
-                figureMetadata,
-                ref figureOrdinal,
                 thematicBreakPolicy,
                 codeInlinePolicy,
                 diagramsAutoDetect,
-                lines
+                lines,
+                yolo
             );
 
             if (converted is not null)
@@ -199,13 +190,6 @@ public static class MarkdownDocumentParser
                     true,
                     $"{location}:{attributeLine + 1}:1"
                 )
-            );
-        }
-
-        if (figureMetadata.Any(f => f.HasTitle))
-        {
-            diagnostics.Add(
-                new("YADG-FIGURE-001", "Markdown image titles are unsupported for M0003 figures.", true, location)
             );
         }
 
@@ -343,33 +327,44 @@ public static class MarkdownDocumentParser
         string location,
         IReadOnlyList<(string Text, string? Id)> headings,
         ref int headingOrdinal,
-        IReadOnlyList<(string Id, string Alt, string Path, bool HasTitle)> figures,
-        ref int figureOrdinal,
-        string thematicBreakPolicy,
+        string? thematicBreakPolicy,
         string codeInlinePolicy,
         bool diagramsAutoDetect,
-        string[] sourceLines
+        string[] sourceLines,
+        bool yolo = false
     )
     {
         if (block is ThematicBreakBlock)
         {
-            if (thematicBreakPolicy == "error")
+            // The AST node is the oracle: literal markers, Setext underlines, list markers and fenced bodies never reach here.
+            switch (thematicBreakPolicy ?? "render")
             {
-                var line = Array.FindIndex(
-                    sourceLines,
-                    value => Regex.IsMatch(value, @"^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$")
-                );
+                case "ignore":
+                    return null;
+                case "error" when yolo:
+                    diagnostics.Add(
+                        Positioned(
+                            "YADG-YOLO-MD-001",
+                            "Markdown thematic break omitted; fallback: no thematic-break output.",
+                            block,
+                            location
+                        ) with
+                        {
+                            IsError = false,
+                            IsDegradation = true
+                        }
+                    );
 
-                var position = line >= 0
-                    ? $"{location}:{line + 1}:{sourceLines[line].IndexOfAny(new[] { '*', '-', '_' }) + 1}"
-                    : location;
+                    return null;
+                case "error":
+                    diagnostics.Add(
+                        Positioned("YADG-MD-UNSUPPORTED", "Unsupported Markdown construct 'thematic break'.", block, location)
+                    );
 
-                diagnostics.Add(
-                    new("YADG-MD-UNSUPPORTED", "Unsupported Markdown construct 'thematic break'.", true, position)
-                );
+                    return null;
+                default:
+                    return new YadgThematicBreak();
             }
-
-            return null;
         }
 
         if (block is LinkReferenceDefinitionGroup)
@@ -424,12 +419,11 @@ public static class MarkdownDocumentParser
                     location,
                     Array.Empty<(string, string?)>(),
                     ref nestedHeadingOrdinal,
-                    figures,
-                    ref figureOrdinal,
                     thematicBreakPolicy,
                     codeInlinePolicy,
                     diagramsAutoDetect,
-                    sourceLines
+                    sourceLines,
+                    yolo
                 );
 
                 if (converted is not null)
@@ -474,7 +468,7 @@ public static class MarkdownDocumentParser
                     diagnostics.Add(
                         Positioned(
                             "YADG-DIAGRAM-001",
-                            "Diagram fence requires exactly a stable ID and optional caption=\"...\" attribute.",
+                            "Diagram fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}.",
                             block,
                             location
                         )
@@ -523,13 +517,14 @@ public static class MarkdownDocumentParser
                 }
 
                 return new YadgFigure(
-                    diagramMetadata.Groups["id"].Value,
-                    diagramMetadata.Groups["caption"].Value,
+                    AuthoredIdentity.ForObject(AuthoredIdentity.Group(diagramMetadata, "id")),
+                    AuthoredIdentity.Group(diagramMetadata, "caption") ?? string.Empty,
                     "<generated-diagram.svg>",
                     location
                 )
                 {
-                    GeneratedSvg = parsed.Model.Svg
+                    GeneratedSvg = parsed.Model.Svg,
+                    SourceLine = block.Line + 1
                 };
             }
 
@@ -541,6 +536,7 @@ public static class MarkdownDocumentParser
             {
                 string? id = null;
                 string? caption = null;
+                var hasMetadata = false;
 
                 if (language == "text" && arguments.Length > 0)
                 {
@@ -548,11 +544,9 @@ public static class MarkdownDocumentParser
 
                     if (candidateMetadata.Success)
                     {
-                        id = candidateMetadata.Groups["id"].Value;
-
-                        caption = candidateMetadata.Groups["caption"].Success
-                            ? candidateMetadata.Groups["caption"].Value
-                            : null;
+                        hasMetadata = true;
+                        id = AuthoredIdentity.Group(candidateMetadata, "id");
+                        caption = AuthoredIdentity.Group(candidateMetadata, "caption");
                     }
                     else
                     {
@@ -564,11 +558,17 @@ public static class MarkdownDocumentParser
 
                 if (parsed.Success && parsed.Model!.HasStrongGeometry)
                 {
-                    if (id is not null)
+                    if (hasMetadata)
                     {
-                        return new YadgFigure(id, caption ?? string.Empty, "<generated-diagram.svg>", location)
+                        return new YadgFigure(
+                            AuthoredIdentity.ForObject(id),
+                            caption ?? string.Empty,
+                            "<generated-diagram.svg>",
+                            location
+                        )
                         {
-                            GeneratedSvg = parsed.Model.Svg
+                            GeneratedSvg = parsed.Model.Svg,
+                            SourceLine = block.Line + 1
                         };
                     }
 
@@ -612,11 +612,7 @@ public static class MarkdownDocumentParser
 
             if (string.Equals(language, "svg", StringComparison.Ordinal))
             {
-                var match = Regex.Match(
-                    info,
-                    "^svg\\s+\\{#(?<id>[A-Za-z][A-Za-z0-9_-]*)(?:\\s+caption=\"(?<caption>[^\"]*)\")?\\}$",
-                    RegexOptions.CultureInvariant
-                );
+                var match = SvgInfo.Match(info);
 
                 var body = fenced.Lines.ToString();
                 var validation = GeneratedSvgValidator.Validate(body);
@@ -628,7 +624,7 @@ public static class MarkdownDocumentParser
                             "YADG-SVG-USER-001",
                             match.Success
                                 ? validation.Error ?? "SVG is invalid."
-                                : "SVG fence requires a stable ID and optional caption. Example: svg {#figure caption=\"Caption\"}.",
+                                : "SVG fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}. Example: svg {caption=\"Caption\"}.",
                             block,
                             location
                         )
@@ -637,7 +633,12 @@ public static class MarkdownDocumentParser
                     return null;
                 }
 
-                return new YadgFigure(match.Groups["id"].Value, match.Groups["caption"].Value, "<user-svg>", location)
+                return new YadgFigure(
+                    AuthoredIdentity.ForObject(AuthoredIdentity.Group(match, "id")),
+                    AuthoredIdentity.Group(match, "caption") ?? string.Empty,
+                    "<user-svg>",
+                    location
+                )
                 {
                     GeneratedSvg = body,
                     SourceLine = block.Line + 1
@@ -656,7 +657,7 @@ public static class MarkdownDocumentParser
                 diagnostics.Add(
                     Positioned(
                         DiagramForgeFenceCode,
-                        "DiagramForge fence requires exactly a stable ID and optional caption=\"...\" attribute.",
+                        "DiagramForge fence metadata must be omitted or use {#id}, {caption=\"...\"} or {#id caption=\"...\"}.",
                         block,
                         location
                     )
@@ -679,8 +680,8 @@ public static class MarkdownDocumentParser
 
             // The opening fence line is kept separately from the real file path so native diagnostics can name the exact fence.
             return new YadgFigure(
-                forgeMetadata.Groups["id"].Value,
-                forgeMetadata.Groups["caption"].Value,
+                AuthoredIdentity.ForObject(AuthoredIdentity.Group(forgeMetadata, "id")),
+                AuthoredIdentity.Group(forgeMetadata, "caption") ?? string.Empty,
                 "<generated-diagramforge.svg>",
                 location,
                 null,
@@ -703,25 +704,48 @@ public static class MarkdownDocumentParser
 
             if (image is not null)
             {
-                if (figureOrdinal >= figures.Count)
+                // Block figure syntax is matched against this paragraph's own source line, never a global ordinal.
+                var imageLine = block.Line >= 0 && block.Line < sourceLines.Length ? sourceLines[block.Line] : string.Empty;
+                var figureMatch = FigureLine.Match(imageLine);
+
+                // A continuation line (soft or hard break) makes the paragraph mixed content, which is not a block figure.
+                var multiLine = paragraph.Inline?.OfType<LineBreakInline>().Any() == true;
+
+                if (!figureMatch.Success || multiLine)
                 {
                     diagnostics.Add(
                         Positioned(
                             "YADG-FIGURE-002",
-                            "Images must use block figure syntax with a stable ID.",
+                            "Images must be standalone block paragraphs: write ![alt](path) or ![alt](path){#id}.",
+                            block,
+                            location
+                        )
+                    );
+
+                    return null;
+                }
+
+                if (figureMatch.Groups["title"].Success)
+                {
+                    diagnostics.Add(
+                        Positioned(
+                            "YADG-FIGURE-001",
+                            "Markdown image titles are unsupported for M0003 figures.",
                             block,
                             location
                         )
                     );
                 }
-                else
+
+                return new YadgFigure(
+                    AuthoredIdentity.ForObject(figureMatch.Groups["id"].Success ? figureMatch.Groups["id"].Value : null),
+                    figureMatch.Groups["alt"].Value,
+                    figureMatch.Groups["path"].Value,
+                    location
+                )
                 {
-                    var figure = figures[figureOrdinal++];
-
-                    return new YadgFigure(figure.Id, figure.Alt, figure.Path, location);
-                }
-
-                return null;
+                    SourceLine = block.Line + 1
+                };
             }
 
             return new YadgParagraph(ConvertInlines(paragraph.Inline, diagnostics, location, codeInlinePolicy));
@@ -741,26 +765,15 @@ public static class MarkdownDocumentParser
 
     internal static YadgTable? ConvertTable(
         Table table,
-        string? id,
+        string? authoredId,
         string? caption,
         List<Diagnostic> diagnostics,
         string location,
         string codeInlinePolicy
     )
     {
-        if (string.IsNullOrWhiteSpace(id))
-        {
-            diagnostics.Add(
-                Positioned(
-                    "YADG-TABLE-001",
-                    "Every pipe or grid table must be immediately followed by a stable-ID attribute line.",
-                    table,
-                    location
-                )
-            );
-
-            return null;
-        }
+        // An omitted ID is a private processing key; only an explicit ID is public.
+        var id = AuthoredIdentity.ForObject(string.IsNullOrWhiteSpace(authoredId) ? null : authoredId);
 
         var rows = table.OfType<TableRow>().ToArray();
 
@@ -1131,7 +1144,7 @@ public static class MarkdownDocumentParser
         string location
     )
     {
-        if (node.Line < 1)
+        if (node.Line < 0)
         {
             return new(code, message, true, location);
         }

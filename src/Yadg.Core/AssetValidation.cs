@@ -50,7 +50,7 @@ public static class AssetValidation
                             IsError = false,
                             IsDegradation = true,
                             Code = "YADG-YOLO-FIGURE-001",
-                            Message = $"Figure '{figure.Id}' asset is unavailable; fallback: visible figure placeholder."
+                            Message = $"{AuthoredIdentity.Name(figure.Id, "figure", figure.SourcePath, figure.SourceLine)} asset is unavailable; fallback: visible figure placeholder."
                         }
                         : result.Diagnostic!
                 );
