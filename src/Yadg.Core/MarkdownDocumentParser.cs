@@ -88,10 +88,20 @@ public static class MarkdownDocumentParser
                 tableAttributeLines[i] = match;
                 parseLines[i] = string.Empty;
             }
-            else if (i > 0 && MetadataLike.IsMatch(lines[i]) && (lines[i - 1].TrimStart().StartsWith('|') || lines[i - 1].TrimStart().StartsWith('+')))
+            else if (i > 0
+                && MetadataLike.IsMatch(lines[i])
+                && (lines[i - 1].TrimStart().StartsWith('|') || lines[i - 1].TrimStart().StartsWith('+')))
             {
                 // Markdig would read this line as another table row; malformed metadata must be an error, not cell text.
-                diagnostics.Add(new("YADG-META-001", "Malformed table attribute metadata '" + lines[i].Trim() + "'; use {#id}, {caption=\"...\"} or {#id caption=\"...\"} with an unreserved ID.", true, $"{location}:{i + 1}:1"));
+                diagnostics.Add(
+                    new(
+                        "YADG-META-001",
+                        "Malformed table attribute metadata '" + lines[i].Trim() + "'; use {#id}, {caption=\"...\"} or {#id caption=\"...\"} with an unreserved ID.",
+                        true,
+                        $"{location}:{i + 1}:1"
+                    )
+                );
+
                 parseLines[i] = string.Empty;
             }
         }

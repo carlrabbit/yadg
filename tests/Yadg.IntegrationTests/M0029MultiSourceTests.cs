@@ -52,7 +52,12 @@ public sealed class M0029MultiSourceTests
         var grid = firstText.IndexOf("Anonymous grid table", StringComparison.Ordinal);
         var interfaces = firstText.IndexOf("Interfaces", StringComparison.Ordinal);
 
-        Assert.True(pipe >= 0 && pipe < grid && grid < interfaces, firstText);
+        Assert.True(
+            pipe >= 0
+                && pipe < grid
+                && grid < interfaces,
+            firstText
+        );
 
         // The uncaptioned anonymous table keeps its content but adds no caption text.
         Assert.Contains("Solo", firstText, StringComparison.Ordinal);
@@ -72,7 +77,9 @@ public sealed class M0029MultiSourceTests
         Assert.DoesNotContain("_auto-", package, StringComparison.Ordinal);
 
         var bookmarks = document.MainDocumentPart.Document.Descendants<BookmarkStart>()
-            .Select(bookmark => bookmark.Name?.Value ?? string.Empty)
+            .Select(
+                bookmark => bookmark.Name?.Value ?? string.Empty
+            )
             .ToList();
 
         Assert.All(bookmarks, name => Assert.DoesNotContain("auto", name, StringComparison.OrdinalIgnoreCase));
@@ -144,6 +151,7 @@ public sealed class M0029MultiSourceTests
                     StyleName = new StyleName { Val = "HTML Preformatted" },
                 }
             );
+
             template.MainDocumentPart.Document.Save();
         }
 
@@ -183,7 +191,9 @@ public sealed class M0029MultiSourceTests
         return string.Join(
             "\n",
             document.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>()
-                .Select(text => text.Text)
+                .Select(
+                    text => text.Text
+                )
         );
     }
 
@@ -194,12 +204,14 @@ public sealed class M0029MultiSourceTests
         return string.Concat(
             archive.Entries
                 .Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal))
-                .Select(entry =>
-                {
-                    using var reader = new StreamReader(entry.Open());
+                .Select(
+                    entry =>
+                    {
+                        using StreamReader reader = new(entry.Open());
 
-                    return reader.ReadToEnd();
-                })
+                        return reader.ReadToEnd();
+                    }
+                )
         );
     }
 }
