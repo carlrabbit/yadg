@@ -124,49 +124,49 @@ Update starter init commented config guidance (do not actively set error) and ex
 
 ### Delivered capability
 
-- DOCX thematic breaks render as native bordered paragraphs (no heading, list or outline semantics) by default. PPTX keeps its error policy; explicit \markdown.thematicBreak: error|ignore\ applies to both formats.
-- Optional \styles.thematicBreak\ template role binds a paragraph style whose effective bottom border supplies the rule (basedOn inheritance). Missing or borderless selectors are strict errors; YOLO falls back to the native rule with one degradation.
-- Stable IDs are optional for pipe/grid tables, standalone local images, and explicit diagram/diagramforge/graphic/svg fences. Caption-only metadata is supported. Anonymous objects use private keys that are excluded from \check --list\, counts, Word bookmarks, preview selection and user-facing text.
-- \graphics preview\ needs no \--id\ for a single fence; with several fences an explicit ID selects one, and ambiguous or duplicate-ID sources fail without writing output.
+- DOCX thematic breaks render as native bordered paragraphs (no heading, list or outline semantics) by default. PPTX keeps its error policy; explicit `markdown.thematicBreak: error|ignore` applies to both formats.
+- Optional `styles.thematicBreak` template role binds a paragraph style whose effective bottom border supplies the rule (basedOn inheritance). Missing or borderless selectors are strict errors; YOLO falls back to the native rule with one degradation.
+- Stable IDs are optional for pipe/grid tables, standalone local images, and explicit diagram/diagramforge/graphic/svg fences. Caption-only metadata is supported. Anonymous objects use private keys that are excluded from `check --list`, counts, Word bookmarks, preview selection and user-facing text.
+- `graphics preview` needs no `--id` for a single fence; with several fences an explicit ID selects one, and ambiguous or duplicate-ID sources fail without writing output.
 
 ### Obligation dispositions
 
 | ID | Disposition | Evidence and remaining work |
 |---|---|---|
-| AC-01 | done | Default and custom-style outputs authored, \OpenXmlValidator\ reports zero errors (test \M0029TemplateStyleTests\), Word COM opened and exported, LibreOffice Writer rendered. Remaining: the milestone's Word-origin m0021 template was not used; the check used a synthetic template. |
-| AC-02 | done, with limits | Direct PPTX: omitted fails at the break (\YADG-PPT-MD-019\) and writes no output; \ignore\ is valid; \--yolo\ is valid with one \YADG-YOLO-MD-001\. Mixed showcase copy: default fails only the PPTX side; explicit \ignore\ is valid for both formats. Not run: prior-output hash comparison for a YOLO workspace build. |
+| AC-01 | done | Default and custom-style outputs authored, `OpenXmlValidator` reports zero errors (test `M0029TemplateStyleTests`), Word COM opened and exported, LibreOffice Writer rendered. Remaining: the milestone's Word-origin m0021 template was not used; the check used a synthetic template. |
+| AC-02 | done, with limits | Direct PPTX: omitted fails at the break (`YADG-PPT-MD-019`) and writes no output; `ignore` is valid; `--yolo` is valid with one `YADG-YOLO-MD-001`. Mixed showcase copy: default fails only the PPTX side; explicit `ignore` is valid for both formats. Not run: prior-output hash comparison for a YOLO workspace build. |
 | AC-03 | in progress | Anonymous pipe table, caption-only table and anonymous figure built and checked. Not run: the two-table grid/pipe multi-source fixture, reference-override suppression, run-twice determinism, and the full parser negative set (duplicate IDs across types/files, invalid SVG, missing raster). |
-| AC-04 | in progress | Caption-only explicit fence in the showcase deck and a bare \diagram\ fence in the test suite are valid. Not run: PPTX image-slide structural inspection of anonymous explicit producers and literal-marker exclusion across formats. |
-| AC-05 | in progress | \check --list\ excludes private keys; no key appears in the built DOCX, PPTX or SVG output (scans of the showcase build and synthetic outputs). Not run: per-occurrence uniqueness after merges and section selection, run-twice comparison, and native caption SEQ inspection for anonymous captions. |
-| AC-06 | in progress | Verified: single anonymous fence renders; ambiguous mixed source fails; explicit \--id\ selects the intended fence; reserved private ID rejected; duplicate explicit ID fatal with no output. Not run: literal-marker exclusion in preview and PPTX preview combinations. |
-| DOC-01 | in progress | Updated: STRUCTURED-CONTENT, AUTHORING-EXPERIENCE, CROSS-FORMAT-AUTHORING, TEXT-DIAGRAMS, PRESENTATION-TEXT-DIAGRAMS, TEMPLATE-STYLES; user docs MARKDOWN-AUTHORING, CONFIGURATION, NATIVE-GRAPHICS, COMMAND-LINE, GETTING-STARTED, BOX-DIAGRAMS, TROUBLESHOOTING; CHANGELOG \[Unreleased]\; starter init guidance. Showcase: thematic break added to one DOCX chapter, policy line commented to the format default, unreferenced table and figure IDs removed, one PPTX fence made caption-only; binary templates unchanged. Not updated: DOCX-TEMPLATE-AUTHORING, PRESENTATIONS, AUTHORING, docs/specs NATIVE-GRAPHICS, TEMPLATE-PRESENTATION, CLI-CONTRACT, WORD-REFERENCES and docs/SPECS.md. Atlas inventory untouched. |
+| AC-04 | in progress | Caption-only explicit fence in the showcase deck and a bare `diagram` fence in the test suite are valid. Not run: PPTX image-slide structural inspection of anonymous explicit producers and literal-marker exclusion across formats. |
+| AC-05 | in progress | `check --list` excludes private keys; no key appears in the built DOCX, PPTX or SVG output (scans of the showcase build and synthetic outputs). Not run: per-occurrence uniqueness after merges and section selection, run-twice comparison, and native caption SEQ inspection for anonymous captions. |
+| AC-06 | in progress | Verified: single anonymous fence renders; ambiguous mixed source fails; explicit `--id` selects the intended fence; reserved private ID rejected; duplicate explicit ID fatal with no output. Not run: literal-marker exclusion in preview and PPTX preview combinations. |
+| DOC-01 | in progress | Updated: STRUCTURED-CONTENT, AUTHORING-EXPERIENCE, CROSS-FORMAT-AUTHORING, TEXT-DIAGRAMS, PRESENTATION-TEXT-DIAGRAMS, TEMPLATE-STYLES; user docs MARKDOWN-AUTHORING, CONFIGURATION, NATIVE-GRAPHICS, COMMAND-LINE, GETTING-STARTED, BOX-DIAGRAMS, TROUBLESHOOTING; CHANGELOG `[Unreleased]`; starter init guidance. Showcase: thematic break added to one DOCX chapter, policy line commented to the format default, unreferenced table and figure IDs removed, one PPTX fence made caption-only; binary templates unchanged. Not updated: DOCX-TEMPLATE-AUTHORING, PRESENTATIONS, AUTHORING, docs/specs NATIVE-GRAPHICS, TEMPLATE-PRESENTATION, CLI-CONTRACT, WORD-REFERENCES and docs/SPECS.md. Atlas inventory untouched. |
 
 ### Validation results
 
-- Focused: \M0029FocusedTests\ (5) and \M0029TemplateStyleTests\ (3) pass.
+- Focused: `M0029FocusedTests` (5) and `M0029TemplateStyleTests` (3) pass.
 - Full integration suite: 347 of 347 pass on the final commit.
-- Canonical \./eng/validate.ps1\: exit 0 on the final commit.
-- Earlier focused suites named by the milestone were included in the full run; none were skipped.
+- Canonical `./eng/validate.ps1`: exit 0 on the final commit.
+- Earlier focused suites named by the milestone are part of the full integration project; all pass.
 
 ### Formatter and line endings
 
-- \dotnet autoformat normalize\ ran from the repository root after a clean checkpoint commit. Its output was committed separately. Each run also reformatted files inside the \	hird-party/DiagramForge\ submodule; those changes were reverted to the pin and never committed. The submodule pin is unchanged.
+- `dotnet autoformat normalize` ran from the repository root after a clean checkpoint commit. Its output was committed separately. Each run also reformatted files inside the `third-party/DiagramForge` submodule; those changes were reverted to the pin and never committed. The submodule pin is unchanged.
 - The formatter refuses to run when tracked working files have LF line endings. The affected files were converted to CRLF to match checkout; their committed content is unchanged.
 
 ### Native consumer checks and artifacts
 
-- Default rules: Word COM opened the authored DOCX, reported the second paragraph's bottom border as a single line, and exported a PDF. LibreOffice Writer rendered one rule after the first paragraph and a double rule for two consecutive breaks.
-- Custom style: Word reported the \Yadg Rule\ paragraph with a single 3 pt red bottom border. Writer rendered thicker red rules with the style's spacing.
-- CLI: \check\, \check --list\ and \uild\ on a synthetic workspace; \check\ on the showcase is valid with 69 references; showcase build succeeded.
-- Transfer folder: \G:\My Drive\Transfer\YADG-M0029\ (synthetic inputs only: DOCX, native-consumer PDFs/PNG, SVG, style-variant template, workspace sources, and sanitized AgentTrace copies). The synthetic template was derived from the showcase's style parts, with one \Table Grid\ style added in scratch only.
+- Default rules: Word COM opened the authored DOCX, reported the first rule's bottom border as a single line, and exported a PDF. LibreOffice Writer rendered one rule after the first paragraph and a double rule for two consecutive breaks.
+- Custom style: Word reported the `Yadg Rule` paragraph with a single 3 pt red bottom border. Writer rendered thicker red rules with the style's spacing.
+- CLI: `check`, `check --list` and `build` on a synthetic workspace; `check` on the showcase is valid with 69 references; showcase build succeeded.
+- Transfer folder: `G:\My Drive\Transfer\YADG-M0029` (synthetic inputs only: DOCX, native-consumer PDFs and PNG, SVG, style-variant template, workspace sources, and sanitized AgentTrace copies). The synthetic template was derived from the showcase's style parts, with one `Table Grid` style added in scratch only.
 
 ### AgentTrace
 
-- Native session \claude:5e4e2a7a-3d91-4136-ac88-b0b3e72a286d\; the report and JSON export were written to \C:/AgentTrace/YADG/reports/m0029-attempt-01-session.{md,json}\ and sanitized copies were transferred. The observed window ends before the final validation; the report states that it covers only the observed window. No manual recording was used. The raw trace database was not transferred.
+- Native session `claude:5e4e2a7a-3d91-4136-ac88-b0b3e72a286d`. Attempt 01 and the final attempt 02 Markdown and JSON exports are at `C:/AgentTrace/YADG/reports/m0029-attempt-01-session.{md,json}` and `m0029-attempt-02-session.{md,json}`; sanitized copies of both were transferred. Attempt 02's observed window runs 10:08 to 11:18 UTC and does not include the last commits or final validation, as the report states. No manual recording was used. The raw trace database was not transferred.
 
 ### Ledger
 
-- \.execution/M0029.md\ is local and ignored; the tracked seed was removed from the index in \1d7e65a\. Dispositions above mirror the local ledger.
+- `.execution/M0029.md` is local and ignored; the tracked seed was removed from the index in `1d7e65a`. Dispositions above mirror the local ledger.
 
 ### Deviations and rationale
 
