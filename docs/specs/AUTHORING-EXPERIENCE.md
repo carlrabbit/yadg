@@ -84,7 +84,7 @@ The allowed root mapping is extended with optional:
 
 ```yaml
 markdown:
-  thematicBreak: error
+  # thematicBreak: error|ignore  (omit for format defaults: DOCX native rule, PPTX error)
   codeInline: style
 ```
 
@@ -97,7 +97,7 @@ codeInline:     error | ignore | style
 
 Unknown keys or values are configuration errors.
 
-`thematicBreak` defaults to `error`. `codeInline` defaults to `style`; existing workspace configuration is not rewritten. Explicit `codeInline: error` and `codeInline: ignore` remain supported.
+`thematicBreak` is omitted by default, which selects the format default: a DOCX thematic break is a native horizontal rule paragraph; PPTX keeps the `error` policy (strict authoring fails, and YOLO omits each break with one degradation). An explicit `error` or `ignore` applies to both formats. `codeInline` defaults to `style`; existing workspace configuration is not rewritten. Explicit `codeInline: error` and `codeInline: ignore` remain supported.
 
 These keys are stable YADG product vocabulary. Markdig implementation type names such as `ThematicBreakBlock` and `CodeInline` are diagnostic/internal concepts and are not configuration keys.
 

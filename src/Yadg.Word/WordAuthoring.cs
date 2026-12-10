@@ -626,6 +626,22 @@ public static partial class WordAuthoring
             resolvedPresentationRoles
         );
 
+        // An explicit thematicBreak selector that is used but does not resolve to a visible-border paragraph style is a strict error.
+        if (!yolo
+            && metadata.Styles.TryGetValue("thematicBreak", out var thematicSelector)
+            && resolvedPresentationRoles.TryGetValue("thematicBreak", out var thematicResolution)
+            && !thematicResolution.StrictResolved)
+        {
+            diagnostics.Add(
+                new(
+                    "YADG-WORD-STYLE",
+                    $"Thematic-break style '{thematicSelector}' is unavailable or does not draw a visible bottom border; bind styles.thematicBreak to an existing paragraph style with one, or omit it for the native rule. Run yadg inspect styles.",
+                    true,
+                    templatePath
+                )
+            );
+        }
+
         metadata = ResolveUsedCodeInlineStyle(
             metadata,
             model,

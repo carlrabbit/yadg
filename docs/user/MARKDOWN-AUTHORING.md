@@ -171,9 +171,13 @@ Task markers `[ ]`, `[x]`, and `[X]` in list items render as static checkbox gly
 
 List presentation is controlled by the DOCX template through styles, numbering, or prototypes.
 
+## Thematic breaks
+
+Markdown thematic breaks render as native horizontal rules in DOCX by default. PowerPoint does not provide the corresponding native text-flow border; thematic breaks remain errors in strict PPTX authoring and are omitted with a reported degradation in YOLO. Explicit `markdown.thematicBreak: error` or `ignore` continues to apply to either format. Omit the setting for format-specific defaults. A DOCX template may optionally bind `styles.thematicBreak` to a paragraph style with a visible bottom border; the default needs no template change.
+
 ## Tables
 
-Pipe tables require stable IDs:
+Pipe and grid tables do not require a stable ID. Add an attribute-only line immediately after the table when you need a reference target, a direct template placement, or a caption:
 
 <!-- M0015-example: markdown-table -->
 ````markdown
@@ -184,15 +188,27 @@ Pipe tables require stable IDs:
 {#interfaces caption="Interfaces"}
 ````
 
+A caption-only table uses `{caption="Product overview"}` on that line without an ID.
+
 Templates may allow YADG to generate the table or may provide a prepared table-row prototype. The Markdown table remains the semantic data source in either case.
+
+Ordinary DOCX tables, standalone local images and explicit diagram, diagramforge, graphic and svg fences do not require a stable ID. Add {#id} when you need an addressable reference target or direct template placement. An omitted ID is private to the current preparation and is not listed or selectable. Captions are independent of IDs; a table may use {caption="Product overview"} immediately after it, and a fence may use the same caption-only metadata. Image alt text retains its existing caption convention. PPTX diagram captions are accessibility text only. Layout/region selectors and other structural IDs still follow their existing rules.
 
 ## File-backed figures
 
-Figures are block Markdown images with stable IDs:
+A local image is a standalone block paragraph. Add `{#id}` only when you need a reference target or direct placement:
 
 ```markdown
 ![System context](images/system-context.png){#system-context}
 ```
+
+An image without an ID is also valid:
+
+```markdown
+![System context](images/system-context.png)
+```
+
+Images must be standalone block paragraphs. An image mixed into running text, or a title in the image syntax (`![alt](path "title")`), is an error.
 
 Supported source image formats are:
 

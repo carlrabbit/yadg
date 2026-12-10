@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Markdown thematic breaks render as native DOCX horizontal rules by default; PPTX keeps the error policy. Explicit `markdown.thematicBreak: error|ignore` still applies to both formats. An optional DOCX template `styles.thematicBreak` role selects a template-owned border style.
+- Pipe/grid tables, standalone local images and explicit diagram, diagramforge, graphic and svg fences no longer require a stable ID. Anonymous objects render at their source position, are not reference or placement targets, and use private internal keys that are not listed or shown to users.
+- Captions for tables and explicit fences can be given with caption-only metadata, independent of IDs.
+- `graphics preview` needs no `--id` when the source contains exactly one graphic fence; with several fences, select an explicit ID.
+
 ## 1.4.0 — 2026-12-09
 
 ### YADG 1.4.0

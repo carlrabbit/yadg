@@ -44,7 +44,7 @@ The diagram semantic/geometry model contains no OpenXML types.
 Rules:
 
 - language token is exact lowercase `diagram`;
-- stable ID is mandatory;
+- stable ID is optional; an ID-less explicit fence is anonymous and is not a reference or placement target;
 - IDs use `[A-Za-z][A-Za-z0-9_-]*`;
 - optional `caption` is plain semantic text;
 - unknown attributes are errors;

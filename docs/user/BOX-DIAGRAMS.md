@@ -4,7 +4,7 @@ YADG converts authored character grids to passive SVG through the existing share
 
 ## Box syntax
 
-Use exact lowercase `diagram`, a stable ID, and an optional caption:
+Use exact lowercase `diagram`, an optional stable ID (needed only for a reference or direct placement), and an optional caption:
 
 ````markdown
 ```diagram {#service-map caption="Service map"}
