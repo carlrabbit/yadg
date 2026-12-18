@@ -1,14 +1,14 @@
 # Milestone — Independent document and presentation domains (YADG 2.0)
 
 **ID:** M0029
-**State:** ready
+**State:** draft
 **Type:** migration
 
 ## Implementation responsibility
 Own delivery of the whole milestone. Use the condensed planning context to reason independently, investigate and adapt technical recommendations with evidence. Explain consequential deviations. Ask the owner only for unresolved product intent or authorization; no live planner or vendored guide reading is needed.
 
 ## Goal
-One CLI and workspace, independent document and presentation authoring domains, explicit artifact declarations and operational CLI/configuration parity. Owner explicitly authorizes breaking CLI/config compatibility for 2.0; no aliases, dual schema or automatic migration. Existing Markdown and template semantics are protected. Root operations delegate document first, presentation second; no cross-domain transaction.
+One CLI and workspace, independent document and presentation authoring domains, explicit artifact declarations and operational CLI/configuration parity. Owner explicitly authorizes breaking CLI/config compatibility for 2.0; no aliases, dual schema or automatic migration. Existing Markdown and template semantics are protected except the explicitly authorized JSON template metadata migration. Root operations delegate document first, presentation second; no cross-domain transaction.
 
 ## Architecture and invariants
 Authority: AGENTS.md, docs/ENGINEERING.md, docs/engineering/WORKBENCH.md, docs/specs/{CLI-CONTRACT,AUTHORING-EXPERIENCE,CROSS-FORMAT-AUTHORING,PRESENTATION-AUTHORING,RENDERING,PUBLISHING,AUTHORING-RESILIENCE,TEMPLATE-STYLES,TEMPLATE-PRESENTATION,WORKSPACE-VALUES}.md and native-graphics-integration.md. This milestone supersedes conflicting CLI/config/discovery/publication rules only. Preserve passive SVG and asset containment, native editable Office structures, template preservation, strict/YOLO truthfulness, cancellation, stream/exit codes, Office-independent authoring and pinned DiagramForge.
@@ -21,35 +21,33 @@ Root check/build/publish delegate configured domains in document then presentati
 Keep init, graphics preview, template repair, debug cancellation. Move Word-only inspect styles/template under document inspect styles/template; no legacy alias. Keep format-dispatched template repair as shared utility, with extension determining domain. No presentation render. Help/version/debug do not read configuration.
 
 ### Schema and resolution (planner design)
-Workspace YADG.md YAML front matter; explicit --config plain YAML uses same v2 schema and no ambient marker. Require yadg.version: 2 in either; reject v1 and unknown applicable keys, duplicate YAML keys, aliases etc. Shared existing values/markdown/diagrams/graphics/references roots retain semantics (references document only). Example:
+Owner decision: JSON is the sole YADG-owned configuration grammar. Retain YADG.md with existing exact --- front matter delimiters, optional BOM and human-facing Markdown body; explicit --config is a plain JSON object with the identical workspace schema. Require integer root version: 2 in configuration payloads; no YAML or v1 compatibility. A marker without front matter may retain empty/default configuration semantics, but cannot supply artifacts. Example:
 
-```yaml
-yadg:
-  version: 2
-document:
-  artifacts:
-    - id: report
-      template: YadgTemplates/report.docx
-      sources: [chapters/intro.md, chapters/design.md]
-      output: report.docx
-  render:
-    renderer: libreoffice
-  publish:
-    path: Published/Documents
-presentation:
-  artifacts:
-    - id: briefing
-      template: YadgTemplates/briefing.pptx
-      sources: [slides/intro.md]
-      output: briefing.pptx
-  publish:
-    path: Published/Presentations
-defaults:
-  yolo: false
-  verbose: false
+```json
+{
+  "version": 2,
+  "document": {
+    "artifacts": [
+      {"id":"report","template":"YadgTemplates/report.docx","sources":["chapters/intro.md","chapters/design.md"],"output":"report.docx"}
+    ],
+    "render":{"renderer":"libreoffice"},
+    "publish":{"path":"Published/Documents"}
+  },
+  "presentation": {
+    "artifacts":[
+      {"id":"briefing","template":"YadgTemplates/briefing.pptx","sources":["slides/intro.md"],"output":"briefing.pptx"}
+    ],
+    "publish":{"path":"Published/Presentations"}
+  },
+  "defaults":{"yolo":false,"verbose":false}
+}
 ```
 
-Domain artifacts ordered nonempty sequence when declared; unique case-sensitive IDs within domain, unique output basenames case-insensitively per domain, extension appropriate. Sources ordered nonempty explicit local paths, no glob/discovery; duplicate resolved source within artifact invalid. Workspace and explicit-config artifact paths anchored to workspace/config directory respectively; CLI paths caller-relative except workspace publication path retains workspace-relative semantics (explicit config publication relative to config directory). Theme paths remain config-relative. Effective authoring root is workspace/config directory, or existing direct-mode root calculation for standalone; preserve asset and linked-path restrictions. Configured template/source paths must remain inside effective root. Global YAML syntax/version errors affect all commands reading it; validate only applicable sections/keys and selected artifact values, but validate domain IDs/output collision metadata for all declared artifacts. Other domain semantic errors must not block targeted operations. Shared settings validated only when consumed.
+Use built-in System.Text.Json, no additional dependencies. Extract container payload separately from parsing. Parse once into JsonDocument; reject malformed JSON, non-object roots, duplicate properties recursively, comments, trailing commas and invalid version globally; case-sensitive keys and strict JSON types, no scalar coercion. Bind and validate only applicable sections after structural parsing. Shared existing values/markdown/diagrams/graphics/references roots retain semantics (references document only); values remain single-line strings. Do not retain custom YAML parsers.
+
+DOCX template metadata also migrates to JSON with integer root version 2. Preserve visible {{yadg:frontmatter}} and {{/yadg:frontmatter}} marker paragraphs, extraction of logical paragraph text, removal of controls, prototype discovery and style defaults when metadata absent. JSON schema retains styles.headings (string keys 1–9), styles.lists (unordered/ordered), styles.generatedTable/caption/codeInline/blockquote/codeBlock and prototypes.figureCaption/tableCaption/unorderedListItem/orderedListItem, all selectors string values. Reject unknown keys, wrong nesting/types and duplicate properties; malformed metadata remains fatal in strict and YOLO. Share JSON parsing/diagnostic infrastructure with workspace config but keep distinct semantic binders. Migrate template writers, repair/inspection consumers, shipped binary templates and fixtures. Do not add PPTX metadata or Markdown-source front matter. Preserve DiagramForge native source front matter and existing JSON theme contracts unchanged.
+
+Domain artifacts ordered nonempty sequence when declared; unique case-sensitive IDs within domain, unique output basenames case-insensitively per domain, extension appropriate. Sources ordered nonempty explicit local paths, no glob/discovery; duplicate resolved source within artifact invalid. Workspace and explicit-config artifact paths anchored to workspace/config directory respectively; CLI paths caller-relative except workspace publication path retains workspace-relative semantics (explicit config publication relative to config directory). Theme paths remain config-relative. Effective authoring root is workspace/config directory, or existing direct-mode root calculation for standalone; preserve asset and linked-path restrictions. Configured template/source paths must remain inside effective root. Global JSON syntax/version/duplicate-property errors affect all commands reading it; validate only applicable sections/keys and selected artifact values, but validate domain IDs/output collision metadata for all declared artifacts. Other domain semantic errors must not block targeted operations. Shared settings validated only when consumed.
 
 CLI explicit > operation/domain config > defaults. Source override replaces entire ordered list; explicit false must override true (support --yolo false/--verbose false etc via parser). Omitted options do not inject parser defaults ahead of config. --id selects one configured artifact; domain check/build template/source overrides allowed only with single selected artifact (one declaration or explicit id); output override only build, same selection rule. Configured output is basename; CLI override in configured mode is basename in owned output dir; standalone build output explicit path. No configured artifacts plus complete CLI inputs permits standalone check/build without ambient config; if --workspace/--config explicitly supplied, load it, never silently fallback from invalid config. Without explicit locator, complete standalone inputs use direct mode ignoring ambient marker; otherwise load current workspace. Standalone check requires template and source; build also output. A config containing artifact declarations alone is sufficient for check/build. No implicit source discovery.
 
@@ -59,7 +57,7 @@ Operational options inventory: check list/yolo; build yolo; render renderer/rend
 Keep existing owned directories YadgPreWords, YadgWords, YadgPdfs, YadgPresentations. Configured document build emits one intermediate per artifact output basename; presentation emits final PPTX. All-artifact build stages and replaces only its domain owned extension set after success; selected build replaces only selected output; failure preserves prior bytes. Direct build writes only requested path atomically and never overwrites protected inputs. Document render consumes existing intermediate files, never parses source or builds. Selected render processes selected basename, preserves siblings; all render replaces owned finalized DOCX/PDF sets using existing renderer behavior. Preserve Word/LibreOffice selection/fallback and PDF availability; selected render removes stale PDF for that selected basename only when successful renderer produces none. Publish copies existing finalized DOCX and available corresponding PDFs, and PPTX for presentation; never builds/renders/parses Markdown. Selected publish only selected artifact; all publish only declared outputs, missing required DOCX/PPTX fails, absent PDF allowed. No stale unrelated output publication; per-file atomic replacement, no destination pruning, preserve unrelated files. Reject destination within any owned output/template directory (including PPTX), input aliases and linked escapes; preflight collisions in effective destination before copying. Root publication may share destination where names do not collide. Downstream commands read only required config metadata; explicit publication destination does not require authoring settings or sources to be valid. Preserve cancellation checkpoints and no misleading success.
 
 ## Scope and exclusions
-CLI, config, domain orchestration, publication, initialization, affected tests/scripts and direct docs. No Markdown dialect markers/extensions, new authoring features, presentation rendering/PDF export, separate packages, release publication, machine provisioning, broad unrelated refactor or native template redesign.
+CLI, config, DOCX metadata grammar migration, domain orchestration, publication, initialization, affected tests/scripts and direct docs. No Markdown dialect markers/extensions, new authoring features, presentation rendering/PDF export, separate packages, release publication, machine provisioning, broad unrelated refactor or native template redesign.
 
 ## Acceptance and material obligations
 - **AC-01:** Domain commands and root delegation, help and exit semantics.
@@ -73,6 +71,8 @@ CLI, config, domain orchestration, publication, initialization, affected tests/s
 - **AC-09:** Initialization and complete example.
 - **AC-10:** Inspection, repair and graphics preview configuration parity.
 - **AC-11:** Regression and discriminating process/fixture verification.
+- **AC-12:** Shared dependency-free JSON parsing and workspace/direct payload migration; strict structural validation and domain-specific binding.
+- **AC-13:** DOCX JSON metadata migration preserving style/prototype/control behavior; migrate template producers and consumers.
 - **DOC-01:** Update operative specs, direct user docs, examples and migration notes.
 
 ## Execution obligation ledger
@@ -85,6 +85,7 @@ Use existing tests/Yadg.IntegrationTests and eng/validate.ps1 on authorized Wind
 - Seed old outputs and unrelated sibling files; selected build/render preserves siblings, full build removes stale owned extension only, failing/cancelled operation preserves previous output. Root and domain use same operation behavior. Use existing deterministic cancellation seam rather than new timing harness.
 - Publish real synthetic finalized DOCX/PDF/PPTX bytes with missing/invalid authoring source and stale unrelated output; verify exact copied bytes, no authoring/renderer activity, selected scope, reserved destination rejection including YadgPresentations, prior destination preserved on failure/cancel. Test actual render with existing representative LibreOffice fixture and Word renderer boundary regression tests; reuse native consumer evidence where generation unchanged.
 - Init each format and full example; check/build generated mixed workspace with actual Office-independent authoring; inspect native text/table/image relationships with existing fixture assertions. Verify utility config-only and CLI override cases, dry-run no mutation and direct preview isolation. Check help surface including moved inspection and removed legacy options. Review project references and shared operation call sites.
+- Verify JSON workspace/direct equivalence, malformed/duplicate/wrong-type/version rejection, old YAML rejection, inactive domain semantic isolation; DOCX metadata with split runs, multiple paragraphs, style/prototype bindings and control removal, missing metadata defaults, malformed metadata strict/YOLO rejection, repair/inspect and generated templates. Preserve native DiagramForge source front matter verbatim.
 - Run canonical eng/validate.ps1 after formatting; update affected engineering/release fixture invocations for v2, retain historical evidence as historical. No new CI or formal human gate. Defer installed package and broad real Office consumer matrix to 2.0 release readiness; do not defer actual changed render boundary.
 
 **Feasibility:** documented Windows x64 local implementer, .NET 10, existing PowerShell validation, pinned submodule, Office/LibreOffice installations and existing Workbench skills; baseline latest Luna or Haiku. Planner inspected source and scripts, not live workstation. Initial preflight confirms SDK, submodule, existing renderer and Workbench; missing mandatory real renderer or formatter blocks corresponding completion, no provisioning. Existing architecture and fixtures make this a reversible coherent migration; implement in internal slices, keep source changes on authorized branch. No shared production data mutations.
@@ -96,4 +97,4 @@ Follow docs/engineering/WORKBENCH.md: native trusted Claude Code/Codex hooks, no
 Update operative CLI/config/authoring/render/publish specs and directly affected README/user guides, example assets/config, engineering scripts and release fixtures; describe manual migration and breaking changes. Historical milestones remain historical. Release/version packaging qualification separate.
 
 ## Completion note
-Pending.
+Planning amendment: owner selected JSON across YADG-owned configuration surfaces. Readiness remains draft pending remaining planning review findings; no implementation authorized yet.
