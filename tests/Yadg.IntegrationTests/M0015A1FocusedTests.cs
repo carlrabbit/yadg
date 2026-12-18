@@ -254,7 +254,12 @@ public sealed class M0015A1FocusedTests
         {
             Root = Path.Combine(Path.GetTempPath(), "yadg-m0015a1-ws-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
-            File.WriteAllText(Path.Combine(Root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n");
+
+            File.WriteAllText(
+                Path.Combine(Root, "YADG.md"),
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n"
+            );
+
             CreateDocxTemplate(Path.Combine(Root, "YadgTemplates", "report.docx"));
         }
 

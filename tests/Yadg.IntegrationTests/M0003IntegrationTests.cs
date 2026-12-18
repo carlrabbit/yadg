@@ -67,6 +67,7 @@ public sealed class M0003IntegrationTests
             Path.Combine(workspace.Root, "unsupported.md"),
             "## Bad {#bad}\n\n- parent\n  - nested\n\n| A | B |\n|---|---|\n| 1 | 2 |"
         );
+
         workspace.Configure(["content.md", "unsupported.md"]);
 
         var invalid = RunCli(workspace.Root, "check");
@@ -114,6 +115,7 @@ public sealed class M0003IntegrationTests
             Path.Combine(workspace.Root, "bad.md"),
             "## Bad {#bad}\n\n![Bad](images/bad.gif){#bad-figure}"
         );
+
         workspace.Configure(["content.md", "bad.md"]);
 
         var output = Path.Combine(workspace.Root, "YadgPreWords", "natural.docx");
@@ -178,6 +180,7 @@ public sealed class M0003IntegrationTests
         {
             var sourceJson = string.Join(",", sources.Select(source => "\"" + source + "\""));
             var json = "{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"natural\",\"template\":\"" + template + "\",\"sources\":[" + sourceJson + "],\"output\":\"natural.docx\"}]}}";
+
             File.WriteAllText(Path.Combine(Root, "YADG.md"), "---\n" + json + "\n---\n");
         }
 
@@ -188,7 +191,11 @@ public sealed class M0003IntegrationTests
             Directory.CreateDirectory(Path.Combine(root, "YadgTemplates"));
             Directory.CreateDirectory(Path.Combine(root, "YadgPreWords"));
             Directory.CreateDirectory(Path.Combine(root, "images"));
-            File.WriteAllText(Path.Combine(root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"natural\",\"template\":\"YadgTemplates/natural.docx\",\"sources\":[\"content.md\"],\"output\":\"natural.docx\"},{\"id\":\"relocated\",\"template\":\"YadgTemplates/relocated.docx\",\"sources\":[\"content.md\"],\"output\":\"relocated.docx\"}]}}\n---\n");
+
+            File.WriteAllText(
+                Path.Combine(root, "YADG.md"),
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"natural\",\"template\":\"YadgTemplates/natural.docx\",\"sources\":[\"content.md\"],\"output\":\"natural.docx\"},{\"id\":\"relocated\",\"template\":\"YadgTemplates/relocated.docx\",\"sources\":[\"content.md\"],\"output\":\"relocated.docx\"}]}}\n---\n"
+            );
 
             File.WriteAllText(
                 Path.Combine(root, "content.md"),

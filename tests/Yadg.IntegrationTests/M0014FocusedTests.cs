@@ -308,7 +308,11 @@ public sealed class M0014FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "template.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"diagram\",\"template\":\"YadgTemplates/template.docx\",\"sources\":[\"content.md\"],\"output\":\"template.docx\"}]}}\n---\n");
+
+        File.WriteAllText(
+            Path.Combine(fixture.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"diagram\",\"template\":\"YadgTemplates/template.docx\",\"sources\":[\"content.md\"],\"output\":\"template.docx\"}]}}\n---\n"
+        );
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),

@@ -12,15 +12,21 @@ if ([string]$manifest.milestone -cne 'M0018' -or [int]$manifest.schemaVersion -n
 if ([string]$manifest.candidatePath -cne 'artifacts/review/evidence/M0018/review-sample.pptx') { throw 'M0018 review manifest must identify the one canonical review-sample.pptx.' }
 if ([string]::IsNullOrWhiteSpace($revision) -or (-not $AllowHistoricalRevision -and [string]$manifest.repositoryRevision -cne $currentRevision)) { throw 'M0018 review manifest does not bind current repository HEAD.' }
 
-function Get-RepoHash([string] $relativePath) {
+function Get-RepoHash([string] $relativePath, [switch] $NormalizeTextLineEndings) {
     $path = Join-Path $repo $relativePath
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "M0018 manifest input is missing: $relativePath" }
+    if ($NormalizeTextLineEndings) {
+        $text = [System.IO.File]::ReadAllText($path)
+        $normalized = [System.Text.RegularExpressions.Regex]::Replace($text, "`r`n|`r|`n", "`n")
+        $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($normalized)
+        return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes))
+    }
     return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToUpperInvariant()
 }
 
 $candidateHash = Get-RepoHash ([string]$manifest.candidatePath)
 if ($candidateHash -cne [string]$manifest.candidateSha256) { throw 'M0018 candidate hash does not match its review manifest.' }
-$sourceHash = Get-RepoHash ([string]$manifest.sourcePath)
+$sourceHash = Get-RepoHash ([string]$manifest.sourcePath) -NormalizeTextLineEndings
 if ($sourceHash -cne [string]$manifest.sourceSha256) { throw 'M0018 source hash does not match its review manifest.' }
 $imageHash = Get-RepoHash ([string]$manifest.imagePath)
 if ($imageHash -cne [string]$manifest.imageSha256) { throw 'M0018 source image hash does not match its review manifest.' }

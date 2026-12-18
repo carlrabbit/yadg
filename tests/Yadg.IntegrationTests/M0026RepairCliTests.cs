@@ -486,6 +486,7 @@ public sealed class M0026RepairCliTests
 
         File.WriteAllText(Path.Combine(root.Path, "content.md"), "![Unsafe](assets/unsafe.svg){#local}");
         CreateFigureTemplate(Path.Combine(root.Path, "YadgTemplates", "template.docx"));
+
         File.WriteAllText(
             Path.Combine(root.Path, "YADG.md"),
             "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"figure\",\"template\":\"YadgTemplates/template.docx\",\"sources\":[\"content.md\"],\"output\":\"template.docx\"}]}}\n---\n"
@@ -578,7 +579,13 @@ public sealed class M0026RepairCliTests
         main.Document = new Document(
             new Body(
                 new Paragraph(new Run(new Text("{{yadg:frontmatter}}"))),
-                new Paragraph(new Run(new Text("{\"version\":2,\"styles\":{\"headings\":{\"9\":\"MissingSelector\",\"9\":\"AnotherSelector\"}}}"))),
+                new Paragraph(
+                    new Run(
+                        new Text(
+                            "{\"version\":2,\"styles\":{\"headings\":{\"9\":\"MissingSelector\",\"9\":\"AnotherSelector\"}}}"
+                        )
+                    )
+                ),
                 new Paragraph(new Run(new Text("{{/yadg:frontmatter}}"))),
                 new SectionProperties(new PageSize { Width = 12240, Height = 15840 })
             )

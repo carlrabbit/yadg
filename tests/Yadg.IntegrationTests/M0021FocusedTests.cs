@@ -305,7 +305,11 @@ public sealed class M0021FocusedTests
         );
 
         CreateDocxTemplate(Path.Combine(workspace.Root, "YadgTemplates", "report.docx"));
-        File.WriteAllText(Path.Combine(workspace.Root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n");
+
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n"
+        );
 
         var check = Run(workspace.Root, "check", "--workspace", workspace.Root);
 
@@ -340,7 +344,12 @@ public sealed class M0021FocusedTests
 
         File.WriteAllText(content, "# Architecture {#architecture}\n\n```diagramforge {#flow}\n" + Semantic + "\n```\n");
         CreateDocxTemplate(Path.Combine(workspace.Root, "YadgTemplates", "report.docx"));
-        File.WriteAllText(Path.Combine(workspace.Root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n");
+
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n"
+        );
+
         Assert.Equal(0, Run(workspace.Root, "build", "--workspace", workspace.Root).ExitCode);
 
         var output = Path.Combine(workspace.Root, "YadgPreWords", "report.docx");

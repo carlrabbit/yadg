@@ -54,18 +54,31 @@ internal static class ExampleWorkspace
 
     public static void Initialize(string root, Action fail) => Initialize(root, "all", fail);
 
-    public static void Initialize(string root, string format, Action fail)
+    public static void Initialize(
+        string root,
+        string format,
+        Action fail
+    )
     {
         var files = format switch
         {
-            "document" => Files.Where(path => path == "YADG.md" || path.StartsWith("YadgTemplates/report", StringComparison.Ordinal)
-                || path.StartsWith("chapters/", StringComparison.Ordinal) || path.StartsWith("images/", StringComparison.Ordinal)
-                || path.StartsWith("themes/", StringComparison.Ordinal)).ToArray(),
-            "presentation" => Files.Where(path => path == "YADG.md" || path.StartsWith("YadgTemplates/overview", StringComparison.Ordinal)
-                || path.StartsWith("slides/", StringComparison.Ordinal) || path.StartsWith("images/", StringComparison.Ordinal)
-                || path.StartsWith("themes/", StringComparison.Ordinal)).ToArray(),
+            "document" => Files.Where(
+                path => path == "YADG.md"
+                    || path.StartsWith("YadgTemplates/report", StringComparison.Ordinal)
+                    || path.StartsWith("chapters/", StringComparison.Ordinal)
+                    || path.StartsWith("images/", StringComparison.Ordinal)
+                    || path.StartsWith("themes/", StringComparison.Ordinal)
+            ).ToArray(),
+            "presentation" => Files.Where(
+                path => path == "YADG.md"
+                    || path.StartsWith("YadgTemplates/overview", StringComparison.Ordinal)
+                    || path.StartsWith("slides/", StringComparison.Ordinal)
+                    || path.StartsWith("images/", StringComparison.Ordinal)
+                    || path.StartsWith("themes/", StringComparison.Ordinal)
+            ).ToArray(),
             _ => Files
         };
+
         var roots = files.Select(path => path.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var conflicts = roots.Where(name => EntryExists(Path.Combine(root, name))).ToArray();
 
@@ -115,8 +128,18 @@ internal static class ExampleWorkspace
                 var lines = marker.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
                 var closing = Array.FindIndex(lines, 1, line => line == "---");
                 var json = JsonNode.Parse(string.Join("\n", lines.Skip(1).Take(closing - 1)))!;
+
                 json.AsObject().Remove(format == "document" ? "presentation" : "document");
-                File.WriteAllText(markerPath, "---\n" + json.ToJsonString(new() { WriteIndented = true }) + "\n---\n" + string.Join("\n", lines.Skip(closing + 1)));
+
+                File.WriteAllText(
+                    markerPath,
+                    "---\n" + json.ToJsonString(
+                        new()
+                        {
+                            WriteIndented = true
+                        }
+                    ) + "\n---\n" + string.Join("\n", lines.Skip(closing + 1))
+                );
             }
         }
         catch (Exception ex)

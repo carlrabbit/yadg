@@ -71,6 +71,7 @@ public sealed class M0002IntegrationTests
                 "{{content:architecture}}",
                 includeStyles: false
             );
+
             workspace.ConfigureArtifact("nostyles", "YadgTemplates/nostyles.docx", "a.md", "nostyles.docx");
 
             var result = RunCli(workspace.Root, "check");
@@ -131,6 +132,7 @@ public sealed class M0002IntegrationTests
             Path.Combine(workspace.Root, "bad.md"),
             "# Unsupported {#bad}\n\n[link](https://example.test)"
         );
+
         workspace.ConfigureSources("a.md", "nested/b.md", "duplicate.md", "bad.md");
 
         var result = RunCli(workspace.Root, "build");
@@ -148,6 +150,7 @@ public sealed class M0002IntegrationTests
             "{{value:value}}",
             includeStyles: true
         );
+
         workspace.ConfigureArtifact("old", "YadgTemplates/old.docx", "a.md", "old.docx");
         workspace.ConfigureArtifact("value", "YadgTemplates/value.docx", "value.md", "value.docx");
 
@@ -166,6 +169,7 @@ public sealed class M0002IntegrationTests
             "{{yadg:section:content:architecture}}",
             includeStyles: true
         );
+
         workspace.ConfigureArtifact("old", "YadgTemplates/old.docx", "a.md", "old.docx");
 
         var oldResult = RunCli(workspace.Root, "check");
@@ -177,6 +181,7 @@ public sealed class M0002IntegrationTests
             "prefix {{content:architecture}}",
             includeStyles: true
         );
+
         workspace.ConfigureArtifact("mixed", "YadgTemplates/mixed.docx", "a.md", "mixed.docx");
 
         var mixedResult = RunCli(workspace.Root, "check");
@@ -249,7 +254,9 @@ public sealed class M0002IntegrationTests
             File.WriteAllText(Path.Combine(root, "YadgPreWords", "keep.txt"), "keep");
             CreateTemplate(Path.Combine(root, "YadgTemplates", "first.docx"), "{{content:architecture}}", true);
             CreateTemplate(Path.Combine(root, "YadgTemplates", "second.docx"), "{{section:deployment}}", true);
-            var json = "{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"first\",\"template\":\"YadgTemplates/first.docx\",\"sources\":[\"a.md\"],\"output\":\"first.docx\"},{\"id\":\"second\",\"template\":\"YadgTemplates/second.docx\",\"sources\":[\"nested/b.md\"],\"output\":\"second.docx\"}]}}";
+
+            string json = "{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"first\",\"template\":\"YadgTemplates/first.docx\",\"sources\":[\"a.md\"],\"output\":\"first.docx\"},{\"id\":\"second\",\"template\":\"YadgTemplates/second.docx\",\"sources\":[\"nested/b.md\"],\"output\":\"second.docx\"}]}}";
+
             File.WriteAllText(Path.Combine(root, "YADG.md"), "---\n" + json + "\n---\n");
             return new(root);
         }
@@ -258,13 +265,22 @@ public sealed class M0002IntegrationTests
         {
             var sourceJson = string.Join(",", sources.Select(source => "\"" + source + "\""));
             var json = "{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"first\",\"template\":\"YadgTemplates/first.docx\",\"sources\":[" + sourceJson + "],\"output\":\"first.docx\"},{\"id\":\"second\",\"template\":\"YadgTemplates/second.docx\",\"sources\":[" + sourceJson + "],\"output\":\"second.docx\"}]}}";
+
             File.WriteAllText(Path.Combine(Root, "YADG.md"), "---\n" + json + "\n---\n");
         }
 
-        public void ConfigureArtifact(string id, string template, string source, string output, string? sourceJson = null)
+        public void ConfigureArtifact(
+            string id,
+            string template,
+            string source,
+            string output,
+            string? sourceJson = null
+        )
         {
             sourceJson ??= "\"" + source + "\"";
+
             var json = "{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"" + id + "\",\"template\":\"" + template + "\",\"sources\":[" + sourceJson + "],\"output\":\"" + output + "\"}]}}";
+
             File.WriteAllText(Path.Combine(Root, "YADG.md"), "---\n" + json + "\n---\n");
         }
 

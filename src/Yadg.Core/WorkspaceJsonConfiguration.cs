@@ -7,8 +7,18 @@ public static class WorkspaceJsonConfiguration
 {
     private static readonly HashSet<string> RootProperties = new(
         [
-            "version", "document", "presentation", "defaults", "values", "markdown", "diagrams",
-            "graphics", "references", "init", "templateRepair", "graphicsPreview"
+            "version",
+            "document",
+            "presentation",
+            "defaults",
+            "values",
+            "markdown",
+            "diagrams",
+            "graphics",
+            "references",
+            "init",
+            "templateRepair",
+            "graphicsPreview"
         ],
         StringComparer.Ordinal
     );
@@ -49,6 +59,7 @@ public static class WorkspaceJsonConfiguration
         }
 
         var payload = string.Join("\n", lines.Skip(1).Take(close - 1));
+
         return Parse(payload, path, diagnostics);
     }
 
@@ -74,18 +85,25 @@ public static class WorkspaceJsonConfiguration
         return Parse(text, path, diagnostics);
     }
 
-    public static JsonDocument? Parse(string payload, string location, List<Diagnostic> diagnostics)
+    public static JsonDocument? Parse(
+        string payload,
+        string location,
+        List<Diagnostic> diagnostics
+    )
     {
         JsonDocument document;
 
         try
         {
-            document = JsonDocument.Parse(payload, new JsonDocumentOptions
-            {
-                AllowTrailingCommas = false,
-                CommentHandling = JsonCommentHandling.Disallow,
-                MaxDepth = 128
-            });
+            document = JsonDocument.Parse(
+                payload,
+                new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = false,
+                    CommentHandling = JsonCommentHandling.Disallow,
+                    MaxDepth = 128
+                }
+            );
         }
         catch (JsonException ex)
         {
@@ -123,11 +141,17 @@ public static class WorkspaceJsonConfiguration
         {
             if (!RootProperties.Contains(property.Name))
             {
-                diagnostics.Add(new("YADG-JSON-005", $"Unknown configuration root property '{property.Name}'.", true, location));
+                diagnostics.Add(
+                    new("YADG-JSON-005", $"Unknown configuration root property '{property.Name}'.", true, location)
+                );
             }
         }
 
-        if (diagnostics.Any(diagnostic => diagnostic.IsError && diagnostic.Location == location && diagnostic.Code.StartsWith("YADG-JSON-", StringComparison.Ordinal)))
+        if (diagnostics.Any(
+            diagnostic => diagnostic.IsError
+                && diagnostic.Location == location
+                && diagnostic.Code.StartsWith("YADG-JSON-", StringComparison.Ordinal)
+        ))
         {
             document.Dispose();
             return null;
@@ -194,13 +218,21 @@ public static class WorkspaceJsonConfiguration
         }
 
         var allowedDomainProperties = domain == "document"
-            ? new HashSet<string>(["artifacts", "check", "build", "render", "publish", "inspect"], StringComparer.Ordinal)
+            ? new HashSet<string>(
+                ["artifacts", "check", "build", "render", "publish", "inspect"],
+                StringComparer.Ordinal
+            )
             : new HashSet<string>(["artifacts", "check", "build", "publish"], StringComparer.Ordinal);
 
         ValidateProperties(domainElement, allowedDomainProperties, domain, location, diagnostics);
-        foreach (var operation in validateOperations ? new[] { "check", "build", "render", "publish", "inspect" } : Array.Empty<string>())
+
+        foreach (var operation in validateOperations
+            ? new[] { "check", "build", "render", "publish", "inspect" }
+            : Array.Empty<string>())
         {
-            if (domain == "presentation" && operation is "render" or "inspect") continue;
+            if (domain == "presentation" && operation is "render" or "inspect")
+                continue;
+
             if (domainElement.TryGetProperty(operation, out var settings))
             {
                 ValidateOperation(settings, domain, operation, location, diagnostics);
@@ -222,7 +254,7 @@ public static class WorkspaceJsonConfiguration
         HashSet<string> ids = new(StringComparer.Ordinal);
         HashSet<string> outputs = new(StringComparer.OrdinalIgnoreCase);
         var expectedExtension = domain == "document" ? ".docx" : ".pptx";
-        var index = 0;
+        int index = 0;
 
         foreach (var item in array.EnumerateArray())
         {
@@ -230,11 +262,21 @@ public static class WorkspaceJsonConfiguration
 
             if (item.ValueKind != JsonValueKind.Object)
             {
-                diagnostics.Add(new("YADG-CONFIG-012", $"'{domain}.artifacts[{index - 1}]' must be an object.", true, location));
+                diagnostics.Add(
+                    new("YADG-CONFIG-012", $"'{domain}.artifacts[{index - 1}]' must be an object.", true, location)
+                );
+
                 continue;
             }
 
-            ValidateProperties(item, new HashSet<string>(["id", "template", "sources", "output"], StringComparer.Ordinal), $"{domain}.artifacts[{index - 1}]", location, diagnostics);
+            ValidateProperties(
+                item,
+                new HashSet<string>(["id", "template", "sources", "output"], StringComparer.Ordinal),
+                $"{domain}.artifacts[{index - 1}]",
+                location,
+                diagnostics
+            );
+
             var id = ReadRequiredString(item, "id", domain, index, location, diagnostics);
             var template = ReadRequiredString(item, "template", domain, index, location, diagnostics);
             var output = ReadRequiredString(item, "output", domain, index, location, diagnostics);
@@ -242,7 +284,9 @@ public static class WorkspaceJsonConfiguration
 
             if (id is not null && !System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z][A-Za-z0-9_-]*$"))
             {
-                diagnostics.Add(new("YADG-CONFIG-013", $"{domain} artifact ID must match [A-Za-z][A-Za-z0-9_-]*.", true, location));
+                diagnostics.Add(
+                    new("YADG-CONFIG-013", $"{domain} artifact ID must match [A-Za-z][A-Za-z0-9_-]*.", true, location)
+                );
             }
             else if (id is not null && !ids.Add(id))
             {
@@ -253,15 +297,32 @@ public static class WorkspaceJsonConfiguration
             {
                 if (!IsValidBasename(output, expectedExtension))
                 {
-                    diagnostics.Add(new("YADG-CONFIG-015", $"{domain} output must be a valid {expectedExtension} basename.", true, location));
+                    diagnostics.Add(
+                        new(
+                            "YADG-CONFIG-015",
+                            $"{domain} output must be a valid {expectedExtension} basename.",
+                            true,
+                            location
+                        )
+                    );
                 }
                 else if (!outputs.Add(output))
                 {
-                    diagnostics.Add(new("YADG-CONFIG-016", $"Duplicate {domain} output basename '{output}' (case-insensitive).", true, location));
+                    diagnostics.Add(
+                        new(
+                            "YADG-CONFIG-016",
+                            $"Duplicate {domain} output basename '{output}' (case-insensitive).",
+                            true,
+                            location
+                        )
+                    );
                 }
             }
 
-            if (id is not null && template is not null && output is not null && sources is { Count: > 0 })
+            if (id is not null
+                && template is not null
+                && output is not null
+                && sources is { Count: > 0 })
             {
                 artifacts.Add(new(id, template, sources, output));
             }
@@ -270,40 +331,94 @@ public static class WorkspaceJsonConfiguration
         return artifacts;
     }
 
-    public static void ValidateOperation(JsonElement settings, string domain, string operation, string location, List<Diagnostic> diagnostics)
+    public static void ValidateOperation(
+        JsonElement settings,
+        string domain,
+        string operation,
+        string location,
+        List<Diagnostic> diagnostics
+    )
     {
         if (settings.ValueKind != JsonValueKind.Object)
         {
             diagnostics.Add(new("YADG-CONFIG-024", $"'{domain}.{operation}' must be an object.", true, location));
             return;
         }
+
         var allowed = operation switch
         {
-            "check" => new HashSet<string>(["id", "all", "list", "yolo", "verbose", "template", "sources"], StringComparer.Ordinal),
-            "build" => new HashSet<string>(["id", "all", "yolo", "verbose", "template", "sources", "output"], StringComparer.Ordinal),
-            "render" => new HashSet<string>(["id", "all", "yolo", "verbose", "renderer", "rendererPath", "output"], StringComparer.Ordinal),
+            "check" => new HashSet<string>(
+                ["id", "all", "list", "yolo", "verbose", "template", "sources"],
+                StringComparer.Ordinal
+            ),
+            "build" => new HashSet<string>(
+                ["id", "all", "yolo", "verbose", "template", "sources", "output"],
+                StringComparer.Ordinal
+            ),
+            "render" => new HashSet<string>(
+                ["id", "all", "yolo", "verbose", "renderer", "rendererPath", "output"],
+                StringComparer.Ordinal
+            ),
             "publish" => new HashSet<string>(["id", "all", "path", "output"], StringComparer.Ordinal),
             "inspect" => new HashSet<string>(["template"], StringComparer.Ordinal),
             _ => new HashSet<string>(StringComparer.Ordinal)
         };
+
         ValidateProperties(settings, allowed, $"{domain}.{operation}", location, diagnostics);
-        var boolKeys = new HashSet<string>(["all", "list", "yolo", "verbose"], StringComparer.Ordinal);
-        var stringKeys = new HashSet<string>(["id", "template", "output", "renderer", "rendererPath", "path"], StringComparer.Ordinal);
+
+        HashSet<string> boolKeys = new HashSet<string>(["all", "list", "yolo", "verbose"], StringComparer.Ordinal);
+
+        HashSet<string> stringKeys = new HashSet<string>(
+            ["id", "template", "output", "renderer", "rendererPath", "path"],
+            StringComparer.Ordinal
+        );
+
         foreach (var property in settings.EnumerateObject())
         {
-            if (boolKeys.Contains(property.Name) && property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                diagnostics.Add(new("YADG-CONFIG-021", $"{domain}.{operation}.{property.Name} must be a boolean.", true, location));
-            if (stringKeys.Contains(property.Name) && (property.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(property.Value.GetString())))
-                diagnostics.Add(new("YADG-CONFIG-021", $"{domain}.{operation}.{property.Name} must be a non-empty string.", true, location));
+            if (boolKeys.Contains(property.Name)
+                && property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                diagnostics.Add(
+                    new("YADG-CONFIG-021", $"{domain}.{operation}.{property.Name} must be a boolean.", true, location)
+                );
+
+            if (stringKeys.Contains(property.Name)
+                && (
+                    property.Value.ValueKind != JsonValueKind.String
+                    || string.IsNullOrWhiteSpace(property.Value.GetString())
+                ))
+                diagnostics.Add(
+                    new(
+                        "YADG-CONFIG-021",
+                        $"{domain}.{operation}.{property.Name} must be a non-empty string.",
+                        true,
+                        location
+                    )
+                );
+
             if (property.Name == "sources")
             {
-                if (property.Value.ValueKind != JsonValueKind.Array || property.Value.GetArrayLength() == 0
-                    || property.Value.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString())))
-                    diagnostics.Add(new("YADG-CONFIG-021", $"{domain}.{operation}.sources must be a non-empty string array.", true, location));
+                if (property.Value.ValueKind != JsonValueKind.Array
+                    || property.Value.GetArrayLength() == 0
+                    || property.Value.EnumerateArray().Any(
+                        item => item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString())
+                    ))
+                    diagnostics.Add(
+                        new(
+                            "YADG-CONFIG-021",
+                            $"{domain}.{operation}.sources must be a non-empty string array.",
+                            true,
+                            location
+                        )
+                    );
             }
         }
-        if (settings.TryGetProperty("all", out var all) && all.ValueKind == JsonValueKind.True && settings.TryGetProperty("id", out _))
-            diagnostics.Add(new("YADG-CONFIG-021", $"{domain}.{operation}.all cannot be true when id is supplied.", true, location));
+
+        if (settings.TryGetProperty("all", out var all)
+            && all.ValueKind == JsonValueKind.True
+            && settings.TryGetProperty("id", out _))
+            diagnostics.Add(
+                new("YADG-CONFIG-021", $"{domain}.{operation}.all cannot be true when id is supplied.", true, location)
+            );
     }
 
     public static void ValidateProperties(
@@ -318,7 +433,9 @@ public static class WorkspaceJsonConfiguration
         {
             if (!allowed.Contains(property.Name))
             {
-                diagnostics.Add(new("YADG-CONFIG-017", $"Unknown configuration property '{path}.{property.Name}'.", true, location));
+                diagnostics.Add(
+                    new("YADG-CONFIG-017", $"Unknown configuration property '{path}.{property.Name}'.", true, location)
+                );
             }
         }
     }
@@ -336,7 +453,15 @@ public static class WorkspaceJsonConfiguration
             || property.ValueKind != JsonValueKind.String
             || string.IsNullOrWhiteSpace(property.GetString()))
         {
-            diagnostics.Add(new("YADG-CONFIG-018", $"{domain} artifact {index} requires a non-empty string '{propertyName}'.", true, location));
+            diagnostics.Add(
+                new(
+                    "YADG-CONFIG-018",
+                    $"{domain} artifact {index} requires a non-empty string '{propertyName}'.",
+                    true,
+                    location
+                )
+            );
+
             return null;
         }
 
@@ -356,7 +481,15 @@ public static class WorkspaceJsonConfiguration
         if (!value.TryGetProperty(propertyName, out var property)
             || property.ValueKind != JsonValueKind.Array)
         {
-            diagnostics.Add(new("YADG-CONFIG-019", $"{domain} artifact {index} requires a non-empty string array '{propertyName}'.", true, location));
+            diagnostics.Add(
+                new(
+                    "YADG-CONFIG-019",
+                    $"{domain} artifact {index} requires a non-empty string array '{propertyName}'.",
+                    true,
+                    location
+                )
+            );
+
             return null;
         }
 
@@ -367,7 +500,15 @@ public static class WorkspaceJsonConfiguration
         {
             if (item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString()))
             {
-                diagnostics.Add(new("YADG-CONFIG-019", $"{domain} artifact {index} sources must be non-empty strings.", true, location));
+                diagnostics.Add(
+                    new(
+                        "YADG-CONFIG-019",
+                        $"{domain} artifact {index} sources must be non-empty strings.",
+                        true,
+                        location
+                    )
+                );
+
                 continue;
             }
 
@@ -386,7 +527,10 @@ public static class WorkspaceJsonConfiguration
 
             if (!unique.Add(normalizedSource))
             {
-                diagnostics.Add(new("YADG-CONFIG-020", $"{domain} artifact {index} repeats source '{source}'.", true, location));
+                diagnostics.Add(
+                    new("YADG-CONFIG-020", $"{domain} artifact {index} repeats source '{source}'.", true, location)
+                );
+
                 continue;
             }
 
@@ -395,7 +539,15 @@ public static class WorkspaceJsonConfiguration
 
         if (values.Count == 0)
         {
-            diagnostics.Add(new("YADG-CONFIG-019", $"{domain} artifact {index} requires a non-empty string array '{propertyName}'.", true, location));
+            diagnostics.Add(
+                new(
+                    "YADG-CONFIG-019",
+                    $"{domain} artifact {index} requires a non-empty string array '{propertyName}'.",
+                    true,
+                    location
+                )
+            );
+
             return null;
         }
 
@@ -415,7 +567,16 @@ public static class WorkspaceJsonConfiguration
             || name.Equals("PRN", StringComparison.OrdinalIgnoreCase)
             || name.Equals("AUX", StringComparison.OrdinalIgnoreCase)
             || name.Equals("NUL", StringComparison.OrdinalIgnoreCase)
-            || System.Text.RegularExpressions.Regex.IsMatch(name, "^(COM|LPT)[1-9]$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            || System.Text.RegularExpressions.Regex.IsMatch(
+                name,
+                "^(COM|LPT)[1-9]$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase
+            );
 }
 
-public sealed record WorkspaceArtifact(string Id, string Template, IReadOnlyList<string> Sources, string Output);
+public sealed record WorkspaceArtifact(
+    string Id,
+    string Template,
+    IReadOnlyList<string> Sources,
+    string Output
+);

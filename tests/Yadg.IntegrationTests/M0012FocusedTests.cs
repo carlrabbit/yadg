@@ -193,7 +193,12 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md", "nested/nested.md"], "report.docx"));
+
+        WriteDocumentConfig(
+            fixture.Root,
+            ("report", "YadgTemplates/report.docx", ["content.md", "nested/nested.md"], "report.docx")
+        );
+
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n");
 
         var expected = Path.Combine(fixture.Root, "nested");
@@ -786,7 +791,19 @@ public sealed class M0012FocusedTests
         {
             Console.SetOut(stdout);
             Console.SetError(stderr);
-            var inspectExit = Program.Main(new[] { "document", "inspect", "template", "--template", Path.Combine(templates, "report.docx"), "--workspace", fixture.Root });
+
+            var inspectExit = Program.Main(
+                new[] {
+                    "document",
+                    "inspect",
+                    "template",
+                    "--template",
+                    Path.Combine(templates, "report.docx"),
+                    "--workspace",
+                    fixture.Root
+                }
+            );
+
             Assert.True(inspectExit == 0, stderr.ToString());
         }
         finally
@@ -1205,11 +1222,13 @@ public sealed class M0012FocusedTests
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "a.docx"));
         File.Copy(fixture.Template, Path.Combine(templates, "b.docx"));
+
         WriteDocumentConfig(
             fixture.Root,
             ("a", "YadgTemplates/a.docx", ["content.md"], "a.docx"),
             ("b", "YadgTemplates/b.docx", ["content.md"], "b.docx")
         );
+
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n\nReady.");
         Assert.Equal(0, Program.Main(new[] { "build", "--workspace", fixture.Root }));
 
@@ -1254,23 +1273,44 @@ public sealed class M0012FocusedTests
     private static void WriteDocumentConfig(string root, params (string Id, string Template, string[] Sources, string Output)[] artifacts) =>
         WriteDocumentConfigCore(root, null, artifacts);
 
-    private static void WriteDocumentConfig(string root, string publishPath, params (string Id, string Template, string[] Sources, string Output)[] artifacts) =>
+    private static void WriteDocumentConfig(
+        string root,
+        string publishPath,
+        params (string Id, string Template, string[] Sources, string Output)[] artifacts
+    ) =>
         WriteDocumentConfigCore(root, publishPath, artifacts);
 
-    private static void WriteDocumentConfigCore(string root, string? publishPath, (string Id, string Template, string[] Sources, string Output)[] artifacts)
+    private static void WriteDocumentConfigCore(
+        string root,
+        string? publishPath,
+        (string Id, string Template, string[] Sources, string Output)[] artifacts
+    )
     {
-        var artifactPayload = artifacts.Select(artifact => new
+        var artifactPayload = artifacts.Select(
+            artifact => new
+            {
+                id = artifact.Id,
+                template = artifact.Template,
+                sources = artifact.Sources,
+                output = artifact.Output
+            }
+        ).ToArray();
+
+        Dictionary<string, object> document = new(StringComparer.Ordinal)
         {
-            id = artifact.Id,
-            template = artifact.Template,
-            sources = artifact.Sources,
-            output = artifact.Output
-        }).ToArray();
-        Dictionary<string, object> document = new(StringComparer.Ordinal) { ["artifacts"] = artifactPayload };
-        if (publishPath is not null) document["publish"] = new { path = publishPath };
+            ["artifacts"] = artifactPayload
+        };
+
+        if (publishPath is not null)
+            document["publish"] = new
+            {
+                path = publishPath
+            };
+
         var payload = System.Text.Json.JsonSerializer.Serialize(
             new Dictionary<string, object>(StringComparer.Ordinal) { ["version"] = 2, ["document"] = document }
         );
+
         File.WriteAllText(Path.Combine(root, "YADG.md"), $"---\n{payload}\n---\n");
     }
 

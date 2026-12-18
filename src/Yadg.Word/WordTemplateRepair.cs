@@ -1,7 +1,7 @@
+using System.Text.Json;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using System.Text.Json;
 using Yadg.Core;
 
 namespace Yadg.Word;
@@ -445,10 +445,17 @@ public static partial class WordAuthoring
             [role] = styleId
         };
 
-        var updated = metadata with { Version = 2, Styles = styles };
+        var updated = metadata with
+        {
+            Version = 2,
+            Styles = styles
+        };
+
         WriteMetadataJson(body, updated);
+
         List<Diagnostic> parsedDiagnostics = new();
         var reparsed = ReadMetadata(body, "<template>", parsedDiagnostics);
+
         if (parsedDiagnostics.Any(diagnostic => diagnostic.IsError))
         {
             throw new InvalidDataException(string.Join(Environment.NewLine, parsedDiagnostics));
@@ -456,10 +463,16 @@ public static partial class WordAuthoring
 
         return reparsed;
     }
+
     private static int CountRepairStyleKeys(TemplateMetadata metadata, string role)
     {
-        var start = metadata.ControlParagraphs.FirstOrDefault(paragraph => ParagraphText(paragraph).Trim() == "{{yadg:frontmatter}}");
-        var end = metadata.ControlParagraphs.FirstOrDefault(paragraph => ParagraphText(paragraph).Trim() == "{{/yadg:frontmatter}}");
+        var start = metadata.ControlParagraphs.FirstOrDefault(
+            paragraph => ParagraphText(paragraph).Trim() == "{{yadg:frontmatter}}"
+        );
+
+        var end = metadata.ControlParagraphs.FirstOrDefault(
+            paragraph => ParagraphText(paragraph).Trim() == "{{/yadg:frontmatter}}"
+        );
 
         if (start?.Parent is not { } body || end is null)
         {
@@ -469,14 +482,19 @@ public static partial class WordAuthoring
         var paragraphs = body.Elements<Paragraph>().ToArray();
         var startIndex = Array.IndexOf(paragraphs, start);
         var endIndex = Array.IndexOf(paragraphs, end);
+
         if (startIndex < 0 || endIndex <= startIndex)
         {
             return 0;
         }
 
-        var payload = string.Concat(paragraphs.Skip(startIndex + 1).Take(endIndex - startIndex - 1).Select(ParagraphText));
+        var payload = string.Concat(
+            paragraphs.Skip(startIndex + 1).Take(endIndex - startIndex - 1).Select(ParagraphText)
+        );
+
         using var json = JsonDocument.Parse(payload);
         var root = json.RootElement;
+
         if (!root.TryGetProperty("styles", out var styleObject) || styleObject.ValueKind != JsonValueKind.Object)
         {
             return 0;
@@ -484,14 +502,19 @@ public static partial class WordAuthoring
 
         JsonElement container;
         string key;
+
         if (role.StartsWith("heading", StringComparison.Ordinal))
         {
-            if (!styleObject.TryGetProperty("headings", out container)) return 0;
+            if (!styleObject.TryGetProperty("headings", out container))
+                return 0;
+
             key = role[^1].ToString();
         }
         else if (role is "unordered" or "ordered")
         {
-            if (!styleObject.TryGetProperty("lists", out container)) return 0;
+            if (!styleObject.TryGetProperty("lists", out container))
+                return 0;
+
             key = role;
         }
         else
@@ -504,19 +527,24 @@ public static partial class WordAuthoring
             ? container.EnumerateObject().Count(property => property.NameEquals(key))
             : 0;
     }
+
     private static void WriteMetadataJson(Body body, TemplateMetadata metadata)
     {
         Dictionary<string, string> headings = new(StringComparer.Ordinal);
         Dictionary<string, string> lists = new(StringComparer.Ordinal);
+
         for (var level = 1; level <= 9; level++)
         {
             var key = $"heading{level}";
-            if (metadata.Styles.TryGetValue(key, out var selector)) headings[level.ToString()] = selector;
+
+            if (metadata.Styles.TryGetValue(key, out var selector))
+                headings[level.ToString()] = selector;
         }
 
         foreach (var key in new[] { "unordered", "ordered" })
         {
-            if (metadata.Styles.TryGetValue(key, out var selector)) lists[key] = selector;
+            if (metadata.Styles.TryGetValue(key, out var selector))
+                lists[key] = selector;
         }
 
         Dictionary<string, object> stylePayload = new(StringComparer.Ordinal)
@@ -524,20 +552,45 @@ public static partial class WordAuthoring
             ["headings"] = headings,
             ["lists"] = lists
         };
+
         foreach (var key in new[] { "generatedTable", "caption", "codeInline", "blockquote", "codeBlock" })
         {
-            if (metadata.Styles.TryGetValue(key, out var selector)) stylePayload[key] = selector;
+            if (metadata.Styles.TryGetValue(key, out var selector))
+                stylePayload[key] = selector;
         }
 
-        var payload = JsonSerializer.Serialize(new { version = 2, styles = stylePayload, prototypes = metadata.PrototypeBindings });
+        var payload = JsonSerializer.Serialize(
+            new
+            {
+                version = 2,
+                styles = stylePayload,
+                prototypes = metadata.PrototypeBindings
+            }
+        );
+
         var paragraphs = body.Elements<Paragraph>().ToArray();
         var start = Array.FindIndex(paragraphs, paragraph => ParagraphText(paragraph).Trim() == "{{yadg:frontmatter}}");
-        var end = start < 0 ? -1 : Array.FindIndex(paragraphs, start + 1, paragraph => ParagraphText(paragraph).Trim() == "{{/yadg:frontmatter}}");
+
+        var end = start < 0
+            ? -1
+            : Array.FindIndex(
+                paragraphs,
+                start + 1,
+                paragraph => ParagraphText(paragraph).Trim() == "{{/yadg:frontmatter}}"
+            );
+
         if (start >= 0 && end > start)
         {
             var endParagraph = paragraphs[end];
-            for (var index = end - 1; index > start; index--) paragraphs[index].Remove();
-            body.InsertBefore(new Paragraph(new Run(new Text(payload) { Space = SpaceProcessingModeValues.Preserve })), endParagraph);
+
+            for (var index = end - 1; index > start; index--)
+                paragraphs[index].Remove();
+
+            body.InsertBefore(
+                new Paragraph(new Run(new Text(payload) { Space = SpaceProcessingModeValues.Preserve })),
+                endParagraph
+            );
+
             return;
         }
 
@@ -547,13 +600,22 @@ public static partial class WordAuthoring
             new(new Run(new Text(payload) { Space = SpaceProcessingModeValues.Preserve })),
             new(new Run(new Text("{{/yadg:frontmatter}}")))
         ];
-        var firstContent = body.Elements<Paragraph>().FirstOrDefault(paragraph => !string.IsNullOrWhiteSpace(ParagraphText(paragraph)));
+
+        var firstContent = body.Elements<Paragraph>().FirstOrDefault(
+            paragraph => !string.IsNullOrWhiteSpace(ParagraphText(paragraph))
+        );
+
         OpenXmlElement? cursor = null;
+
         foreach (var paragraph in controls)
         {
-            if (cursor is not null) body.InsertAfter(paragraph, cursor);
-            else if (firstContent is not null) body.InsertBefore(paragraph, firstContent);
-            else body.AppendChild(paragraph);
+            if (cursor is not null)
+                body.InsertAfter(paragraph, cursor);
+            else if (firstContent is not null)
+                body.InsertBefore(paragraph, firstContent);
+            else
+                body.AppendChild(paragraph);
+
             cursor = paragraph;
         }
     }

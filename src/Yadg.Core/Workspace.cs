@@ -20,7 +20,12 @@ public sealed record YadgWorkspace(
 
 public static class WorkspaceLoader
 {
-    public static YadgWorkspace LoadSelectedPresentation(string? requestedRoot, string id, string? templateOverride = null, IReadOnlyList<string>? sourcesOverride = null)
+    public static YadgWorkspace LoadSelectedPresentation(
+        string? requestedRoot,
+        string id,
+        string? templateOverride = null,
+        IReadOnlyList<string>? sourcesOverride = null
+    )
     {
         List<Diagnostic> diagnostics = new();
         var root = Path.GetFullPath(requestedRoot ?? Directory.GetCurrentDirectory());
@@ -50,8 +55,13 @@ public static class WorkspaceLoader
             );
         }
 
-        if (declaration is not null && (templateOverride is not null || sourcesOverride is not null))
-            declaration = declaration with { Template = templateOverride ?? declaration.Template, Sources = sourcesOverride ?? declaration.Sources };
+        if (declaration is not null
+            && (templateOverride is not null || sourcesOverride is not null))
+            declaration = declaration with
+            {
+                Template = templateOverride ?? declaration.Template,
+                Sources = sourcesOverride ?? declaration.Sources
+            };
 
         var selected = declaration is null
             ? Array.Empty<ResolvedPresentation>()
@@ -78,12 +88,26 @@ public static class WorkspaceLoader
     }
 
     public static YadgWorkspace Load(string? requestedRoot = null, bool yolo = false)
-    {
-        return LoadExplicit(requestedRoot, yolo, includeDocuments: true, includePresentations: true);
-    }
+=> LoadExplicit(requestedRoot, yolo, includeDocuments: true, includePresentations: true);
 
-    public static YadgWorkspace LoadDocument(string? requestedRoot = null, bool yolo = false, string? id = null, Action<string>? sourceParsed = null, string? templateOverride = null, IReadOnlyList<string>? sourcesOverride = null) =>
-        LoadExplicit(requestedRoot, yolo, includeDocuments: true, includePresentations: false, documentId: id, sourceParsed: sourceParsed, documentTemplateOverride: templateOverride, documentSourcesOverride: sourcesOverride);
+    public static YadgWorkspace LoadDocument(
+        string? requestedRoot = null,
+        bool yolo = false,
+        string? id = null,
+        Action<string>? sourceParsed = null,
+        string? templateOverride = null,
+        IReadOnlyList<string>? sourcesOverride = null
+    ) =>
+        LoadExplicit(
+            requestedRoot,
+            yolo,
+            includeDocuments: true,
+            includePresentations: false,
+            documentId: id,
+            sourceParsed: sourceParsed,
+            documentTemplateOverride: templateOverride,
+            documentSourcesOverride: sourcesOverride
+        );
 
     public static YadgWorkspace LoadPresentation(string? requestedRoot = null, bool yolo = false) =>
         LoadExplicit(requestedRoot, yolo, includeDocuments: false, includePresentations: true);
@@ -100,20 +124,21 @@ public static class WorkspaceLoader
         IReadOnlyList<string>? documentSourcesOverride = null,
         string? presentationTemplateOverride = null,
         IReadOnlyList<string>? presentationSourcesOverride = null
-    ) => LoadExplicit(
-        Path.GetDirectoryName(Path.GetFullPath(configPath)),
-        yolo,
-        includeDocuments,
-        includePresentations,
-        Path.GetFullPath(configPath),
-        documentId,
-        presentationId,
-        sourceParsed,
-        documentTemplateOverride,
-        documentSourcesOverride,
-        presentationTemplateOverride,
-        presentationSourcesOverride
-    );
+    ) =>
+        LoadExplicit(
+            Path.GetDirectoryName(Path.GetFullPath(configPath)),
+            yolo,
+            includeDocuments,
+            includePresentations,
+            Path.GetFullPath(configPath),
+            documentId,
+            presentationId,
+            sourceParsed,
+            documentTemplateOverride,
+            documentSourcesOverride,
+            presentationTemplateOverride,
+            presentationSourcesOverride
+        );
 
     private static YadgWorkspace LoadExplicit(
         string? requestedRoot,
@@ -142,47 +167,83 @@ public static class WorkspaceLoader
 
         if (!File.Exists(marker))
         {
-            return Invalid(root, diagnostics, new(configPath is null ? "YADG-WS-001" : "YADG-CONFIG-001", $"Missing configuration file '{marker}'.", true, marker));
+            return Invalid(
+                root,
+                diagnostics,
+                new(
+                    configPath is null ? "YADG-WS-001" : "YADG-CONFIG-001",
+                    $"Missing configuration file '{marker}'.",
+                    true,
+                    marker
+                )
+            );
         }
 
         var values = configPath is null
             ? WorkspaceValuesParser.Parse(marker, diagnostics, includeDocuments, includePresentations)
             : WorkspaceValuesParser.ParseDirectConfig(marker, diagnostics, includeDocuments, includePresentations);
+
         List<ResolvedDocument> documents = new();
         Dictionary<string, (ParseResult Parse, string Text)> parsedSources = new(StringComparer.OrdinalIgnoreCase);
-        var trackedTemplates = new List<string>();
-        var trackedSources = new List<string>();
+        List<string> trackedTemplates = new List<string>();
+        List<string> trackedSources = new List<string>();
 
         var documentDeclarations = values.Documents;
 
         if (documentId is not null)
         {
-            var selected = values.Documents.FirstOrDefault(declaration => string.Equals(declaration.Id, documentId, StringComparison.Ordinal));
+            var selected = values.Documents.FirstOrDefault(
+                declaration => string.Equals(declaration.Id, documentId, StringComparison.Ordinal)
+            );
+
             if (selected is null)
             {
-                diagnostics.Add(new("YADG-DOC-SELECT-001", $"No configured document artifact has ID '{documentId}'.", true, marker));
+                diagnostics.Add(
+                    new("YADG-DOC-SELECT-001", $"No configured document artifact has ID '{documentId}'.", true, marker)
+                );
+
                 documentDeclarations = Array.Empty<WorkspaceArtifact>();
             }
             else
             {
-                documentDeclarations = [selected with
-                {
-                    Template = documentTemplateOverride ?? selected.Template,
-                    Sources = documentSourcesOverride ?? selected.Sources
-                }];
+                documentDeclarations = [
+                    selected with
+                    {
+                        Template = documentTemplateOverride ?? selected.Template,
+                        Sources = documentSourcesOverride ?? selected.Sources
+                    }
+                ];
             }
         }
 
         foreach (var declaration in documentDeclarations)
         {
-            var artifactDiagnostics = new List<Diagnostic>();
-            var template = ResolveExplicitPath(root, declaration.Template, ".docx", mustExist: true, marker, artifactDiagnostics, "document template");
+            List<Diagnostic> artifactDiagnostics = new List<Diagnostic>();
+
+            var template = ResolveExplicitPath(
+                root,
+                declaration.Template,
+                ".docx",
+                mustExist: true,
+                marker,
+                artifactDiagnostics,
+                "document template"
+            );
+
             List<string> sourcePaths = new();
             HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
 
             foreach (var source in declaration.Sources)
             {
-                var resolved = ResolveExplicitPath(root, source, ".md", mustExist: true, marker, artifactDiagnostics, "document source");
+                var resolved = ResolveExplicitPath(
+                    root,
+                    source,
+                    ".md",
+                    mustExist: true,
+                    marker,
+                    artifactDiagnostics,
+                    "document source"
+                );
 
                 if (resolved is null)
                 {
@@ -191,13 +252,29 @@ public static class WorkspaceLoader
 
                 if (!seen.Add(resolved))
                 {
-                    artifactDiagnostics.Add(new("YADG-CONFIG-020", $"Document artifact '{declaration.Id}' repeats source '{source}'.", true, marker));
+                    artifactDiagnostics.Add(
+                        new(
+                            "YADG-CONFIG-020",
+                            $"Document artifact '{declaration.Id}' repeats source '{source}'.",
+                            true,
+                            marker
+                        )
+                    );
+
                     continue;
                 }
 
                 if (HasNestedWorkspaceMarker(root, resolved))
                 {
-                    artifactDiagnostics.Add(new("YADG-WS-002", "Selected input crosses a nested YADG.md workspace boundary.", true, resolved));
+                    artifactDiagnostics.Add(
+                        new(
+                            "YADG-WS-002",
+                            "Selected input crosses a nested YADG.md workspace boundary.",
+                            true,
+                            resolved
+                        )
+                    );
+
                     continue;
                 }
 
@@ -211,7 +288,7 @@ public static class WorkspaceLoader
             }
 
             List<Diagnostic> parseDiagnostics = new();
-            var parseInputs = new List<(string Location, ParseResult Result)>();
+            List<(string Location, ParseResult Result)> parseInputs = new List<(string Location, ParseResult Result)>();
 
             foreach (var sourcePath in sourcePaths)
             {
@@ -220,22 +297,48 @@ public static class WorkspaceLoader
                     try
                     {
                         var text = File.ReadAllText(sourcePath);
+
                         if (yolo)
                         {
                             var graphicsLines = GraphicFence.GraphicBodyLines(text);
+
                             bool InsideGraphic(System.Text.RegularExpressions.Match match) =>
                                 graphicsLines.Contains(text[..match.Index].Count(character => character == '\n'));
+
                             if (values.ThematicBreakPolicy == "error"
-                                && System.Text.RegularExpressions.Regex.Matches(text, @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$").Cast<System.Text.RegularExpressions.Match>().Any(match => !InsideGraphic(match)))
+                                && System.Text.RegularExpressions.Regex.Matches(
+                                    text,
+                                    @"(?m)^\s{0,3}([-*_])(?:\s*\1){2,}\s*$"
+                                ).Cast<System.Text.RegularExpressions.Match>().Any(
+                                    match => !InsideGraphic(match)
+                                ))
                             {
-                                artifactDiagnostics.Add(new Diagnostic("YADG-YOLO-MD-001", "Markdown thematic break omitted; fallback: no thematic-break output.", false, sourcePath) { IsDegradation = true });
+                                artifactDiagnostics.Add(
+                                    new Diagnostic(
+                                        "YADG-YOLO-MD-001",
+                                        "Markdown thematic break omitted; fallback: no thematic-break output.",
+                                        false,
+                                        sourcePath
+                                    ) { IsDegradation = true }
+                                );
                             }
+
                             if (values.CodeInlinePolicy == "error"
-                                && System.Text.RegularExpressions.Regex.Matches(text, @"(?<!`)`[^`\r\n]+`(?!`)").Cast<System.Text.RegularExpressions.Match>().Any(match => !InsideGraphic(match)))
+                                && System.Text.RegularExpressions.Regex.Matches(text, @"(?<!`)`[^`\r\n]+`(?!`)").Cast<System.Text.RegularExpressions.Match>().Any(
+                                    match => !InsideGraphic(match)
+                                ))
                             {
-                                artifactDiagnostics.Add(new Diagnostic("YADG-YOLO-MD-002", "Inline code styling is unsupported by the configured Markdown policy; fallback: preserve code text as plain text.", false, sourcePath) { IsDegradation = true });
+                                artifactDiagnostics.Add(
+                                    new Diagnostic(
+                                        "YADG-YOLO-MD-002",
+                                        "Inline code styling is unsupported by the configured Markdown policy; fallback: preserve code text as plain text.",
+                                        false,
+                                        sourcePath
+                                    ) { IsDegradation = true }
+                                );
                             }
                         }
+
                         var parsed = MarkdownDocumentParser.Parse(
                             text,
                             sourcePath,
@@ -243,13 +346,22 @@ public static class WorkspaceLoader
                             yolo && values.CodeInlinePolicy == "error" ? "ignore" : values.CodeInlinePolicy,
                             values.DiagramsAutoDetect
                         );
+
                         cached = (parsed, text);
                         parsedSources.Add(sourcePath, cached);
                         sourceParsed?.Invoke(sourcePath);
                     }
                     catch (Exception ex)
                     {
-                        artifactDiagnostics.Add(new("YADG-WS-009", $"Unable to read selected Markdown source: {ex.Message}", true, sourcePath));
+                        artifactDiagnostics.Add(
+                            new(
+                                "YADG-WS-009",
+                                $"Unable to read selected Markdown source: {ex.Message}",
+                                true,
+                                sourcePath
+                            )
+                        );
+
                         continue;
                     }
                 }
@@ -260,21 +372,44 @@ public static class WorkspaceLoader
                 {
                     result = result with
                     {
-                        Document = ValueSubstitution.ApplyToDocument(result.Document, values.Values, yolo, artifactDiagnostics, sourcePath)
+                        Document = ValueSubstitution.ApplyToDocument(
+                            result.Document,
+                            values.Values,
+                            yolo,
+                            artifactDiagnostics,
+                            sourcePath
+                        )
                     };
                 }
 
                 parseInputs.Add((sourcePath, result));
             }
 
-            var model = MarkdownDocumentParser.Merge(parseInputs, parseDiagnostics) with { ReferenceFormatting = values.References };
+            var model = MarkdownDocumentParser.Merge(parseInputs, parseDiagnostics) with
+            {
+                ReferenceFormatting = values.References
+            };
+
             artifactDiagnostics.AddRange(parseDiagnostics);
             model = AssetValidation.AttachAndValidate(model, root, artifactDiagnostics, yolo);
-            model = DiagramForgeAdapter.RenderFigures(model, values.DiagramForgeThemeJson, artifactDiagnostics, values.ResolvedGraphicsTheme);
+
+            model = DiagramForgeAdapter.RenderFigures(
+                model,
+                values.DiagramForgeThemeJson,
+                artifactDiagnostics,
+                values.ResolvedGraphicsTheme
+            );
 
             if (template is null || sourcePaths.Count != declaration.Sources.Count)
             {
-                artifactDiagnostics.Add(new("YADG-CONFIG-022", $"Document artifact '{declaration.Id}' has no complete effective template/source set.", true, marker));
+                artifactDiagnostics.Add(
+                    new(
+                        "YADG-CONFIG-022",
+                        $"Document artifact '{declaration.Id}' has no complete effective template/source set.",
+                        true,
+                        marker
+                    )
+                );
             }
 
             documents.Add(new(declaration, template ?? string.Empty, sourcePaths, model, artifactDiagnostics));
@@ -282,30 +417,52 @@ public static class WorkspaceLoader
         }
 
         var presentationDeclarations = values.Presentations;
+
         if (presentationId is not null)
         {
-            var selected = values.Presentations.FirstOrDefault(item => string.Equals(item.Id, presentationId, StringComparison.Ordinal));
+            var selected = values.Presentations.FirstOrDefault(
+                item => string.Equals(item.Id, presentationId, StringComparison.Ordinal)
+            );
+
             if (selected is null)
             {
-                diagnostics.Add(new("YADG-PRESENTATION-SELECT-001", $"No configured presentation has ID '{presentationId}'.", true, marker));
+                diagnostics.Add(
+                    new(
+                        "YADG-PRESENTATION-SELECT-001",
+                        $"No configured presentation has ID '{presentationId}'.",
+                        true,
+                        marker
+                    )
+                );
+
                 presentationDeclarations = Array.Empty<PresentationDeclaration>();
             }
-            else presentationDeclarations = [selected with
-            {
-                Template = presentationTemplateOverride ?? selected.Template,
-                Sources = presentationSourcesOverride ?? selected.Sources
-            }];
+            else
+                presentationDeclarations = [
+                    selected with
+                {
+                    Template = presentationTemplateOverride ?? selected.Template,
+                    Sources = presentationSourcesOverride ?? selected.Sources
+                }
+                ];
         }
+
         var presentations = includePresentations
             ? ResolvePresentations(root, presentationDeclarations, diagnostics)
             : Array.Empty<ResolvedPresentation>();
+
         var allBlocks = documents.FirstOrDefault()?.Document ?? EmptyDocument();
         var aggregateSources = trackedSources.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var aggregateTemplates = trackedTemplates.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        if (includeDocuments && includePresentations && values.Documents.Count == 0 && values.Presentations.Count == 0)
+        if (includeDocuments
+            && includePresentations
+            && values.Documents.Count == 0
+            && values.Presentations.Count == 0)
         {
-            diagnostics.Add(new("YADG-WS-003", "Workspace declares no document or presentation artifacts.", true, marker));
+            diagnostics.Add(
+                new("YADG-WS-003", "Workspace declares no document or presentation artifacts.", true, marker)
+            );
         }
 
         return new(root, aggregateSources, aggregateTemplates, allBlocks, values, diagnostics)
@@ -326,7 +483,9 @@ public static class WorkspaceLoader
         {
             try
             {
-                if (Path.IsPathRooted(path) || path.Contains('*') || path.Contains('?'))
+                if (Path.IsPathRooted(path)
+                    || path.Contains('*')
+                    || path.Contains('?'))
                 {
                     throw new InvalidDataException("Configured paths must be local relative paths without patterns.");
                 }
@@ -334,7 +493,9 @@ public static class WorkspaceLoader
                 var full = Path.GetFullPath(Path.Combine(root, path));
                 var relative = Path.GetRelativePath(root, full);
 
-                if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
+                if (relative == ".."
+                    || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                    || Path.IsPathRooted(relative))
                 {
                     throw new InvalidDataException("Configured paths must remain inside the effective authoring root.");
                 }
@@ -351,7 +512,9 @@ public static class WorkspaceLoader
 
                 if (mustExist && IsLinkedEscape(root, full))
                 {
-                    throw new InvalidDataException($"Configured {role} resolves through a link outside the effective authoring root.");
+                    throw new InvalidDataException(
+                        $"Configured {role} resolves through a link outside the effective authoring root."
+                    );
                 }
 
                 return full;
@@ -445,7 +608,7 @@ public static class WorkspaceLoader
                     diagnostics.Add(
                         new(
                             "YADG-PRESENTATION-CONFIG-013",
-                        $"Presentation '{declaration.Id}' source must be an existing workspace-relative .md file that does not cross a nested workspace marker: '{source}'.",
+                            $"Presentation '{declaration.Id}' source must be an existing workspace-relative .md file that does not cross a nested workspace marker: '{source}'.",
                             true,
                             Path.Combine(root, "YADG.md")
                         )
@@ -555,16 +718,22 @@ public static class WorkspaceLoader
                 if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
                     var target = info.ResolveLinkTarget(true);
+
                     if (target is null)
                     {
                         return true;
                     }
+
                     var resolved = Path.GetFullPath(target.FullName);
                     var relative = Path.GetRelativePath(rootFull, resolved);
-                    if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
+
+                    if (relative == ".."
+                        || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                        || Path.IsPathRooted(relative))
                     {
                         return true;
                     }
+
                     current = resolved;
                 }
             }
@@ -574,10 +743,12 @@ public static class WorkspaceLoader
             }
 
             var parent = Path.GetDirectoryName(current);
+
             if (parent is null || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
+
             current = parent;
         }
 

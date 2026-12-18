@@ -426,7 +426,12 @@ public sealed class M0018FocusedTests
     {
         List<Diagnostic> diagnostics = new();
 
-        WorkspaceValuesParser.Parse("---\n{\"version\":2,\"presentation\":{\"id\":\"old\"}}\n---\n", "YADG.md", diagnostics);
+        WorkspaceValuesParser.Parse(
+            "---\n{\"version\":2,\"presentation\":{\"id\":\"old\"}}\n---\n",
+            "YADG.md",
+            diagnostics
+        );
+
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-CONFIG-017");
 
         diagnostics.Clear();

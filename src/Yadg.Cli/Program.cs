@@ -152,9 +152,13 @@ public static class Program
         {
             Description = "One existing local .docx or .pptx template; may come from --config."
         };
+
         input.Arity = ArgumentArity.ZeroOrOne;
 
-        Option<FileInfo?> repairConfig = new("--config") { Description = "Explicit version 2 JSON repair settings." };
+        Option<FileInfo?> repairConfig = new("--config")
+        {
+            Description = "Explicit version 2 JSON repair settings."
+        };
 
         Option<FileInfo?> output = new("--output")
         {
@@ -194,24 +198,50 @@ public static class Program
             {
                 List<Diagnostic> configDiagnostics = new();
                 var configFile = parse.GetValue(repairConfig);
+
                 var configValues = configFile is null
                     ? WorkspaceValues.Empty
                     : WorkspaceValuesParser.ParseUtilityConfig(configFile.FullName, "templateRepair", configDiagnostics);
+
                 var settings = configValues.UtilityOperation("templateRepair");
-                if (configDiagnostics.Any(diagnostic => diagnostic.IsError)) { PrintDiagnostics(configDiagnostics); fail(); return; }
+
+                if (configDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    PrintDiagnostics(configDiagnostics);
+                    fail();
+                    return;
+                }
+
                 var configDirectory = configFile?.DirectoryName ?? Directory.GetCurrentDirectory();
                 var configuredPath = OperationString(settings, "path");
-                var sourceValue = parse.GetValue(input)?.FullName ?? (configuredPath is null ? null : Path.GetFullPath(Path.Combine(configDirectory, configuredPath)));
+
+                var sourceValue = parse.GetValue(input)?.FullName ?? (configuredPath is null
+                    ? null
+                    : Path.GetFullPath(Path.Combine(configDirectory, configuredPath)));
+
                 var source = sourceValue;
                 var configuredOutput = OperationString(settings, "output");
+
                 var requestedOutput = parse.GetValue(output)?.FullName
-                    ?? (configuredOutput is null ? null : Path.GetFullPath(Path.Combine(configDirectory, configuredOutput)));
+                    ?? (configuredOutput is null
+                        ? null
+                        : Path.GetFullPath(Path.Combine(configDirectory, configuredOutput)));
+
                 var isDryRun = parse.GetResult(dryRun)?.Implicit == false
                     ? parse.GetValue(dryRun)
                     : OperationBoolean(settings, "dryRun") ?? false;
-                var selectedComponent = parse.GetResult(component)?.Implicit == false ? parse.GetValue(component) : OperationString(settings, "component");
-                var selectedLayout = parse.GetResult(layout)?.Implicit == false ? parse.GetValue(layout) : OperationString(settings, "layout");
-                var selectedColumns = parse.GetResult(columns)?.Implicit == false ? parse.GetValue(columns) : OperationInteger(settings, "columns");
+
+                var selectedComponent = parse.GetResult(component)?.Implicit == false
+                    ? parse.GetValue(component)
+                    : OperationString(settings, "component");
+
+                var selectedLayout = parse.GetResult(layout)?.Implicit == false
+                    ? parse.GetValue(layout)
+                    : OperationString(settings, "layout");
+
+                var selectedColumns = parse.GetResult(columns)?.Implicit == false
+                    ? parse.GetValue(columns)
+                    : OperationInteger(settings, "columns");
 
                 if (source is null)
                 {
@@ -584,23 +614,40 @@ public static class Program
 
                 List<Diagnostic> configDiagnostics = new();
                 var configPath = configFile ?? (workspaceRoot is null ? null : Path.Combine(workspaceRoot, "YADG.md"));
-                var configValues = configPath is null ? WorkspaceValues.Empty
+
+                var configValues = configPath is null
+                    ? WorkspaceValues.Empty
                     : configFile is null
                         ? WorkspaceValuesParser.Parse(configPath, configDiagnostics, false, false)
                         : WorkspaceValuesParser.ParseUtilityConfig(configPath, "graphicsPreview", configDiagnostics);
+
                 var previewSettings = configValues.UtilityOperation("graphicsPreview");
-                if (configDiagnostics.Any(diagnostic => diagnostic.IsError)) { PrintDiagnostics(configDiagnostics); fail(); return; }
+
+                if (configDiagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    PrintDiagnostics(configDiagnostics);
+                    fail();
+                    return;
+                }
+
                 var operationDirectory = configFile is not null
                     ? Path.GetDirectoryName(Path.GetFullPath(configFile))!
-                    : workspaceRoot is not null ? Path.GetFullPath(workspaceRoot) : Directory.GetCurrentDirectory();
+                    : workspaceRoot is not null
+                        ? Path.GetFullPath(workspaceRoot)
+                        : Directory.GetCurrentDirectory();
+
                 var input = parseResult.GetValue(source)?.FullName;
+
                 input ??= OperationString(previewSettings, "source") is { } configSource
                     ? Path.GetFullPath(Path.Combine(operationDirectory, configSource))
                     : null;
+
                 var target = parseResult.GetValue(output)?.FullName;
+
                 target ??= OperationString(previewSettings, "output") is { } configOutput
                     ? Path.GetFullPath(Path.Combine(operationDirectory, configOutput))
                     : null;
+
                 selectedId ??= OperationString(previewSettings, "id");
 
                 if (input is null || target is null)
@@ -991,38 +1038,66 @@ public static class Program
                 }
 
                 var yoloExplicit = parseResult.GetResult(yolo)?.Implicit == false;
-                var root = Path.GetFullPath(configFile?.DirectoryName ?? path?.FullName ?? Directory.GetCurrentDirectory());
+
+                var root = Path.GetFullPath(
+                    configFile?.DirectoryName ?? path?.FullName ?? Directory.GetCurrentDirectory()
+                );
+
                 var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
                 List<Diagnostic> selectionDiagnostics = new();
+
                 var selectionValues = configFile is null
                     ? WorkspaceValuesParser.Parse(configPath, selectionDiagnostics, true, true)
                     : WorkspaceValuesParser.ParseDirectConfig(configPath, selectionDiagnostics, true, true);
+
                 var documentSettings = selectionValues.Operation("document", "check");
                 var presentationSettings = selectionValues.Operation("presentation", "check");
+
                 var requestedDocumentYolo = yoloExplicit
                     ? parseResult.GetValue(yolo)
                     : OperationBoolean(documentSettings, "yolo") ?? selectionValues.DefaultYolo;
+
                 var requestedPresentationYolo = yoloExplicit
                     ? parseResult.GetValue(yolo)
                     : OperationBoolean(presentationSettings, "yolo") ?? selectionValues.DefaultYolo;
+
                 var documents = configFile is null
                     ? WorkspaceLoader.LoadDocument(root, requestedDocumentYolo)
-                    : WorkspaceLoader.LoadConfig(configFile.FullName, requestedDocumentYolo, includeDocuments: true, includePresentations: false);
+                    : WorkspaceLoader.LoadConfig(
+                        configFile.FullName,
+                        requestedDocumentYolo,
+                        includeDocuments: true,
+                        includePresentations: false
+                    );
+
                 var presentations = configFile is null
                     ? WorkspaceLoader.LoadPresentation(root, requestedPresentationYolo)
-                    : WorkspaceLoader.LoadConfig(configFile.FullName, requestedPresentationYolo, includeDocuments: false, includePresentations: true);
+                    : WorkspaceLoader.LoadConfig(
+                        configFile.FullName,
+                        requestedPresentationYolo,
+                        includeDocuments: false,
+                        includePresentations: true
+                    );
+
                 var documentYolo = yoloExplicit
                     ? parseResult.GetValue(yolo)
                     : OperationBoolean(documentSettings, "yolo") ?? documents.Values.DefaultYolo;
+
                 var presentationYolo = yoloExplicit
                     ? parseResult.GetValue(yolo)
                     : OperationBoolean(presentationSettings, "yolo") ?? presentations.Values.DefaultYolo;
+
                 var documentValidation = ValidateTemplates(documents, documentYolo);
                 var presentationDiagnostics = ValidatePresentations(presentations, presentationYolo);
+
                 var diagnostics = documents.Diagnostics
                     .Concat(presentations.Diagnostics)
-                    .Concat(documentValidation.Diagnostics)
-                    .Concat(presentationDiagnostics)
+                    .Concat(
+                        documentValidation.Diagnostics
+                    )
+                    .Concat(
+                        presentationDiagnostics
+                    )
                     .ToArray();
 
                 if (parseResult.GetValue(list))
@@ -1033,13 +1108,21 @@ public static class Program
 
                 PrintDiagnostics(diagnostics, root);
 
-                var refs = documents.Documents.Sum(item => item.Document.References.Count + item.Document.Tables.Count + item.Document.Figures.Count);
+                var refs = documents.Documents.Sum(
+                    item => item.Document.References.Count + item.Document.Tables.Count + item.Document.Figures.Count
+                );
+
                 var documentCount = documents.Documents.Count;
                 var presentationCount = presentations.Presentations.Count;
 
-                if (!diagnostics.Any(diagnostic => diagnostic.IsError) && documentCount == 0 && presentationCount == 0)
+                if (!diagnostics.Any(diagnostic => diagnostic.IsError)
+                    && documentCount == 0
+                    && presentationCount == 0)
                 {
-                    Console.Error.WriteLine("error YADG-WS-003: Workspace declares no document or presentation artifacts.");
+                    Console.Error.WriteLine(
+                        "error YADG-WS-003: Workspace declares no document or presentation artifacts."
+                    );
+
                     fail();
                     return;
                 }
@@ -1054,7 +1137,9 @@ public static class Program
                     return;
                 }
 
-                if (documentYolo && documentValidation.UsableTemplates == 0 && presentationCount == 0)
+                if (documentYolo
+                    && documentValidation.UsableTemplates == 0
+                    && presentationCount == 0)
                 {
                     Console.Error.WriteLine(
                         "error YADG-YOLO-OUTPUT-001: No usable template remains for a useful build."
@@ -1067,7 +1152,9 @@ public static class Program
                 var degradeCount = diagnostics.Count(d => d.IsDegradation);
 
                 Console.WriteLine(
-                    $"check: valid ({documents.Sources.Count} DOCX source(s), {documents.Templates.Count} DOCX template(s), {presentationCount} presentation(s), {refs} reference(s)){((documentYolo || presentationYolo)
+                    $"check: valid ({documents.Sources.Count} DOCX source(s), {documents.Templates.Count} DOCX template(s), {presentationCount} presentation(s), {refs} reference(s)){((
+                        documentYolo || presentationYolo
+                    )
                         ? $"; degradations={degradeCount}"
                         : "")}"
                 );
@@ -1116,20 +1203,33 @@ public static class Program
                     return;
                 }
 
-                var root = Path.GetFullPath(configFile?.DirectoryName ?? path?.FullName ?? Directory.GetCurrentDirectory());
+                var root = Path.GetFullPath(
+                    configFile?.DirectoryName ?? path?.FullName ?? Directory.GetCurrentDirectory()
+                );
+
                 var marker = configFile?.FullName ?? Path.Combine(root, "YADG.md");
                 var yoloExplicit = parseResult.GetResult(yolo)?.Implicit == false;
                 List<Diagnostic> documentSettingsDiagnostics = new();
+
                 var documentSettingsValues = configFile is null
                     ? WorkspaceValuesParser.Parse(marker, documentSettingsDiagnostics, true, false)
                     : WorkspaceValuesParser.ParseDirectConfig(marker, documentSettingsDiagnostics, true, false);
+
                 var documentBuildSettings = documentSettingsValues.Operation("document", "build");
+
                 var useYolo = yoloExplicit
                     ? parseResult.GetValue(yolo)
                     : OperationBoolean(documentBuildSettings, "yolo") ?? documentSettingsValues.DefaultYolo;
+
                 var loaded = configFile is null
                     ? WorkspaceLoader.LoadDocument(root, useYolo)
-                    : WorkspaceLoader.LoadConfig(configFile.FullName, useYolo, includeDocuments: true, includePresentations: false);
+                    : WorkspaceLoader.LoadConfig(
+                        configFile.FullName,
+                        useYolo,
+                        includeDocuments: true,
+                        includePresentations: false
+                    );
+
                 string? stageRoot = null;
 
                 try
@@ -1156,6 +1256,7 @@ public static class Program
                         foreach (var artifact in loaded.Documents)
                         {
                             OperationCancellation.Checkpoint("docx-template");
+
                             var template = artifact.TemplatePath;
 
                             TemplateAnalysis analysis;
@@ -1247,18 +1348,31 @@ public static class Program
                     }
 
                     List<Diagnostic> presentationSettingsDiagnostics = new();
+
                     var presentationSettingsValues = configFile is null
                         ? WorkspaceValuesParser.Parse(marker, presentationSettingsDiagnostics, false, true)
                         : WorkspaceValuesParser.ParseDirectConfig(marker, presentationSettingsDiagnostics, false, true);
+
                     var presentationBuildSettings = presentationSettingsValues.Operation("presentation", "build");
+
                     var presentationYolo = yoloExplicit
                         ? parseResult.GetValue(yolo)
                         : OperationBoolean(presentationBuildSettings, "yolo") ?? presentationSettingsValues.DefaultYolo;
+
                     var presentationWorkspace = configFile is null
                         ? WorkspaceLoader.LoadPresentation(root, presentationYolo)
-                        : WorkspaceLoader.LoadConfig(configFile.FullName, presentationYolo, includeDocuments: false, includePresentations: true);
+                        : WorkspaceLoader.LoadConfig(
+                            configFile.FullName,
+                            presentationYolo,
+                            includeDocuments: false,
+                            includePresentations: true
+                        );
+
                     PrintDiagnostics(presentationSettingsDiagnostics.Concat(presentationWorkspace.Diagnostics), root);
-                    if (presentationSettingsDiagnostics.Concat(presentationWorkspace.Diagnostics).Any(diagnostic => diagnostic.IsError))
+
+                    if (presentationSettingsDiagnostics.Concat(presentationWorkspace.Diagnostics).Any(
+                        diagnostic => diagnostic.IsError
+                    ))
                     {
                         fail();
                         return;
@@ -1266,14 +1380,22 @@ public static class Program
 
                     if (loaded.Documents.Count == 0 && presentationWorkspace.Presentations.Count == 0)
                     {
-                        Console.Error.WriteLine("error YADG-WS-003: Workspace declares no document or presentation artifacts.");
+                        Console.Error.WriteLine(
+                            "error YADG-WS-003: Workspace declares no document or presentation artifacts."
+                        );
+
                         fail();
                         return;
                     }
 
                     if (presentationWorkspace.Presentations.Count > 0)
                     {
-                        if (!BuildConfiguredPresentations(presentationWorkspace, stageRoot, presentationYolo, out var presentationError))
+                        if (!BuildConfiguredPresentations(
+                            presentationWorkspace,
+                            stageRoot,
+                            presentationYolo,
+                            out var presentationError
+                        ))
                         {
                             PrintDiagnostics(presentationError, loaded.Root);
                             fail();
@@ -1324,7 +1446,10 @@ public static class Program
 
     private static Command CreatePublishCommand(Action fail)
     {
-        Command command = new("publish", "Copy declared finalized DOCX, PDF and PPTX artifacts to delivery destinations.");
+        Command command = new(
+            "publish",
+            "Copy declared finalized DOCX, PDF and PPTX artifacts to delivery destinations."
+        );
 
         Option<DirectoryInfo?> workspace = new("--workspace")
         {
@@ -1336,7 +1461,10 @@ public static class Program
             Description = "Delivery directory; overrides configured domain publication paths."
         };
 
-        Option<FileInfo?> config = new("--config") { Description = "Explicit schema-v2 JSON configuration file." };
+        Option<FileInfo?> config = new("--config")
+        {
+            Description = "Explicit schema-v2 JSON configuration file."
+        };
 
         command.Add(workspace);
         command.Add(publishPath);
@@ -1348,20 +1476,40 @@ public static class Program
                 var path = parseResult.GetValue(workspace);
                 var destination = parseResult.GetValue(publishPath);
                 var configFile = parseResult.GetValue(config);
+
                 if (path is not null && configFile is not null)
                 {
                     Console.Error.WriteLine("error YADG-CLI-002: --workspace and --config are mutually exclusive.");
                     Usage();
                     return;
                 }
-                var root = Path.GetFullPath(configFile is null ? path?.FullName ?? Directory.GetCurrentDirectory() : configFile.DirectoryName ?? Directory.GetCurrentDirectory());
+
+                var root = Path.GetFullPath(
+                    configFile is null
+                        ? path?.FullName ?? Directory.GetCurrentDirectory()
+                        : configFile.DirectoryName ?? Directory.GetCurrentDirectory()
+                );
+
                 List<Diagnostic> diagnostics = new();
                 var marker = configFile?.FullName ?? Path.Combine(root, "YADG.md");
+
                 if (!File.Exists(marker))
                 {
-                    diagnostics.Add(new("YADG-PUBLISH-009", $"Missing configuration needed to read publication declarations: '{marker}'.", true, marker));
+                    diagnostics.Add(
+                        new(
+                            "YADG-PUBLISH-009",
+                            $"Missing configuration needed to read publication declarations: '{marker}'.",
+                            true,
+                            marker
+                        )
+                    );
                 }
-                var publication = WorkspaceValuesParser.ParsePublicationConfig(marker, diagnostics, direct: configFile is not null);
+
+                var publication = WorkspaceValuesParser.ParsePublicationConfig(
+                    marker,
+                    diagnostics,
+                    direct: configFile is not null
+                );
 
                 if (diagnostics.Any(d => d.IsError))
                 {
@@ -1370,74 +1518,157 @@ public static class Program
                     return;
                 }
 
-                var count = 0;
-                var attempted = false;
+                int count = 0;
+                bool attempted = false;
                 PublishResult? result = null;
 
                 if (publication.Documents.Count > 0)
                 {
                     attempted = true;
+
                     var settings = publication.Operations.GetValueOrDefault("document.publish");
                     var selectedId = OperationString(settings, "id");
                     var all = OperationBoolean(settings, "all") == true;
                     var artifacts = publication.Documents;
                     var output = OperationString(settings, "output");
+
                     if (output is not null)
                     {
-                        if (all || selectedId is null && artifacts.Count != 1 || Path.GetFileName(output) != output || !Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase))
+                        if (all
+                            || selectedId is null && artifacts.Count != 1
+                            || Path.GetFileName(output) != output
+                            || !Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase))
                         {
-                            Console.Error.WriteLine("error YADG-CONFIG-021: document.publish.output requires one selected DOCX artifact and a .docx basename.");
-                            fail(); return;
+                            Console.Error.WriteLine(
+                                "error YADG-CONFIG-021: document.publish.output requires one selected DOCX artifact and a .docx basename."
+                            );
+
+                            fail();
+                            return;
                         }
+
                         selectedId ??= artifacts[0].Id;
-                        if (artifacts.Any(item => item.Id != selectedId && item.Output.Equals(output, StringComparison.OrdinalIgnoreCase)))
+
+                        if (artifacts.Any(
+                            item => item.Id != selectedId
+                                && item.Output.Equals(output, StringComparison.OrdinalIgnoreCase)
+                        ))
                         {
-                            Console.Error.WriteLine("error YADG-CONFIG-021: document.publish.output conflicts with another declared basename.");
-                            fail(); return;
+                            Console.Error.WriteLine(
+                                "error YADG-CONFIG-021: document.publish.output conflicts with another declared basename."
+                            );
+
+                            fail();
+                            return;
                         }
-                        artifacts = artifacts.Select(item => item.Id == selectedId ? item with { Output = output } : item).ToArray();
+
+                        artifacts = artifacts.Select(
+                            item => item.Id == selectedId ? item with { Output = output } : item
+                        ).ToArray();
                     }
+
                     var publishTo = destination ?? OperationString(settings, "path") ?? publication.DocumentPath;
-                    result = Publisher.PublishConfigured(root, publishTo, null, artifacts, Array.Empty<PresentationDeclaration>(), true, false, all ? null : selectedId);
+
+                    result = Publisher.PublishConfigured(
+                        root,
+                        publishTo,
+                        null,
+                        artifacts,
+                        Array.Empty<PresentationDeclaration>(),
+                        true,
+                        false,
+                        all ? null : selectedId
+                    );
+
                     PrintDiagnostics(result.Diagnostics, root);
-                    if (!result.Success) { fail(); return; }
+
+                    if (!result.Success)
+                    {
+                        fail();
+                        return;
+                    }
+
                     count += result.PublishedCount;
                 }
 
                 if (publication.Presentations.Count > 0)
                 {
                     attempted = true;
+
                     var settings = publication.Operations.GetValueOrDefault("presentation.publish");
                     var selectedId = OperationString(settings, "id");
                     var all = OperationBoolean(settings, "all") == true;
                     var artifacts = publication.Presentations;
                     var output = OperationString(settings, "output");
+
                     if (output is not null)
                     {
-                        if (all || selectedId is null && artifacts.Count != 1 || Path.GetFileName(output) != output || !Path.GetExtension(output).Equals(".pptx", StringComparison.OrdinalIgnoreCase))
+                        if (all
+                            || selectedId is null && artifacts.Count != 1
+                            || Path.GetFileName(output) != output
+                            || !Path.GetExtension(output).Equals(".pptx", StringComparison.OrdinalIgnoreCase))
                         {
-                            Console.Error.WriteLine("error YADG-CONFIG-021: presentation.publish.output requires one selected PPTX artifact and a .pptx basename.");
-                            fail(); return;
+                            Console.Error.WriteLine(
+                                "error YADG-CONFIG-021: presentation.publish.output requires one selected PPTX artifact and a .pptx basename."
+                            );
+
+                            fail();
+                            return;
                         }
+
                         selectedId ??= artifacts[0].Id;
-                        if (artifacts.Any(item => item.Id != selectedId && item.Output.Equals(output, StringComparison.OrdinalIgnoreCase)))
+
+                        if (artifacts.Any(
+                            item => item.Id != selectedId
+                                && item.Output.Equals(output, StringComparison.OrdinalIgnoreCase)
+                        ))
                         {
-                            Console.Error.WriteLine("error YADG-CONFIG-021: presentation.publish.output conflicts with another declared basename.");
-                            fail(); return;
+                            Console.Error.WriteLine(
+                                "error YADG-CONFIG-021: presentation.publish.output conflicts with another declared basename."
+                            );
+
+                            fail();
+                            return;
                         }
-                        artifacts = artifacts.Select(item => item.Id == selectedId ? item with { Output = output } : item).ToArray();
+
+                        artifacts = artifacts.Select(
+                            item => item.Id == selectedId ? item with { Output = output } : item
+                        ).ToArray();
                     }
+
                     var publishTo = destination ?? OperationString(settings, "path") ?? publication.PresentationPath;
-                    result = Publisher.PublishConfigured(root, publishTo, null, Array.Empty<WorkspaceArtifact>(), artifacts, false, true, null, all ? null : selectedId);
+
+                    result = Publisher.PublishConfigured(
+                        root,
+                        publishTo,
+                        null,
+                        Array.Empty<WorkspaceArtifact>(),
+                        artifacts,
+                        false,
+                        true,
+                        null,
+                        all ? null : selectedId
+                    );
+
                     PrintDiagnostics(result.Diagnostics, root);
-                    if (!result.Success) { fail(); return; }
+
+                    if (!result.Success)
+                    {
+                        fail();
+                        return;
+                    }
+
                     count += result.PublishedCount;
                 }
 
                 if (!attempted)
                 {
-                    Console.Error.WriteLine("error YADG-PUBLISH-015: No declared artifacts were configured for publication.");
-                    fail(); return;
+                    Console.Error.WriteLine(
+                        "error YADG-PUBLISH-015: No declared artifacts were configured for publication."
+                    );
+
+                    fail();
+                    return;
                 }
 
                 Console.WriteLine(
@@ -1452,80 +1683,240 @@ public static class Program
     private static Command CreateDomainPublishCommand(string domain, Action fail)
     {
         var includeDocuments = domain == "document";
-        Command command = new("publish", $"Publish declared finalized {domain} artifacts without authoring or rendering.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<FileInfo?> config = new("--config") { Description = "Explicit schema-v2 JSON workspace config." };
-        Option<string?> destination = new("--publish-path") { Description = "Delivery directory; overrides the configured publication path." };
-        Option<string?> output = new("--output") { Description = "Consume an invocation-local artifact basename for one selected declaration." };
-        Option<string?> id = new("--id") { Description = $"Select one configured {domain} artifact." };
-        Option<bool> all = new("--all") { Description = $"Select every configured {domain} artifact." };
-        command.Add(workspace); command.Add(config); command.Add(destination); command.Add(output); command.Add(id); command.Add(all);
-        command.SetAction(result =>
+
+        Command command = new(
+            "publish",
+            $"Publish declared finalized {domain} artifacts without authoring or rendering."
+        );
+
+        Option<DirectoryInfo?> workspace = new("--workspace")
         {
-            var workspaceRoot = result.GetValue(workspace);
-            var configFile = result.GetValue(config);
-            var selectedId = result.GetValue(id);
-            if (workspaceRoot is not null && configFile is not null || selectedId is not null && result.GetValue(all))
+            Description = "Workspace root; defaults to the current directory."
+        };
+
+        Option<FileInfo?> config = new("--config")
+        {
+            Description = "Explicit schema-v2 JSON workspace config."
+        };
+
+        Option<string?> destination = new("--publish-path")
+        {
+            Description = "Delivery directory; overrides the configured publication path."
+        };
+
+        Option<string?> output = new("--output")
+        {
+            Description = "Consume an invocation-local artifact basename for one selected declaration."
+        };
+
+        Option<string?> id = new("--id")
+        {
+            Description = $"Select one configured {domain} artifact."
+        };
+
+        Option<bool> all = new("--all")
+        {
+            Description = $"Select every configured {domain} artifact."
+        };
+
+        command.Add(workspace);
+        command.Add(config);
+        command.Add(destination);
+        command.Add(output);
+        command.Add(id);
+        command.Add(all);
+
+        command.SetAction(
+            result =>
             {
-                Console.Error.WriteLine("error YADG-CLI-002: workspace/config locators and id/all selections are mutually exclusive.");
-                Usage(); return;
+                var workspaceRoot = result.GetValue(workspace);
+                var configFile = result.GetValue(config);
+                var selectedId = result.GetValue(id);
+
+                if (workspaceRoot is not null && configFile is not null
+                    || selectedId is not null && result.GetValue(all))
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-CLI-002: workspace/config locators and id/all selections are mutually exclusive."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                var root = Path.GetFullPath(
+                    configFile is null
+                        ? workspaceRoot?.FullName ?? Directory.GetCurrentDirectory()
+                        : configFile.DirectoryName ?? Directory.GetCurrentDirectory()
+                );
+
+                var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
+                List<Diagnostic> diagnostics = new();
+
+                if (!File.Exists(configPath))
+                    diagnostics.Add(
+                        new("YADG-PUBLISH-009", $"Missing configuration file '{configPath}'.", true, configPath)
+                    );
+
+                var parsed = WorkspaceValuesParser.ParsePublicationConfig(
+                    configPath,
+                    diagnostics,
+                    includeDocuments,
+                    !includeDocuments,
+                    direct: configFile is not null
+                );
+
+                if (diagnostics.Any(diagnostic => diagnostic.IsError))
+                {
+                    PrintDiagnostics(diagnostics, root);
+                    fail();
+                    return;
+                }
+
+                var operation = parsed.Operations.GetValueOrDefault($"{domain}.publish");
+
+                string? ConfigString(string name) =>
+                    operation.ValueKind == System.Text.Json.JsonValueKind.Object
+                        && operation.TryGetProperty(name, out var item)
+                        && item.ValueKind == System.Text.Json.JsonValueKind.String
+                        ? item.GetString()
+                        : null;
+
+                bool? ConfigBool(string name) =>
+                    operation.ValueKind == System.Text.Json.JsonValueKind.Object
+                        && operation.TryGetProperty(name, out var item)
+                        && item.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False
+                        ? item.GetBoolean()
+                        : null;
+
+                var idExplicit = result.GetResult(id)?.Implicit == false;
+                var allExplicit = result.GetResult(all)?.Implicit == false;
+
+                if (!idExplicit)
+                    selectedId ??= ConfigString("id");
+
+                var useAll = allExplicit ? result.GetValue(all) : ConfigBool("all") == true;
+
+                if (allExplicit && useAll)
+                    selectedId = null;
+
+                if (idExplicit)
+                    useAll = false;
+
+                var configuredPath = ConfigString("path") ?? (includeDocuments
+                    ? parsed.DocumentPath
+                    : parsed.PresentationPath);
+
+                var publishPath = result.GetValue(destination) ?? configuredPath;
+                var outputOverride = result.GetValue(output) ?? ConfigString("output");
+
+                if (outputOverride is not null)
+                {
+                    var extension = includeDocuments ? ".docx" : ".pptx";
+
+                    if (useAll
+                        || selectedId is null
+                            && (includeDocuments ? parsed.Documents.Count : parsed.Presentations.Count) != 1
+                        || Path.GetFileName(outputOverride) != outputOverride
+                        || !Path.GetExtension(outputOverride).Equals(extension, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.Error.WriteLine(
+                            $"error YADG-CLI-002: --output requires one selected {domain} artifact and a {extension} basename."
+                        );
+
+                        Usage();
+                        return;
+                    }
+
+                    if (includeDocuments)
+                    {
+                        if (selectedId is not null && !parsed.Documents.Any(item => item.Id == selectedId))
+                        {
+                            Console.Error.WriteLine(
+                                $"error YADG-DOC-SELECT-001: No configured document artifact has ID '{selectedId}'."
+                            );
+
+                            fail();
+                            return;
+                        }
+
+                        if (parsed.Documents.Any(
+                            item => item.Id != selectedId
+                                && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)
+                        ))
+                        {
+                            Console.Error.WriteLine(
+                                "error YADG-CLI-002: --output conflicts with another declared basename."
+                            );
+
+                            fail();
+                            return;
+                        }
+
+                        parsed = (parsed.Documents.Select(
+                            item => item.Id == selectedId ? item with { Output = outputOverride } : item
+                        ).ToArray(), parsed.Presentations, parsed.DocumentPath, parsed.PresentationPath, parsed.DefaultYolo, parsed.DefaultVerbose, parsed.Operations);
+                    }
+                    else
+                    {
+                        if (selectedId is not null && !parsed.Presentations.Any(item => item.Id == selectedId))
+                        {
+                            Console.Error.WriteLine(
+                                $"error YADG-PPT-SELECT-001: No configured presentation has ID '{selectedId}'."
+                            );
+
+                            fail();
+                            return;
+                        }
+
+                        if (parsed.Presentations.Any(
+                            item => item.Id != selectedId
+                                && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)
+                        ))
+                        {
+                            Console.Error.WriteLine(
+                                "error YADG-CLI-002: --output conflicts with another declared basename."
+                            );
+
+                            fail();
+                            return;
+                        }
+
+                        parsed = (parsed.Documents, parsed.Presentations.Select(
+                            item => item.Id == selectedId ? item with { Output = outputOverride } : item
+                        ).ToArray(), parsed.DocumentPath, parsed.PresentationPath, parsed.DefaultYolo, parsed.DefaultVerbose, parsed.Operations);
+                    }
+
+                    if (selectedId is null)
+                        selectedId = includeDocuments ? parsed.Documents.Single().Id : parsed.Presentations.Single().Id;
+                }
+
+                var published = Publisher.PublishConfigured(
+                    root,
+                    publishPath,
+                    null,
+                    parsed.Documents,
+                    parsed.Presentations,
+                    includeDocuments,
+                    !includeDocuments,
+                    includeDocuments && !useAll ? selectedId : null,
+                    !includeDocuments && !useAll ? selectedId : null
+                );
+
+                PrintDiagnostics(published.Diagnostics, root);
+
+                if (!published.Success)
+                {
+                    fail();
+                    return;
+                }
+
+                Console.WriteLine(
+                    $"{domain} publish: copied {published.PublishedCount} finalized artifact(s) to {published.Destination}"
+                );
             }
-            var root = Path.GetFullPath(configFile is null ? workspaceRoot?.FullName ?? Directory.GetCurrentDirectory() : configFile.DirectoryName ?? Directory.GetCurrentDirectory());
-            var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
-            List<Diagnostic> diagnostics = new();
-            if (!File.Exists(configPath)) diagnostics.Add(new("YADG-PUBLISH-009", $"Missing configuration file '{configPath}'.", true, configPath));
-            var parsed = WorkspaceValuesParser.ParsePublicationConfig(configPath, diagnostics, includeDocuments, !includeDocuments, direct: configFile is not null);
-            if (diagnostics.Any(diagnostic => diagnostic.IsError)) { PrintDiagnostics(diagnostics, root); fail(); return; }
-            var operation = parsed.Operations.GetValueOrDefault($"{domain}.publish");
-            string? ConfigString(string name) => operation.ValueKind == System.Text.Json.JsonValueKind.Object && operation.TryGetProperty(name, out var item) && item.ValueKind == System.Text.Json.JsonValueKind.String ? item.GetString() : null;
-            bool? ConfigBool(string name) => operation.ValueKind == System.Text.Json.JsonValueKind.Object && operation.TryGetProperty(name, out var item) && item.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False ? item.GetBoolean() : null;
-            var idExplicit = result.GetResult(id)?.Implicit == false;
-            var allExplicit = result.GetResult(all)?.Implicit == false;
-            if (!idExplicit) selectedId ??= ConfigString("id");
-            var useAll = allExplicit ? result.GetValue(all) : ConfigBool("all") == true;
-            if (allExplicit && useAll) selectedId = null;
-            if (idExplicit) useAll = false;
-            var configuredPath = ConfigString("path") ?? (includeDocuments ? parsed.DocumentPath : parsed.PresentationPath);
-            var publishPath = result.GetValue(destination) ?? configuredPath;
-            var outputOverride = result.GetValue(output) ?? ConfigString("output");
-            if (outputOverride is not null)
-            {
-                var extension = includeDocuments ? ".docx" : ".pptx";
-                if (useAll || selectedId is null && (includeDocuments ? parsed.Documents.Count : parsed.Presentations.Count) != 1
-                    || Path.GetFileName(outputOverride) != outputOverride
-                    || !Path.GetExtension(outputOverride).Equals(extension, StringComparison.OrdinalIgnoreCase))
-                {
-                    Console.Error.WriteLine($"error YADG-CLI-002: --output requires one selected {domain} artifact and a {extension} basename.");
-                    Usage(); return;
-                }
-                if (includeDocuments)
-                {
-                    if (selectedId is not null && !parsed.Documents.Any(item => item.Id == selectedId))
-                    { Console.Error.WriteLine($"error YADG-DOC-SELECT-001: No configured document artifact has ID '{selectedId}'."); fail(); return; }
-                    if (parsed.Documents.Any(item => item.Id != selectedId && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)))
-                    { Console.Error.WriteLine("error YADG-CLI-002: --output conflicts with another declared basename."); fail(); return; }
-                    parsed = (parsed.Documents.Select(item => item.Id == selectedId ? item with { Output = outputOverride } : item).ToArray(), parsed.Presentations, parsed.DocumentPath, parsed.PresentationPath, parsed.DefaultYolo, parsed.DefaultVerbose, parsed.Operations);
-                }
-                else
-                {
-                    if (selectedId is not null && !parsed.Presentations.Any(item => item.Id == selectedId))
-                    { Console.Error.WriteLine($"error YADG-PPT-SELECT-001: No configured presentation has ID '{selectedId}'."); fail(); return; }
-                    if (parsed.Presentations.Any(item => item.Id != selectedId && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)))
-                    { Console.Error.WriteLine("error YADG-CLI-002: --output conflicts with another declared basename."); fail(); return; }
-                    parsed = (parsed.Documents, parsed.Presentations.Select(item => item.Id == selectedId ? item with { Output = outputOverride } : item).ToArray(), parsed.DocumentPath, parsed.PresentationPath, parsed.DefaultYolo, parsed.DefaultVerbose, parsed.Operations);
-                }
-                if (selectedId is null) selectedId = includeDocuments ? parsed.Documents.Single().Id : parsed.Presentations.Single().Id;
-            }
-            var published = Publisher.PublishConfigured(
-                root, publishPath, null, parsed.Documents, parsed.Presentations,
-                includeDocuments, !includeDocuments,
-                includeDocuments && !useAll ? selectedId : null,
-                !includeDocuments && !useAll ? selectedId : null
-            );
-            PrintDiagnostics(published.Diagnostics, root);
-            if (!published.Success) { fail(); return; }
-            Console.WriteLine($"{domain} publish: copied {published.PublishedCount} finalized artifact(s) to {published.Destination}");
-        });
+        );
+
         return command;
     }
 
@@ -1560,7 +1951,11 @@ public static class Program
         {
             Description = "Workspace root for configured presentations; defaults to the current directory."
         };
-        Option<bool> checkAll = new("--all") { Description = "Check every configured presentation in the workspace." };
+
+        Option<bool> checkAll = new("--all")
+        {
+            Description = "Check every configured presentation in the workspace."
+        };
 
         check.Add(checkTemplate);
         check.Add(checkSource);
@@ -1581,78 +1976,188 @@ public static class Program
                 var all = result.GetValue(checkAll);
                 var configFile = result.GetValue(checkConfig);
                 var workspacePath = result.GetValue(checkWorkspace)?.FullName;
+
                 if (configFile is not null && workspacePath is not null)
                 {
-                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace and --config are mutually exclusive."); Usage(); return;
+                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace and --config are mutually exclusive.");
+                    Usage();
+                    return;
                 }
-                var configPath = configFile?.FullName ?? (workspacePath is null ? null : Path.Combine(workspacePath, "YADG.md"));
+
+                var configPath = configFile?.FullName ?? (workspacePath is null
+                    ? null
+                    : Path.Combine(workspacePath, "YADG.md"));
+
                 List<Diagnostic> settingsDiagnostics = new();
-                var settingsValues = configPath is null ? WorkspaceValues.Empty
+
+                var settingsValues = configPath is null
+                    ? WorkspaceValues.Empty
                     : configFile is null
                         ? WorkspaceValuesParser.Parse(configPath, settingsDiagnostics, false, true)
                         : WorkspaceValuesParser.ParseDirectConfig(configPath, settingsDiagnostics, false, true);
+
                 var settings = settingsValues.Operation("presentation", "check");
                 var idExplicit = result.GetResult(checkId)?.Implicit == false;
                 var allExplicit = result.GetResult(checkAll)?.Implicit == false;
-                if (idExplicit && allExplicit && id is not null && all)
+
+                if (idExplicit
+                    && allExplicit
+                    && id is not null
+                    && all)
                 {
-                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --id and --all cannot be combined."); Usage(); return;
+                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --id and --all cannot be combined.");
+                    Usage();
+                    return;
                 }
-                if (!idExplicit) id ??= OperationString(settings, "id");
-                if (!allExplicit) all = OperationBoolean(settings, "all") == true || (templates.Length == 0 && sources.Length == 0 && configPath is not null && settingsValues.Presentations.Count > 0);
-                if (allExplicit && all) id = null;
-                if (idExplicit) all = false;
+
+                if (!idExplicit)
+                    id ??= OperationString(settings, "id");
+
+                if (!allExplicit)
+                    all = OperationBoolean(settings, "all") == true
+                        || (
+                            templates.Length == 0
+                            && sources.Length == 0
+                            && configPath is not null
+                            && settingsValues.Presentations.Count > 0
+                        );
+
+                if (allExplicit && all)
+                    id = null;
+
+                if (idExplicit)
+                    all = false;
+
                 var effectiveYolo = result.GetResult(checkYolo)?.Implicit == false
                     ? result.GetValue(checkYolo)
                     : OperationBoolean(settings, "yolo") ?? settingsValues.DefaultYolo;
-                var invocationRoot = Path.GetFullPath(configFile?.DirectoryName ?? workspacePath ?? Directory.GetCurrentDirectory());
-                var templateOverride = templates.Length == 0 ? OperationString(settings, "template") : Path.GetRelativePath(invocationRoot, Path.GetFullPath(templates[0]));
-                var sourcesOverride = sources.Length == 0 ? OperationStrings(settings, "sources") : sources.Select(source => Path.GetRelativePath(invocationRoot, Path.GetFullPath(source))).ToArray();
-                if (templates.Length > 1 || (templateOverride is not null || sourcesOverride is not null) && all)
-                { Console.Error.WriteLine("error YADG-PPT-CLI-006: template/source overrides require one selected presentation."); Usage(); return; }
-                if ((templateOverride is not null || sourcesOverride is not null) && id is null && settingsValues.Presentations.Count > 0)
+
+                var invocationRoot = Path.GetFullPath(
+                    configFile?.DirectoryName ?? workspacePath ?? Directory.GetCurrentDirectory()
+                );
+
+                var templateOverride = templates.Length == 0
+                    ? OperationString(settings, "template")
+                    : Path.GetRelativePath(invocationRoot, Path.GetFullPath(templates[0]));
+
+                var sourcesOverride = sources.Length == 0
+                    ? OperationStrings(settings, "sources")
+                    : sources.Select(source => Path.GetRelativePath(invocationRoot, Path.GetFullPath(source))).ToArray();
+
+                if (templates.Length > 1
+                    || (templateOverride is not null || sourcesOverride is not null)
+                        && all)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-006: template/source overrides require one selected presentation."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                if ((templateOverride is not null || sourcesOverride is not null)
+                    && id is null
+                    && settingsValues.Presentations.Count > 0)
                 {
                     if (settingsValues.Presentations.Count != 1)
-                    { Console.Error.WriteLine("error YADG-PPT-CLI-006: template/source overrides require --id when multiple presentations are declared."); Usage(); return; }
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: template/source overrides require --id when multiple presentations are declared."
+                        );
+
+                        Usage();
+                        return;
+                    }
+
                     id = settingsValues.Presentations[0].Id;
                 }
 
-                if (configFile is not null && templates.Length == 0 && sources.Length == 0 && settingsValues.Presentations.Count == 0)
+                if (configFile is not null
+                    && templates.Length == 0
+                    && sources.Length == 0
+                    && settingsValues.Presentations.Count == 0)
                 {
                     var directSettings = settingsValues.Operation("presentation", "check");
-                    if (directSettings is not null && (OperationString(directSettings, "template") is not null || OperationStrings(directSettings, "sources") is not null))
+
+                    if (directSettings is not null
+                        && (
+                            OperationString(directSettings, "template") is not null
+                            || OperationStrings(directSettings, "sources") is not null
+                        ))
                     {
                         var baseDirectory = configFile.DirectoryName ?? Directory.GetCurrentDirectory();
+
                         templates = OperationString(directSettings, "template") is { } templateSetting
                             ? [Path.GetFullPath(Path.Combine(baseDirectory, templateSetting))]
                             : Array.Empty<string>();
-                        sources = OperationStrings(directSettings, "sources")?.Select(path => Path.GetFullPath(Path.Combine(baseDirectory, path))).ToArray()
+
+                        sources = OperationStrings(directSettings, "sources")?.Select(
+                            path => Path.GetFullPath(Path.Combine(baseDirectory, path))
+                        ).ToArray()
                             ?? Array.Empty<string>();
-                        var directAnalysis = AnalyzeDirectPresentation(templates, sources, settingsValues, effectiveYolo);
+
+                        var directAnalysis = AnalyzeDirectPresentation(
+                            templates,
+                            sources,
+                            settingsValues,
+                            effectiveYolo
+                        );
+
                         PrintDiagnostics(settingsDiagnostics.Concat(directAnalysis.Diagnostics));
+
                         if (!directAnalysis.IsValid || settingsDiagnostics.Any(diagnostic => diagnostic.IsError))
-                        { Console.Error.WriteLine("presentation check: invalid"); FailOrUsage(directAnalysis.Diagnostics, fail); return; }
-                        Console.WriteLine($"presentation check: valid ({directAnalysis.Document.Slides.Count} slide(s))");
+                        {
+                            Console.Error.WriteLine("presentation check: invalid");
+                            FailOrUsage(directAnalysis.Diagnostics, fail);
+                            return;
+                        }
+
+                        Console.WriteLine(
+                            $"presentation check: valid ({directAnalysis.Document.Slides.Count} slide(s))"
+                        );
+
                         return;
                     }
                 }
 
                 if (all)
                 {
-                    if (id is not null || templates.Length > 0 || sources.Length > 0 || output.Length > 0
+                    if (id is not null
+                        || templates.Length > 0
+                        || sources.Length > 0
+                        || output.Length > 0
                         || result.GetValue(checkWorkspace) is not null && result.GetValue(checkConfig) is not null)
                     {
-                        Console.Error.WriteLine("error YADG-PPT-CLI-006: --all cannot be combined with --id or direct authoring options.");
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: --all cannot be combined with --id or direct authoring options."
+                        );
+
                         Usage();
                         return;
                     }
-                    var root = Path.GetFullPath(configFile?.DirectoryName ?? result.GetValue(checkWorkspace)?.FullName ?? Directory.GetCurrentDirectory());
+
+                    var root = Path.GetFullPath(
+                        configFile?.DirectoryName ?? result.GetValue(checkWorkspace)?.FullName ?? Directory.GetCurrentDirectory()
+                    );
+
                     var loaded = configFile is null
                         ? WorkspaceLoader.LoadPresentation(root, effectiveYolo)
                         : WorkspaceLoader.LoadConfig(configFile.FullName, effectiveYolo, false, true);
-                    var diagnostics = settingsDiagnostics.Concat(loaded.Diagnostics).Concat(ValidatePresentations(loaded, effectiveYolo)).ToArray();
+
+                    var diagnostics = settingsDiagnostics.Concat(loaded.Diagnostics).Concat(
+                        ValidatePresentations(loaded, effectiveYolo)
+                    ).ToArray();
+
                     PrintDiagnostics(diagnostics, root);
-                    if (diagnostics.Any(diagnostic => diagnostic.IsError)) { Console.Error.WriteLine("presentation check: invalid"); fail(); return; }
+
+                    if (diagnostics.Any(diagnostic => diagnostic.IsError))
+                    {
+                        Console.Error.WriteLine("presentation check: invalid");
+                        fail();
+                        return;
+                    }
+
                     Console.WriteLine($"presentation check: valid ({loaded.Presentations.Count} artifact(s))");
                     return;
                 }
@@ -1662,7 +2167,9 @@ public static class Program
                     if (output.Length > 0
                         || result.GetValue(checkWorkspace) is not null && result.GetValue(checkConfig) is not null)
                     {
-                        Console.Error.WriteLine("error YADG-PPT-CLI-006: configured selection cannot be combined with direct inputs or conflicting workspace/config locators.");
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: configured selection cannot be combined with direct inputs or conflicting workspace/config locators."
+                        );
 
                         Usage();
                         return;
@@ -1699,9 +2206,15 @@ public static class Program
                     return;
                 }
 
-                if (workspacePath is not null || configFile is not null && templates.Length == 0 && sources.Length == 0)
+                if (workspacePath is not null
+                    || configFile is not null
+                        && templates.Length == 0
+                        && sources.Length == 0)
                 {
-                    Console.Error.WriteLine("error YADG-PPT-CLI-006: configured presentation selection could not be resolved.");
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-006: configured presentation selection could not be resolved."
+                    );
+
                     Usage();
                     return;
                 }
@@ -1759,7 +2272,11 @@ public static class Program
         {
             Description = "Workspace root for --id mode; defaults to the current directory."
         };
-        Option<bool> buildAll = new("--all") { Description = "Build every configured presentation in the workspace." };
+
+        Option<bool> buildAll = new("--all")
+        {
+            Description = "Build every configured presentation in the workspace."
+        };
 
         build.Add(buildTemplate);
         build.Add(buildSource);
@@ -1780,56 +2297,138 @@ public static class Program
                 var all = result.GetValue(buildAll);
                 var configFile = result.GetValue(buildConfig);
                 var workspacePath = result.GetValue(buildWorkspace)?.FullName;
+
                 if (configFile is not null && workspacePath is not null)
                 {
-                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace and --config are mutually exclusive."); Usage(); return;
+                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace and --config are mutually exclusive.");
+                    Usage();
+                    return;
                 }
-                var configPath = configFile?.FullName ?? (workspacePath is null ? null : Path.Combine(workspacePath, "YADG.md"));
+
+                var configPath = configFile?.FullName ?? (workspacePath is null
+                    ? null
+                    : Path.Combine(workspacePath, "YADG.md"));
+
                 List<Diagnostic> settingsDiagnostics = new();
-                var settingsValues = configPath is null ? WorkspaceValues.Empty
+
+                var settingsValues = configPath is null
+                    ? WorkspaceValues.Empty
                     : configFile is null
                         ? WorkspaceValuesParser.Parse(configPath, settingsDiagnostics, false, true)
                         : WorkspaceValuesParser.ParseDirectConfig(configPath, settingsDiagnostics, false, true);
+
                 var settings = settingsValues.Operation("presentation", "build");
                 var idExplicit = result.GetResult(buildId)?.Implicit == false;
                 var allExplicit = result.GetResult(buildAll)?.Implicit == false;
-                if (idExplicit && allExplicit && id is not null && all)
+
+                if (idExplicit
+                    && allExplicit
+                    && id is not null
+                    && all)
                 {
-                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --id and --all cannot be combined."); Usage(); return;
+                    Console.Error.WriteLine("error YADG-PPT-CLI-006: --id and --all cannot be combined.");
+                    Usage();
+                    return;
                 }
-                if (!idExplicit) id ??= OperationString(settings, "id");
-                if (!allExplicit) all = OperationBoolean(settings, "all") == true || (templates.Length == 0 && sources.Length == 0 && configPath is not null && settingsValues.Presentations.Count > 0);
-                if (allExplicit && all) id = null;
-                if (idExplicit) all = false;
+
+                if (!idExplicit)
+                    id ??= OperationString(settings, "id");
+
+                if (!allExplicit)
+                    all = OperationBoolean(settings, "all") == true
+                        || (
+                            templates.Length == 0
+                            && sources.Length == 0
+                            && configPath is not null
+                            && settingsValues.Presentations.Count > 0
+                        );
+
+                if (allExplicit && all)
+                    id = null;
+
+                if (idExplicit)
+                    all = false;
+
                 var effectiveYolo = result.GetResult(buildYolo)?.Implicit == false
                     ? result.GetValue(buildYolo)
                     : OperationBoolean(settings, "yolo") ?? settingsValues.DefaultYolo;
-                var invocationRoot = Path.GetFullPath(configFile?.DirectoryName ?? workspacePath ?? Directory.GetCurrentDirectory());
-                var templateOverride = templates.Length == 0 ? OperationString(settings, "template") : Path.GetRelativePath(invocationRoot, Path.GetFullPath(templates[0]));
-                var sourcesOverride = sources.Length == 0 ? OperationStrings(settings, "sources") : sources.Select(source => Path.GetRelativePath(invocationRoot, Path.GetFullPath(source))).ToArray();
-                if (templates.Length > 1 || (templateOverride is not null || sourcesOverride is not null) && all && settingsValues.Presentations.Count > 0)
-                { Console.Error.WriteLine("error YADG-PPT-CLI-006: template/source overrides require one selected presentation."); Usage(); return; }
-                if ((templateOverride is not null || sourcesOverride is not null) && id is null && settingsValues.Presentations.Count > 0)
+
+                var invocationRoot = Path.GetFullPath(
+                    configFile?.DirectoryName ?? workspacePath ?? Directory.GetCurrentDirectory()
+                );
+
+                var templateOverride = templates.Length == 0
+                    ? OperationString(settings, "template")
+                    : Path.GetRelativePath(invocationRoot, Path.GetFullPath(templates[0]));
+
+                var sourcesOverride = sources.Length == 0
+                    ? OperationStrings(settings, "sources")
+                    : sources.Select(source => Path.GetRelativePath(invocationRoot, Path.GetFullPath(source))).ToArray();
+
+                if (templates.Length > 1
+                    || (templateOverride is not null || sourcesOverride is not null)
+                        && all
+                        && settingsValues.Presentations.Count > 0)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-PPT-CLI-006: template/source overrides require one selected presentation."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                if ((templateOverride is not null || sourcesOverride is not null)
+                    && id is null
+                    && settingsValues.Presentations.Count > 0)
                 {
                     if (settingsValues.Presentations.Count != 1)
-                    { Console.Error.WriteLine("error YADG-PPT-CLI-006: template/source overrides require --id when multiple presentations are declared."); Usage(); return; }
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: template/source overrides require --id when multiple presentations are declared."
+                        );
+
+                        Usage();
+                        return;
+                    }
+
                     id = settingsValues.Presentations[0].Id;
                 }
-                if (outputs.Length == 0 && OperationString(settings, "output") is { } configOutput) outputs = [configOutput];
-                var standaloneConfigMode = false;
-                if (configFile is not null && templates.Length == 0 && sources.Length == 0 && settingsValues.Presentations.Count == 0)
+
+                if (outputs.Length == 0 && OperationString(settings, "output") is { } configOutput)
+                    outputs = [configOutput];
+
+                bool standaloneConfigMode = false;
+
+                if (configFile is not null
+                    && templates.Length == 0
+                    && sources.Length == 0
+                    && settingsValues.Presentations.Count == 0)
                 {
                     var directSettings = settings;
-                    if (directSettings is not null && (OperationString(directSettings, "template") is not null || OperationStrings(directSettings, "sources") is not null || OperationString(directSettings, "output") is not null))
+
+                    if (directSettings is not null
+                        && (
+                            OperationString(directSettings, "template") is not null
+                            || OperationStrings(directSettings, "sources") is not null
+                            || OperationString(directSettings, "output") is not null
+                        ))
                     {
                         var baseDirectory = configFile.DirectoryName ?? Directory.GetCurrentDirectory();
+
                         templates = OperationString(directSettings, "template") is { } templateSetting
                             ? [Path.GetFullPath(Path.Combine(baseDirectory, templateSetting))]
                             : Array.Empty<string>();
-                        sources = OperationStrings(directSettings, "sources")?.Select(path => Path.GetFullPath(Path.Combine(baseDirectory, path))).ToArray()
+
+                        sources = OperationStrings(directSettings, "sources")?.Select(
+                            path => Path.GetFullPath(Path.Combine(baseDirectory, path))
+                        ).ToArray()
                             ?? Array.Empty<string>();
-                        if (result.GetResult(buildOutput)?.Implicit != false && OperationString(directSettings, "output") is { } standaloneOutput)
+
+                        if (result.GetResult(buildOutput)?.Implicit != false
+                            && OperationString(directSettings, "output") is { } standaloneOutput)
                             outputs = [Path.GetFullPath(Path.Combine(baseDirectory, standaloneOutput))];
+
                         all = false;
                         id = null;
                         standaloneConfigMode = true;
@@ -1838,30 +2437,60 @@ public static class Program
 
                 if (all)
                 {
-                    if (id is not null || templates.Length > 0 || sources.Length > 0 || outputs.Length > 0
+                    if (id is not null
+                        || templates.Length > 0
+                        || sources.Length > 0
+                        || outputs.Length > 0
                         || result.GetValue(buildWorkspace) is not null && result.GetValue(buildConfig) is not null)
                     {
-                        Console.Error.WriteLine("error YADG-PPT-CLI-006: --all cannot be combined with --id or direct authoring options.");
+                        Console.Error.WriteLine(
+                            "error YADG-PPT-CLI-006: --all cannot be combined with --id or direct authoring options."
+                        );
+
                         Usage();
                         return;
                     }
-                    var root = Path.GetFullPath(configFile?.DirectoryName ?? workspacePath ?? Directory.GetCurrentDirectory());
+
+                    var root = Path.GetFullPath(
+                        configFile?.DirectoryName ?? workspacePath ?? Directory.GetCurrentDirectory()
+                    );
+
                     var loaded = configFile is null
                         ? WorkspaceLoader.LoadPresentation(root, effectiveYolo)
                         : WorkspaceLoader.LoadConfig(configFile.FullName, effectiveYolo, false, true);
+
                     if (loaded.Diagnostics.Any(diagnostic => diagnostic.IsError) || loaded.Presentations.Count == 0)
                     {
-                        PrintDiagnostics(loaded.Diagnostics, root); fail(); return;
+                        PrintDiagnostics(loaded.Diagnostics, root);
+                        fail();
+                        return;
                     }
+
                     var stage = Path.Combine(root, ".yadg-presentation-stage-" + Guid.NewGuid().ToString("N"));
+
                     try
                     {
                         if (!BuildConfiguredPresentations(loaded, stage, effectiveYolo, out var diagnostics))
-                        { PrintDiagnostics(diagnostics, root); fail(); return; }
+                        {
+                            PrintDiagnostics(diagnostics, root);
+                            fail();
+                            return;
+                        }
+
                         PrintDiagnostics(diagnostics, root);
-                        Console.WriteLine($"presentation build: wrote {loaded.Presentations.Count} artifact(s) to {Path.Combine(root, "YadgPresentations")}");
+
+                        Console.WriteLine(
+                            $"presentation build: wrote {loaded.Presentations.Count} artifact(s) to {Path.Combine(
+                                root,
+                                "YadgPresentations"
+                            )}"
+                        );
                     }
-                    finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
+                    finally
+                    {
+                        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+                    }
+
                     return;
                 }
 
@@ -1881,9 +2510,12 @@ public static class Program
                     OperationCancellation.Checkpoint("selected-presentation-build");
 
                     string? outputOverride = outputs.SingleOrDefault();
+
                     if (outputOverride is not null
-                        && (Path.GetFileName(outputOverride) != outputOverride
-                            || !Path.GetExtension(outputOverride).Equals(".pptx", StringComparison.OrdinalIgnoreCase)))
+                        && (
+                            Path.GetFileName(outputOverride) != outputOverride
+                            || !Path.GetExtension(outputOverride).Equals(".pptx", StringComparison.OrdinalIgnoreCase)
+                        ))
                     {
                         Console.Error.WriteLine("error YADG-PPT-CLI-003: configured --output must be a .pptx basename.");
                         fail();
@@ -1904,7 +2536,13 @@ public static class Program
                     return;
                 }
 
-                if (!standaloneConfigMode && (workspacePath is not null || configFile is not null && templates.Length == 0 && sources.Length == 0))
+                if (!standaloneConfigMode
+                    && (
+                        workspacePath is not null
+                        || configFile is not null
+                            && templates.Length == 0
+                            && sources.Length == 0
+                    ))
                 {
                     Console.Error.WriteLine("error YADG-PPT-CLI-006: --workspace is valid only with --id.");
                     Usage();
@@ -2034,10 +2672,26 @@ public static class Program
         {
             Description = "Explicit schema-v2 JSON workspace or direct authoring config."
         };
-        Option<DirectoryInfo?> checkWorkspace = new("--workspace") { Description = "Workspace root containing explicit document artifacts." };
-        Option<string?> checkId = new("--id") { Description = "Select one configured document artifact." };
-        Option<bool> checkAll = new("--all") { Description = "Select every configured document artifact." };
-        Option<bool> checkList = new("--list") { Description = "List selected document artifacts and references." };
+
+        Option<DirectoryInfo?> checkWorkspace = new("--workspace")
+        {
+            Description = "Workspace root containing explicit document artifacts."
+        };
+
+        Option<string?> checkId = new("--id")
+        {
+            Description = "Select one configured document artifact."
+        };
+
+        Option<bool> checkAll = new("--all")
+        {
+            Description = "Select every configured document artifact."
+        };
+
+        Option<bool> checkList = new("--list")
+        {
+            Description = "List selected document artifacts and references."
+        };
 
         check.Add(checkTemplate);
         check.Add(checkSource);
@@ -2066,41 +2720,81 @@ public static class Program
                     return;
                 }
 
-                if (configFile is not null && templates.Length == 0 && sources.Length == 0)
+                if (configFile is not null
+                    && templates.Length == 0
+                    && sources.Length == 0)
                 {
                     List<Diagnostic> directDiagnostics = new();
-                    var directValues = WorkspaceValuesParser.ParseDirectConfig(configFile.FullName, directDiagnostics, true, false);
+
+                    var directValues = WorkspaceValuesParser.ParseDirectConfig(
+                        configFile.FullName,
+                        directDiagnostics,
+                        true,
+                        false
+                    );
+
                     var directSettings = directValues.Operation("document", "check");
+
                     if (directValues.Documents.Count == 0
-                        && (directSettings is not null && (OperationString(directSettings, "template") is not null || OperationStrings(directSettings, "sources") is not null)))
+                        && (
+                            directSettings is not null
+                            && (
+                                OperationString(directSettings, "template") is not null
+                                || OperationStrings(directSettings, "sources") is not null
+                            )
+                        ))
                     {
                         var baseDirectory = configFile.DirectoryName ?? Directory.GetCurrentDirectory();
+
                         templates = OperationString(directSettings, "template") is { } templateSetting
                             ? [Path.GetFullPath(Path.Combine(baseDirectory, templateSetting))]
                             : Array.Empty<string>();
-                        sources = OperationStrings(directSettings, "sources")?.Select(path => Path.GetFullPath(Path.Combine(baseDirectory, path))).ToArray()
+
+                        sources = OperationStrings(directSettings, "sources")?.Select(
+                            path => Path.GetFullPath(Path.Combine(baseDirectory, path))
+                        ).ToArray()
                             ?? Array.Empty<string>();
+
                         var directYolo = result.GetResult(checkYolo)?.Implicit == false
                             ? result.GetValue(checkYolo)
                             : OperationBoolean(directSettings, "yolo") ?? directValues.DefaultYolo;
+
                         var directAnalysis = AnalyzeDirectDocument(templates, sources, directYolo, directValues);
+
                         PrintDiagnostics(directDiagnostics.Concat(directAnalysis.Diagnostics));
+
                         if (!directAnalysis.IsValid || directDiagnostics.Any(diagnostic => diagnostic.IsError))
-                        { Console.Error.WriteLine("document check: invalid"); FailOrUsage(directAnalysis.Diagnostics, fail); return; }
-                        Console.WriteLine($"document check: valid ({directAnalysis.Document.Blocks.Count} top-level block(s))");
+                        {
+                            Console.Error.WriteLine("document check: invalid");
+                            FailOrUsage(directAnalysis.Diagnostics, fail);
+                            return;
+                        }
+
+                        Console.WriteLine(
+                            $"document check: valid ({directAnalysis.Document.Blocks.Count} top-level block(s))"
+                        );
+
                         return;
                     }
                 }
 
                 OperationCancellation.Checkpoint("document-check");
 
-                var configuredMode = workspace is not null || id is not null || all || configFile is not null && templates.Length == 0 && sources.Length == 0;
+                var configuredMode = workspace is not null
+                    || id is not null
+                    || all
+                    || configFile is not null
+                        && templates.Length == 0
+                        && sources.Length == 0;
 
                 if (configuredMode)
                 {
                     if (workspace is not null && configFile is not null)
                     {
-                        Console.Error.WriteLine("error YADG-DOC-CLI-006: configured selection cannot be combined with direct inputs or conflicting locators/options.");
+                        Console.Error.WriteLine(
+                            "error YADG-DOC-CLI-006: configured selection cannot be combined with direct inputs or conflicting locators/options."
+                        );
+
                         Usage();
                         return;
                     }
@@ -2108,54 +2802,121 @@ public static class Program
                     var root = workspace?.FullName ?? Directory.GetCurrentDirectory();
                     var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
                     List<Diagnostic> settingsDiagnostics = new();
+
                     var settingsValues = configFile is null
                         ? WorkspaceValuesParser.Parse(configPath, settingsDiagnostics, true, false)
                         : WorkspaceValuesParser.ParseDirectConfig(configPath, settingsDiagnostics, true, false);
+
                     var settings = settingsValues.Operation("document", "check");
                     var idExplicit = result.GetResult(checkId)?.Implicit == false;
                     var allExplicit = result.GetResult(checkAll)?.Implicit == false;
-                    if (idExplicit && allExplicit && id is not null && all)
+
+                    if (idExplicit
+                        && allExplicit
+                        && id is not null
+                        && all)
                     {
-                        Console.Error.WriteLine("error YADG-DOC-CLI-006: --id and --all cannot be combined."); Usage(); return;
+                        Console.Error.WriteLine("error YADG-DOC-CLI-006: --id and --all cannot be combined.");
+                        Usage();
+                        return;
                     }
-                    if (!idExplicit) id ??= OperationString(settings, "id");
-                    if (!allExplicit) all = OperationBoolean(settings, "all") == true;
-                    if (allExplicit && all) id = null;
-                    if (idExplicit) all = false;
+
+                    if (!idExplicit)
+                        id ??= OperationString(settings, "id");
+
+                    if (!allExplicit)
+                        all = OperationBoolean(settings, "all") == true;
+
+                    if (allExplicit && all)
+                        id = null;
+
+                    if (idExplicit)
+                        all = false;
+
                     if (id is not null && all)
                     {
                         Console.Error.WriteLine("error YADG-DOC-CLI-006: configured id and all selections conflict.");
-                        Usage(); return;
+                        Usage();
+                        return;
                     }
+
                     var effectiveYolo = result.GetResult(checkYolo)?.Implicit == false
                         ? result.GetValue(checkYolo)
                         : OperationBoolean(settings, "yolo") ?? settingsValues.DefaultYolo;
-                    var templateOverride = templates.Length == 0 ? OperationString(settings, "template") : Path.GetRelativePath(root, Path.GetFullPath(templates[0]));
-                    var sourcesOverride = sources.Length == 0 ? OperationStrings(settings, "sources") : sources.Select(source => Path.GetRelativePath(root, Path.GetFullPath(source))).ToArray();
-                    if (templates.Length > 1 || (templateOverride is not null || sourcesOverride is not null) && all)
-                    { Console.Error.WriteLine("error YADG-DOC-CLI-006: template/source overrides require one selected artifact."); Usage(); return; }
-                    if ((templateOverride is not null || sourcesOverride is not null) && id is null)
+
+                    var templateOverride = templates.Length == 0
+                        ? OperationString(settings, "template")
+                        : Path.GetRelativePath(root, Path.GetFullPath(templates[0]));
+
+                    var sourcesOverride = sources.Length == 0
+                        ? OperationStrings(settings, "sources")
+                        : sources.Select(source => Path.GetRelativePath(root, Path.GetFullPath(source))).ToArray();
+
+                    if (templates.Length > 1
+                        || (templateOverride is not null || sourcesOverride is not null)
+                            && all)
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-DOC-CLI-006: template/source overrides require one selected artifact."
+                        );
+
+                        Usage();
+                        return;
+                    }
+
+                    if ((templateOverride is not null || sourcesOverride is not null)
+                        && id is null)
                     {
                         if (settingsValues.Documents.Count != 1)
-                        { Console.Error.WriteLine("error YADG-DOC-CLI-006: template/source overrides require --id when multiple artifacts are declared."); Usage(); return; }
+                        {
+                            Console.Error.WriteLine(
+                                "error YADG-DOC-CLI-006: template/source overrides require --id when multiple artifacts are declared."
+                            );
+
+                            Usage();
+                            return;
+                        }
+
                         id = settingsValues.Documents[0].Id;
                     }
+
                     var loaded = configFile is null
-                        ? WorkspaceLoader.LoadDocument(root, effectiveYolo, id, templateOverride: templateOverride, sourcesOverride: sourcesOverride)
-                        : WorkspaceLoader.LoadConfig(configFile.FullName, effectiveYolo, true, false, id, documentTemplateOverride: templateOverride, documentSourcesOverride: sourcesOverride);
+                        ? WorkspaceLoader.LoadDocument(
+                            root,
+                            effectiveYolo,
+                            id,
+                            templateOverride: templateOverride,
+                            sourcesOverride: sourcesOverride
+                        )
+                        : WorkspaceLoader.LoadConfig(
+                            configFile.FullName,
+                            effectiveYolo,
+                            true,
+                            false,
+                            id,
+                            documentTemplateOverride: templateOverride,
+                            documentSourcesOverride: sourcesOverride
+                        );
+
                     var validation = ValidateTemplates(loaded, effectiveYolo);
                     var allDiagnostics = settingsDiagnostics.Concat(validation.Diagnostics).ToArray();
+
                     PrintDiagnostics(allDiagnostics, loaded.Root);
+
                     if (allDiagnostics.Any(diagnostic => diagnostic.IsError))
                     {
                         Console.Error.WriteLine("document check: invalid");
                         fail();
                         return;
                     }
+
                     var listArtifacts = result.GetResult(checkList)?.Implicit == false
                         ? result.GetValue(checkList)
                         : OperationBoolean(settings, "list") ?? false;
-                    if (listArtifacts) PrintInventory(loaded);
+
+                    if (listArtifacts)
+                        PrintInventory(loaded);
+
                     Console.WriteLine($"document check: valid ({loaded.Documents.Count} artifact(s))");
                     return;
                 }
@@ -2191,9 +2952,20 @@ public static class Program
             Description = "Explicit schema-v2 JSON workspace or direct authoring config."
         };
 
-        Option<DirectoryInfo?> buildWorkspace = new("--workspace") { Description = "Workspace root containing explicit document artifacts." };
-        Option<string?> buildId = new("--id") { Description = "Select one configured document artifact." };
-        Option<bool> buildAll = new("--all") { Description = "Select every configured document artifact." };
+        Option<DirectoryInfo?> buildWorkspace = new("--workspace")
+        {
+            Description = "Workspace root containing explicit document artifacts."
+        };
+
+        Option<string?> buildId = new("--id")
+        {
+            Description = "Select one configured document artifact."
+        };
+
+        Option<bool> buildAll = new("--all")
+        {
+            Description = "Select every configured document artifact."
+        };
 
         build.Add(buildTemplate);
         build.Add(buildSource);
@@ -2218,38 +2990,80 @@ public static class Program
                 OperationCancellation.Checkpoint("document-build");
 
                 var useYolo = result.GetValue(buildYolo);
-                var standaloneConfigMode = false;
-                if (configFile is not null && templates.Length == 0 && sources.Length == 0 && outputs.Length <= 1)
+                bool standaloneConfigMode = false;
+
+                if (configFile is not null
+                    && templates.Length == 0
+                    && sources.Length == 0
+                    && outputs.Length <= 1)
                 {
                     List<Diagnostic> directSettingsDiagnostics = new();
-                    var directValues = WorkspaceValuesParser.ParseDirectConfig(configFile.FullName, directSettingsDiagnostics, true, false);
+
+                    var directValues = WorkspaceValuesParser.ParseDirectConfig(
+                        configFile.FullName,
+                        directSettingsDiagnostics,
+                        true,
+                        false
+                    );
+
                     var directSettings = directValues.Operation("document", "build");
-                    if (directValues.Documents.Count == 0 && directSettings is not null
-                        && (OperationString(directSettings, "template") is not null || OperationStrings(directSettings, "sources") is not null || OperationString(directSettings, "output") is not null))
+
+                    if (directValues.Documents.Count == 0
+                        && directSettings is not null
+                        && (
+                            OperationString(directSettings, "template") is not null
+                            || OperationStrings(directSettings, "sources") is not null
+                            || OperationString(directSettings, "output") is not null
+                        ))
                     {
                         if (directSettingsDiagnostics.Any(diagnostic => diagnostic.IsError))
-                        { PrintDiagnostics(directSettingsDiagnostics); fail(); return; }
+                        {
+                            PrintDiagnostics(directSettingsDiagnostics);
+                            fail();
+                            return;
+                        }
+
                         var baseDirectory = configFile.DirectoryName ?? Directory.GetCurrentDirectory();
+
                         templates = OperationString(directSettings, "template") is { } templateSetting
                             ? [Path.GetFullPath(Path.Combine(baseDirectory, templateSetting))]
                             : Array.Empty<string>();
-                        sources = OperationStrings(directSettings, "sources")?.Select(path => Path.GetFullPath(Path.Combine(baseDirectory, path))).ToArray()
+
+                        sources = OperationStrings(directSettings, "sources")?.Select(
+                            path => Path.GetFullPath(Path.Combine(baseDirectory, path))
+                        ).ToArray()
                             ?? Array.Empty<string>();
+
                         if (outputs.Length == 0 && OperationString(directSettings, "output") is { } outputSetting)
                             outputs = [Path.GetFullPath(Path.Combine(baseDirectory, outputSetting))];
+
                         useYolo = result.GetResult(buildYolo)?.Implicit == false
                             ? result.GetValue(buildYolo)
                             : OperationBoolean(directSettings, "yolo") ?? directValues.DefaultYolo;
+
                         standaloneConfigMode = true;
                     }
                 }
-                var configuredMode = !standaloneConfigMode && (workspace is not null || id is not null || all || configFile is not null && templates.Length == 0 && sources.Length == 0);
+
+                var configuredMode = !standaloneConfigMode
+                    && (
+                        workspace is not null
+                        || id is not null
+                        || all
+                        || configFile is not null
+                            && templates.Length == 0
+                            && sources.Length == 0
+                    );
 
                 if (configuredMode)
                 {
-                    if (workspace is not null && configFile is not null || outputs.Length > 1)
+                    if (workspace is not null && configFile is not null
+                        || outputs.Length > 1)
                     {
-                        Console.Error.WriteLine("error YADG-DOC-CLI-006: configured selection cannot be combined with direct inputs or conflicting locators/options.");
+                        Console.Error.WriteLine(
+                            "error YADG-DOC-CLI-006: configured selection cannot be combined with direct inputs or conflicting locators/options."
+                        );
+
                         Usage();
                         return;
                     }
@@ -2257,66 +3071,167 @@ public static class Program
                     var root = workspace?.FullName ?? Directory.GetCurrentDirectory();
                     var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
                     List<Diagnostic> settingsDiagnostics = new();
+
                     var settingsValues = configFile is null
                         ? WorkspaceValuesParser.Parse(configPath, settingsDiagnostics, true, false)
                         : WorkspaceValuesParser.ParseDirectConfig(configPath, settingsDiagnostics, true, false);
+
                     var settings = settingsValues.Operation("document", "build");
                     var idExplicit = result.GetResult(buildId)?.Implicit == false;
                     var allExplicit = result.GetResult(buildAll)?.Implicit == false;
-                    if (idExplicit && allExplicit && id is not null && all)
+
+                    if (idExplicit
+                        && allExplicit
+                        && id is not null
+                        && all)
                     {
-                        Console.Error.WriteLine("error YADG-DOC-CLI-006: --id and --all cannot be combined."); Usage(); return;
+                        Console.Error.WriteLine("error YADG-DOC-CLI-006: --id and --all cannot be combined.");
+                        Usage();
+                        return;
                     }
-                    if (!idExplicit) id ??= OperationString(settings, "id");
-                    if (!allExplicit) all = OperationBoolean(settings, "all") == true;
-                    if (allExplicit && all) id = null;
-                    if (idExplicit) all = false;
-                    if (id is not null && all) { Console.Error.WriteLine("error YADG-DOC-CLI-006: configured id and all selections conflict."); Usage(); return; }
+
+                    if (!idExplicit)
+                        id ??= OperationString(settings, "id");
+
+                    if (!allExplicit)
+                        all = OperationBoolean(settings, "all") == true;
+
+                    if (allExplicit && all)
+                        id = null;
+
+                    if (idExplicit)
+                        all = false;
+
+                    if (id is not null && all)
+                    {
+                        Console.Error.WriteLine("error YADG-DOC-CLI-006: configured id and all selections conflict.");
+                        Usage();
+                        return;
+                    }
+
                     useYolo = result.GetResult(buildYolo)?.Implicit == false
                         ? result.GetValue(buildYolo)
                         : OperationBoolean(settings, "yolo") ?? settingsValues.DefaultYolo;
-                    if (outputs.Length == 0 && OperationString(settings, "output") is { } configOutput) outputs = [configOutput];
-                    var templateOverride = templates.Length == 0 ? OperationString(settings, "template") : Path.GetRelativePath(root, Path.GetFullPath(templates[0]));
-                    var sourcesOverride = sources.Length == 0 ? OperationStrings(settings, "sources") : sources.Select(source => Path.GetRelativePath(root, Path.GetFullPath(source))).ToArray();
-                    if (templates.Length > 1 || (templateOverride is not null || sourcesOverride is not null) && all)
-                    { Console.Error.WriteLine("error YADG-DOC-CLI-006: template/source overrides require one selected artifact."); Usage(); return; }
-                    if ((templateOverride is not null || sourcesOverride is not null) && id is null)
+
+                    if (outputs.Length == 0 && OperationString(settings, "output") is { } configOutput)
+                        outputs = [configOutput];
+
+                    var templateOverride = templates.Length == 0
+                        ? OperationString(settings, "template")
+                        : Path.GetRelativePath(root, Path.GetFullPath(templates[0]));
+
+                    var sourcesOverride = sources.Length == 0
+                        ? OperationStrings(settings, "sources")
+                        : sources.Select(source => Path.GetRelativePath(root, Path.GetFullPath(source))).ToArray();
+
+                    if (templates.Length > 1
+                        || (templateOverride is not null || sourcesOverride is not null)
+                            && all)
+                    {
+                        Console.Error.WriteLine(
+                            "error YADG-DOC-CLI-006: template/source overrides require one selected artifact."
+                        );
+
+                        Usage();
+                        return;
+                    }
+
+                    if ((templateOverride is not null || sourcesOverride is not null)
+                        && id is null)
                     {
                         if (settingsValues.Documents.Count != 1)
-                        { Console.Error.WriteLine("error YADG-DOC-CLI-006: template/source overrides require --id when multiple artifacts are declared."); Usage(); return; }
+                        {
+                            Console.Error.WriteLine(
+                                "error YADG-DOC-CLI-006: template/source overrides require --id when multiple artifacts are declared."
+                            );
+
+                            Usage();
+                            return;
+                        }
+
                         id = settingsValues.Documents[0].Id;
                     }
+
                     var loaded = configFile is null
-                        ? WorkspaceLoader.LoadDocument(root, useYolo, id, templateOverride: templateOverride, sourcesOverride: sourcesOverride)
-                        : WorkspaceLoader.LoadConfig(configFile.FullName, useYolo, true, false, id, documentTemplateOverride: templateOverride, documentSourcesOverride: sourcesOverride);
+                        ? WorkspaceLoader.LoadDocument(
+                            root,
+                            useYolo,
+                            id,
+                            templateOverride: templateOverride,
+                            sourcesOverride: sourcesOverride
+                        )
+                        : WorkspaceLoader.LoadConfig(
+                            configFile.FullName,
+                            useYolo,
+                            true,
+                            false,
+                            id,
+                            documentTemplateOverride: templateOverride,
+                            documentSourcesOverride: sourcesOverride
+                        );
+
                     if (outputs.Length == 1)
                     {
-                        if (id is null || Path.GetFileName(outputs[0]) != outputs[0] || !Path.GetExtension(outputs[0]).Equals(".docx", StringComparison.OrdinalIgnoreCase))
+                        if (id is null
+                            || Path.GetFileName(outputs[0]) != outputs[0]
+                            || !Path.GetExtension(outputs[0]).Equals(".docx", StringComparison.OrdinalIgnoreCase))
                         {
-                            Console.Error.WriteLine("error YADG-DOC-CLI-003: configured --output requires one selected --id and a .docx basename.");
+                            Console.Error.WriteLine(
+                                "error YADG-DOC-CLI-003: configured --output requires one selected --id and a .docx basename."
+                            );
+
                             fail();
                             return;
                         }
-                        if (loaded.Values.Documents.Any(item => item.Id != id && item.Output.Equals(outputs[0], StringComparison.OrdinalIgnoreCase)))
+
+                        if (loaded.Values.Documents.Any(
+                            item => item.Id != id && item.Output.Equals(outputs[0], StringComparison.OrdinalIgnoreCase)
+                        ))
                         {
-                            Console.Error.WriteLine("error YADG-DOC-CLI-003: configured --output conflicts with another declared artifact basename.");
+                            Console.Error.WriteLine(
+                                "error YADG-DOC-CLI-003: configured --output conflicts with another declared artifact basename."
+                            );
+
                             fail();
                             return;
                         }
+
                         var requestedPath = Path.GetFullPath(Path.Combine(root, "YadgPreWords", outputs[0]));
-                        if (loaded.Documents.Any(item => string.Equals(Path.GetFullPath(item.TemplatePath), requestedPath, StringComparison.OrdinalIgnoreCase)
-                            || item.SourcePaths.Any(source => string.Equals(Path.GetFullPath(source), requestedPath, StringComparison.OrdinalIgnoreCase))))
+
+                        if (loaded.Documents.Any(
+                            item => string.Equals(
+                                Path.GetFullPath(item.TemplatePath),
+                                requestedPath,
+                                StringComparison.OrdinalIgnoreCase
+                            )
+                                || item.SourcePaths.Any(
+                                    source => string.Equals(
+                                        Path.GetFullPath(source),
+                                        requestedPath,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                )
+                        ))
                         {
-                            Console.Error.WriteLine("error YADG-DOC-CLI-003: configured --output aliases a protected template or source.");
+                            Console.Error.WriteLine(
+                                "error YADG-DOC-CLI-003: configured --output aliases a protected template or source."
+                            );
+
                             fail();
                             return;
                         }
+
                         loaded = loaded with
                         {
-                            Documents = loaded.Documents.Select(item => item with { Declaration = item.Declaration with { Output = outputs[0] } }).ToArray()
+                            Documents = loaded.Documents.Select(
+                                item => item with { Declaration = item.Declaration with { Output = outputs[0] } }
+                            ).ToArray()
                         };
                     }
-                    if (settingsDiagnostics.Any(diagnostic => diagnostic.IsError) || loaded.Diagnostics.Any(diagnostic => diagnostic.IsError) || loaded.Documents.Count == 0)
+
+                    if (settingsDiagnostics.Any(diagnostic => diagnostic.IsError)
+                        || loaded.Diagnostics.Any(diagnostic => diagnostic.IsError)
+                        || loaded.Documents.Count == 0)
                     {
                         PrintDiagnostics(settingsDiagnostics.Concat(loaded.Diagnostics), loaded.Root);
                         Console.Error.WriteLine("document build: invalid");
@@ -2325,21 +3240,45 @@ public static class Program
                     }
 
                     var stage = Path.Combine(root, ".yadg-document-stage-" + Guid.NewGuid().ToString("N"));
+
                     try
                     {
                         var staged = Path.Combine(stage, "YadgPreWords");
+
                         Directory.CreateDirectory(staged);
+
                         foreach (var artifact in loaded.Documents)
                         {
                             OperationCancellation.Checkpoint("document-artifact");
-                            var stagedAnalysis = WordAuthoring.Analyze(artifact.TemplatePath, artifact.Document, loaded.Values.Values, useYolo);
+
+                            var stagedAnalysis = WordAuthoring.Analyze(
+                                artifact.TemplatePath,
+                                artifact.Document,
+                                loaded.Values.Values,
+                                useYolo
+                            );
+
                             PrintDiagnostics(stagedAnalysis.Diagnostics, root);
-                            if (!stagedAnalysis.IsValid) { fail(); return; }
-                            WordAuthoring.Author(artifact.TemplatePath, Path.Combine(staged, artifact.Declaration.Output), artifact.Document, loaded.Values.Values, useYolo);
+
+                            if (!stagedAnalysis.IsValid)
+                            {
+                                fail();
+                                return;
+                            }
+
+                            WordAuthoring.Author(
+                                artifact.TemplatePath,
+                                Path.Combine(staged, artifact.Declaration.Output),
+                                artifact.Document,
+                                loaded.Values.Values,
+                                useYolo
+                            );
                         }
 
                         OperationCancellation.Checkpoint("document-commit");
+
                         var outputDirectory = Path.Combine(root, "YadgPreWords");
+
                         if (id is null)
                         {
                             CommitPreWordOutputs(staged, outputDirectory);
@@ -2347,13 +3286,26 @@ public static class Program
                         else
                         {
                             Directory.CreateDirectory(outputDirectory);
+
                             var authored = Directory.EnumerateFiles(staged, "*.docx").Single();
+
                             File.Move(authored, Path.Combine(outputDirectory, Path.GetFileName(authored)), true);
                         }
-                        Console.WriteLine($"document build: wrote {loaded.Documents.Count} artifact(s) to {outputDirectory}");
+
+                        Console.WriteLine(
+                            $"document build: wrote {loaded.Documents.Count} artifact(s) to {outputDirectory}"
+                        );
                     }
-                    catch (Exception ex) when (ex is not OperationCancelledException) { Console.Error.WriteLine($"error YADG-DOC-CLI-004: {ex.Message}"); fail(); }
-                    finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
+                    catch (Exception ex) when (ex is not OperationCancelledException)
+                    {
+                        Console.Error.WriteLine($"error YADG-DOC-CLI-004: {ex.Message}");
+                        fail();
+                    }
+                    finally
+                    {
+                        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+                    }
+
                     return;
                 }
 
@@ -2458,243 +3410,571 @@ public static class Program
     private static Command CreateDocumentInspectCommand(Action fail)
     {
         Command inspect = new("inspect", "Inspect DOCX template styles and YADG roles.");
+
         inspect.Add(CreateDocumentTemplateInspectCommand(fail));
         inspect.Add(CreateDocumentStylesInspectCommand(fail));
         return inspect;
     }
 
-    private static Command CreateDocumentTemplateInspectCommand(Action fail) => CreateDocumentInspectLeaf(
-        "template",
-        "Explain YADG roles, prototypes, locations, and fallback choices.",
-        inspectStyles: false,
-        fail
-    );
+    private static Command CreateDocumentTemplateInspectCommand(Action fail) =>
+        CreateDocumentInspectLeaf(
+            "template",
+            "Explain YADG roles, prototypes, locations, and fallback choices.",
+            inspectStyles: false,
+            fail
+        );
 
-    private static Command CreateDocumentStylesInspectCommand(Action fail) => CreateDocumentInspectLeaf(
-        "styles",
-        "List DOCX styles, aliases, visibility, and numbering information.",
-        inspectStyles: true,
-        fail
-    );
+    private static Command CreateDocumentStylesInspectCommand(Action fail) =>
+        CreateDocumentInspectLeaf(
+            "styles",
+            "List DOCX styles, aliases, visibility, and numbering information.",
+            inspectStyles: true,
+            fail
+        );
 
-    private static Command CreateDocumentInspectLeaf(string name, string description, bool inspectStyles, Action fail)
+    private static Command CreateDocumentInspectLeaf(
+        string name,
+        string description,
+        bool inspectStyles,
+        Action fail
+    )
     {
         Command command = new(name, description);
-        Option<FileInfo?> template = new("--template") { Description = "One DOCX template path." };
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<FileInfo?> config = new("--config") { Description = "Explicit schema-v2 JSON workspace config." };
+
+        Option<FileInfo?> template = new("--template")
+        {
+            Description = "One DOCX template path."
+        };
+
+        Option<DirectoryInfo?> workspace = new("--workspace")
+        {
+            Description = "Workspace root; defaults to the current directory."
+        };
+
+        Option<FileInfo?> config = new("--config")
+        {
+            Description = "Explicit schema-v2 JSON workspace config."
+        };
+
         command.Add(template);
         command.Add(workspace);
         command.Add(config);
-        command.SetAction(result =>
-        {
-            var explicitTemplate = result.GetValue(template);
-            var workspaceRoot = result.GetValue(workspace)?.FullName;
-            var configPath = result.GetValue(config)?.FullName;
-            if (workspaceRoot is not null && configPath is not null)
-            {
-                Console.Error.WriteLine("error YADG-CLI-002: --workspace and --config are mutually exclusive.");
-                Usage();
-                return;
-            }
 
-            var settingsPath = configPath ?? (workspaceRoot is null ? null : Path.Combine(workspaceRoot, "YADG.md"));
-            List<Diagnostic> diagnostics = new();
-            var values = settingsPath is null ? WorkspaceValues.Empty
-                : configPath is null
-                    ? WorkspaceValuesParser.Parse(settingsPath, diagnostics, true, false)
-                    : WorkspaceValuesParser.ParseDirectConfig(settingsPath, diagnostics, true, false);
-            if (diagnostics.Any(diagnostic => diagnostic.IsError))
+        command.SetAction(
+            result =>
             {
-                PrintDiagnostics(diagnostics);
-                fail();
-                return;
-            }
+                var explicitTemplate = result.GetValue(template);
+                var workspaceRoot = result.GetValue(workspace)?.FullName;
+                var configPath = result.GetValue(config)?.FullName;
 
-            var configuredTemplate = OperationString(values.Operation("document", "inspect"), "template");
-            var configDirectory = settingsPath is null
-                ? Directory.GetCurrentDirectory()
-                : Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
-            IReadOnlyList<string> paths;
-            if (explicitTemplate is not null)
-            {
-                paths = [Path.GetFullPath(explicitTemplate.FullName)];
-            }
-            else if (configuredTemplate is not null)
-            {
-                paths = [Path.GetFullPath(Path.Combine(configDirectory, configuredTemplate))];
-            }
-            else
-            {
-                paths = values.Documents.Select(artifact => Path.GetFullPath(Path.Combine(configDirectory, artifact.Template)))
-                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
-
-            if (paths.Count == 0)
-            {
-                Console.Error.WriteLine("error YADG-INSPECT-001: No configured DOCX template was found.");
-                fail();
-                return;
-            }
-
-            foreach (var path in paths)
-            {
-                try
+                if (workspaceRoot is not null && configPath is not null)
                 {
-                    var lines = inspectStyles ? WordAuthoring.InspectStyles(path) : WordAuthoring.InspectTemplate(path, configDirectory);
-                    foreach (var line in lines) Console.WriteLine(inspectStyles ? $"{Path.GetFileName(path)}: {line}" : line);
+                    Console.Error.WriteLine("error YADG-CLI-002: --workspace and --config are mutually exclusive.");
+                    Usage();
+                    return;
                 }
-                catch (Exception ex)
+
+                var settingsPath = configPath ?? (workspaceRoot is null ? null : Path.Combine(workspaceRoot, "YADG.md"));
+                List<Diagnostic> diagnostics = new();
+
+                var values = settingsPath is null
+                    ? WorkspaceValues.Empty
+                    : configPath is null
+                        ? WorkspaceValuesParser.Parse(settingsPath, diagnostics, true, false)
+                        : WorkspaceValuesParser.ParseDirectConfig(settingsPath, diagnostics, true, false);
+
+                if (diagnostics.Any(diagnostic => diagnostic.IsError))
                 {
-                    Console.Error.WriteLine($"error {(inspectStyles ? "YADG-INSPECT-002" : "YADG-INSPECT-003")} {path}: {ex.Message}");
+                    PrintDiagnostics(diagnostics);
                     fail();
+                    return;
+                }
+
+                var configuredTemplate = OperationString(values.Operation("document", "inspect"), "template");
+
+                var configDirectory = settingsPath is null
+                    ? Directory.GetCurrentDirectory()
+                    : Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
+
+                IReadOnlyList<string> paths;
+
+                paths = explicitTemplate is not null
+                    ? [Path.GetFullPath(explicitTemplate.FullName)]
+                    : configuredTemplate is not null
+                        ? [Path.GetFullPath(Path.Combine(configDirectory, configuredTemplate))]
+                        : values.Documents.Select(
+                            artifact => Path.GetFullPath(Path.Combine(configDirectory, artifact.Template))
+                        )
+                            .Distinct(
+                                StringComparer.OrdinalIgnoreCase
+                            ).ToArray();
+
+                if (paths.Count == 0)
+                {
+                    Console.Error.WriteLine("error YADG-INSPECT-001: No configured DOCX template was found.");
+                    fail();
+                    return;
+                }
+
+                foreach (var path in paths)
+                {
+                    try
+                    {
+                        var lines = inspectStyles
+                            ? WordAuthoring.InspectStyles(path)
+                            : WordAuthoring.InspectTemplate(path, configDirectory);
+
+                        foreach (var line in lines)
+                            Console.WriteLine(inspectStyles ? $"{Path.GetFileName(path)}: {line}" : line);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine(
+                            $"error {(inspectStyles ? "YADG-INSPECT-002" : "YADG-INSPECT-003")} {path}: {ex.Message}"
+                        );
+
+                        fail();
+                    }
                 }
             }
-        });
+        );
+
         return command;
     }
 
-    private static Command CreateDocumentRenderCommand(Action fail, bool exposeSelection = true, bool exposeOutput = true)
+    private static Command CreateDocumentRenderCommand(
+        Action fail,
+        bool exposeSelection = true,
+        bool exposeOutput = true
+    )
     {
-        Command command = new("render", "Finalize declared authored DOCX intermediates without parsing Markdown or rebuilding.");
-        Option<DirectoryInfo?> workspace = new("--workspace") { Description = "Workspace root; defaults to the current directory." };
-        Option<FileInfo?> config = new("--config") { Description = "Explicit schema-v2 JSON workspace config." };
-        Option<string?> id = new("--id") { Description = "Render one configured document artifact." };
-        Option<bool> all = new("--all") { Description = "Render every configured document artifact." };
-        Option<string?> output = new("--output") { Description = "Invocation-local output basename for one selected artifact." };
-        Option<string> renderer = new("--renderer") { DefaultValueFactory = _ => "libreoffice", Description = "Renderer ID: libreoffice or word." };
-        Option<FileInfo?> rendererPath = new("--renderer-path") { Description = "Explicit LibreOffice soffice executable." };
-        Option<bool> yolo = new("--yolo") { Description = "Allow the supported alternate renderer fallback." };
-        Option<bool> verbose = new("--verbose") { Description = "Write renderer phase timings to stderr." };
-        command.Add(workspace); command.Add(config);
-        if (exposeSelection) { command.Add(id); command.Add(all); }
-        if (exposeOutput) command.Add(output);
-        command.Add(renderer); command.Add(rendererPath); command.Add(yolo); command.Add(verbose);
-        command.SetAction(result =>
-        {
-            var workspaceRoot = result.GetValue(workspace);
-            var configFile = result.GetValue(config);
-            var selectedId = exposeSelection ? result.GetValue(id) : null;
-            var useAll = exposeSelection && result.GetValue(all);
-            var requestedRenderer = result.GetValue(renderer)!;
-            var executable = result.GetValue(rendererPath);
-            var useYolo = result.GetValue(yolo);
-            var useVerbose = result.GetValue(verbose);
-            if (workspaceRoot is not null && configFile is not null || selectedId is not null && useAll)
-            {
-                Console.Error.WriteLine("error YADG-DOC-CLI-006: workspace/config locators and id/all selections are mutually exclusive."); Usage(); return;
-            }
-            var root = Path.GetFullPath(configFile is null ? workspaceRoot?.FullName ?? Directory.GetCurrentDirectory() : configFile.DirectoryName ?? Directory.GetCurrentDirectory());
-            var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
-            List<Diagnostic> diagnostics = new();
-            if (!File.Exists(configPath)) diagnostics.Add(new("YADG-CONFIG-001", $"Missing configuration file '{configPath}'.", true, configPath));
-            var parsed = WorkspaceValuesParser.ParsePublicationConfig(configPath, diagnostics, true, false, direct: configFile is not null);
-            var renderSettings = parsed.Operations.GetValueOrDefault("document.render");
-            string? ConfigString(string name) => renderSettings.ValueKind == JsonValueKind.Object && renderSettings.TryGetProperty(name, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
-            bool? ConfigBool(string name) => renderSettings.ValueKind == JsonValueKind.Object && renderSettings.TryGetProperty(name, out var item) && item.ValueKind is JsonValueKind.True or JsonValueKind.False ? item.GetBoolean() : null;
-            var idExplicit = exposeSelection && result.GetResult(id)?.Implicit == false;
-            var allExplicit = exposeSelection && result.GetResult(all)?.Implicit == false;
-            if (!idExplicit) selectedId ??= ConfigString("id");
-            if (!allExplicit) useAll = ConfigBool("all") == true;
-            if (allExplicit && useAll) selectedId = null;
-            if (idExplicit) useAll = false;
-            var configuredYolo = ConfigBool("yolo");
-            var configuredVerbose = ConfigBool("verbose");
-            if (result.GetResult(yolo)?.Implicit != false) useYolo = configuredYolo ?? parsed.DefaultYolo;
-            if (result.GetResult(verbose)?.Implicit != false) useVerbose = configuredVerbose ?? parsed.DefaultVerbose;
-            if (result.GetResult(renderer)?.Implicit != false) requestedRenderer = ConfigString("renderer") ?? "libreoffice";
-            if (requestedRenderer == "libreoffice" && executable is null && ConfigString("rendererPath") is { } configRendererPath)
-                executable = new FileInfo(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configPath))!, configRendererPath)));
-            if (requestedRenderer is not "word" and not "libreoffice") { Console.Error.WriteLine($"error YADG-RENDER-020: Unsupported renderer ID '{requestedRenderer}'."); fail(); return; }
-            if (requestedRenderer == "word" && executable is not null) { Console.Error.WriteLine("error YADG-RENDER-021: --renderer-path is valid only for LibreOffice."); Usage(); return; }
-            var outputOverride = (exposeOutput ? result.GetValue(output) : null) ?? ConfigString("output");
-            if (selectedId is not null && useAll) diagnostics.Add(new("YADG-DOC-CLI-006", "document.render id and all selections conflict.", true, configPath));
-            if (outputOverride is not null && (selectedId is null || Path.GetFileName(outputOverride) != outputOverride || !Path.GetExtension(outputOverride).Equals(".docx", StringComparison.OrdinalIgnoreCase)))
-                diagnostics.Add(new("YADG-DOC-CLI-003", "document.render output requires a selected ID and a .docx basename.", true, configPath));
-            var declarations = selectedId is null ? parsed.Documents : parsed.Documents.Where(item => item.Id == selectedId).ToArray();
-            if (selectedId is not null && declarations.Count == 0) diagnostics.Add(new("YADG-DOC-SELECT-001", $"No configured document artifact has ID '{selectedId}'.", true, configPath));
-            if (outputOverride is not null && declarations.Count == 1)
-            {
-                if (parsed.Documents.Any(item => item.Id != selectedId && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)))
-                    diagnostics.Add(new("YADG-DOC-CLI-003", "document.render output conflicts with another declared artifact basename.", true, configPath));
-                declarations = [declarations[0] with { Output = outputOverride }];
-            }
-            foreach (var declaration in declarations)
-            {
-                var input = Path.Combine(root, "YadgPreWords", declaration.Output);
-                if (!File.Exists(input)) diagnostics.Add(new("YADG-RENDER-001", $"Required authored intermediate is missing: '{input}'.", true, input));
-            }
-            if (declarations.Count == 0 && selectedId is null) diagnostics.Add(new("YADG-DOC-SELECT-002", "No configured document artifacts are available to render.", true, configPath));
-            if (diagnostics.Any(diagnostic => diagnostic.IsError)) { PrintDiagnostics(diagnostics, root); fail(); return; }
+        Command command = new(
+            "render",
+            "Finalize declared authored DOCX intermediates without parsing Markdown or rebuilding."
+        );
 
-            var stage = Path.Combine(root, ".yadg-document-render-" + Guid.NewGuid().ToString("N"));
-            try
+        Option<DirectoryInfo?> workspace = new("--workspace")
+        {
+            Description = "Workspace root; defaults to the current directory."
+        };
+
+        Option<FileInfo?> config = new("--config")
+        {
+            Description = "Explicit schema-v2 JSON workspace config."
+        };
+
+        Option<string?> id = new("--id")
+        {
+            Description = "Render one configured document artifact."
+        };
+
+        Option<bool> all = new("--all")
+        {
+            Description = "Render every configured document artifact."
+        };
+
+        Option<string?> output = new("--output")
+        {
+            Description = "Invocation-local output basename for one selected artifact."
+        };
+
+        Option<string> renderer = new("--renderer")
+        {
+            DefaultValueFactory = _ => "libreoffice",
+            Description = "Renderer ID: libreoffice or word."
+        };
+
+        Option<FileInfo?> rendererPath = new("--renderer-path")
+        {
+            Description = "Explicit LibreOffice soffice executable."
+        };
+
+        Option<bool> yolo = new("--yolo")
+        {
+            Description = "Allow the supported alternate renderer fallback."
+        };
+
+        Option<bool> verbose = new("--verbose")
+        {
+            Description = "Write renderer phase timings to stderr."
+        };
+
+        command.Add(workspace);
+        command.Add(config);
+
+        if (exposeSelection)
+        {
+            command.Add(id);
+            command.Add(all);
+        }
+
+        if (exposeOutput)
+            command.Add(output);
+
+        command.Add(renderer);
+        command.Add(rendererPath);
+        command.Add(yolo);
+        command.Add(verbose);
+
+        command.SetAction(
+            result =>
             {
-                var inputs = Path.Combine(stage, "YadgPreWords");
-                Directory.CreateDirectory(inputs);
+                var workspaceRoot = result.GetValue(workspace);
+                var configFile = result.GetValue(config);
+                var selectedId = exposeSelection ? result.GetValue(id) : null;
+                var useAll = exposeSelection && result.GetValue(all);
+                var requestedRenderer = result.GetValue(renderer)!;
+                var executable = result.GetValue(rendererPath);
+                var useYolo = result.GetValue(yolo);
+                var useVerbose = result.GetValue(verbose);
+
+                if (workspaceRoot is not null && configFile is not null
+                    || selectedId is not null && useAll)
+                {
+                    Console.Error.WriteLine(
+                        "error YADG-DOC-CLI-006: workspace/config locators and id/all selections are mutually exclusive."
+                    );
+
+                    Usage();
+                    return;
+                }
+
+                var root = Path.GetFullPath(
+                    configFile is null
+                        ? workspaceRoot?.FullName ?? Directory.GetCurrentDirectory()
+                        : configFile.DirectoryName ?? Directory.GetCurrentDirectory()
+                );
+
+                var configPath = configFile?.FullName ?? Path.Combine(root, "YADG.md");
+                List<Diagnostic> diagnostics = new();
+
+                if (!File.Exists(configPath))
+                    diagnostics.Add(
+                        new("YADG-CONFIG-001", $"Missing configuration file '{configPath}'.", true, configPath)
+                    );
+
+                var parsed = WorkspaceValuesParser.ParsePublicationConfig(
+                    configPath,
+                    diagnostics,
+                    true,
+                    false,
+                    direct: configFile is not null
+                );
+
+                var renderSettings = parsed.Operations.GetValueOrDefault("document.render");
+
+                string? ConfigString(string name) =>
+                    renderSettings.ValueKind == JsonValueKind.Object
+                        && renderSettings.TryGetProperty(name, out var item)
+                        && item.ValueKind == JsonValueKind.String
+                        ? item.GetString()
+                        : null;
+
+                bool? ConfigBool(string name) =>
+                    renderSettings.ValueKind == JsonValueKind.Object
+                        && renderSettings.TryGetProperty(name, out var item)
+                        && item.ValueKind is JsonValueKind.True or JsonValueKind.False
+                        ? item.GetBoolean()
+                        : null;
+
+                var idExplicit = exposeSelection && result.GetResult(id)?.Implicit == false;
+                var allExplicit = exposeSelection && result.GetResult(all)?.Implicit == false;
+
+                if (!idExplicit)
+                    selectedId ??= ConfigString("id");
+
+                if (!allExplicit)
+                    useAll = ConfigBool("all") == true;
+
+                if (allExplicit && useAll)
+                    selectedId = null;
+
+                if (idExplicit)
+                    useAll = false;
+
+                var configuredYolo = ConfigBool("yolo");
+                var configuredVerbose = ConfigBool("verbose");
+
+                if (result.GetResult(yolo)?.Implicit != false)
+                    useYolo = configuredYolo ?? parsed.DefaultYolo;
+
+                if (result.GetResult(verbose)?.Implicit != false)
+                    useVerbose = configuredVerbose ?? parsed.DefaultVerbose;
+
+                if (result.GetResult(renderer)?.Implicit != false)
+                    requestedRenderer = ConfigString("renderer") ?? "libreoffice";
+
+                if (requestedRenderer == "libreoffice"
+                    && executable is null
+                    && ConfigString("rendererPath") is { } configRendererPath)
+                    executable = new FileInfo(
+                        Path.GetFullPath(
+                            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configPath))!, configRendererPath)
+                        )
+                    );
+
+                if (requestedRenderer is not "word" and not "libreoffice")
+                {
+                    Console.Error.WriteLine($"error YADG-RENDER-020: Unsupported renderer ID '{requestedRenderer}'.");
+                    fail();
+                    return;
+                }
+
+                if (requestedRenderer == "word" && executable is not null)
+                {
+                    Console.Error.WriteLine("error YADG-RENDER-021: --renderer-path is valid only for LibreOffice.");
+                    Usage();
+                    return;
+                }
+
+                var outputOverride = (exposeOutput ? result.GetValue(output) : null) ?? ConfigString("output");
+
+                if (selectedId is not null && useAll)
+                    diagnostics.Add(
+                        new("YADG-DOC-CLI-006", "document.render id and all selections conflict.", true, configPath)
+                    );
+
+                if (outputOverride is not null
+                    && (
+                        selectedId is null
+                        || Path.GetFileName(outputOverride) != outputOverride
+                        || !Path.GetExtension(outputOverride).Equals(".docx", StringComparison.OrdinalIgnoreCase)
+                    ))
+                    diagnostics.Add(
+                        new(
+                            "YADG-DOC-CLI-003",
+                            "document.render output requires a selected ID and a .docx basename.",
+                            true,
+                            configPath
+                        )
+                    );
+
+                var declarations = selectedId is null
+                    ? parsed.Documents
+                    : parsed.Documents.Where(item => item.Id == selectedId).ToArray();
+
+                if (selectedId is not null && declarations.Count == 0)
+                    diagnostics.Add(
+                        new(
+                            "YADG-DOC-SELECT-001",
+                            $"No configured document artifact has ID '{selectedId}'.",
+                            true,
+                            configPath
+                        )
+                    );
+
+                if (outputOverride is not null && declarations.Count == 1)
+                {
+                    if (parsed.Documents.Any(
+                        item => item.Id != selectedId
+                            && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)
+                    ))
+                        diagnostics.Add(
+                            new(
+                                "YADG-DOC-CLI-003",
+                                "document.render output conflicts with another declared artifact basename.",
+                                true,
+                                configPath
+                            )
+                        );
+
+                    declarations = [declarations[0] with { Output = outputOverride }];
+                }
+
                 foreach (var declaration in declarations)
                 {
-                    OperationCancellation.Checkpoint("document-render-input");
-                    File.Copy(Path.Combine(root, "YadgPreWords", declaration.Output), Path.Combine(inputs, declaration.Output));
+                    var input = Path.Combine(root, "YadgPreWords", declaration.Output);
+
+                    if (!File.Exists(input))
+                        diagnostics.Add(
+                            new(
+                                "YADG-RENDER-001",
+                                $"Required authored intermediate is missing: '{input}'.",
+                                true,
+                                input
+                            )
+                        );
                 }
-                OperationCancellation.Checkpoint("document-render");
-                RenderResult rendered = requestedRenderer == "word"
-                    ? new WordRendererEngine().Render(stage)
-                    : new LibreOfficeRenderer().Render(stage, executable?.FullName, useVerbose ? Console.Error.WriteLine : null);
-                if (!rendered.Success && useYolo)
+
+                if (declarations.Count == 0 && selectedId is null)
+                    diagnostics.Add(
+                        new(
+                            "YADG-DOC-SELECT-002",
+                            "No configured document artifacts are available to render.",
+                            true,
+                            configPath
+                        )
+                    );
+
+                if (diagnostics.Any(diagnostic => diagnostic.IsError))
                 {
-                    var alternate = requestedRenderer == "word" ? "libreoffice" : "word";
-                    OperationCancellation.Checkpoint("renderer-fallback");
-                    rendered = alternate == "word"
+                    PrintDiagnostics(diagnostics, root);
+                    fail();
+                    return;
+                }
+
+                var stage = Path.Combine(root, ".yadg-document-render-" + Guid.NewGuid().ToString("N"));
+
+                try
+                {
+                    var inputs = Path.Combine(stage, "YadgPreWords");
+
+                    Directory.CreateDirectory(inputs);
+
+                    foreach (var declaration in declarations)
+                    {
+                        OperationCancellation.Checkpoint("document-render-input");
+
+                        File.Copy(
+                            Path.Combine(root, "YadgPreWords", declaration.Output),
+                            Path.Combine(inputs, declaration.Output)
+                        );
+                    }
+
+                    OperationCancellation.Checkpoint("document-render");
+
+                    RenderResult rendered = requestedRenderer == "word"
                         ? new WordRendererEngine().Render(stage)
-                        : new LibreOfficeRenderer().Render(stage, null, useVerbose ? Console.Error.WriteLine : null);
+                        : new LibreOfficeRenderer().Render(
+                            stage,
+                            executable?.FullName,
+                            useVerbose
+                                ? Console.Error.WriteLine
+                                : null
+                        );
+
+                    if (!rendered.Success && useYolo)
+                    {
+                        var alternate = requestedRenderer == "word" ? "libreoffice" : "word";
+
+                        OperationCancellation.Checkpoint("renderer-fallback");
+
+                        rendered = alternate == "word"
+                            ? new WordRendererEngine().Render(stage)
+                            : new LibreOfficeRenderer().Render(stage, null, useVerbose
+                                ? Console.Error.WriteLine
+                                : null);
+                    }
+
+                    foreach (var diagnostic in rendered.Diagnostics)
+                        Console.Error.WriteLine(diagnostic);
+
+                    if (!rendered.Success)
+                    {
+                        fail();
+                        return;
+                    }
+
+                    if (selectedId is null)
+                    {
+                        OperationCancellation.Checkpoint("document-render-commit");
+
+                        FinalizedOutputCommit.Commit(
+                            root,
+                            Path.Combine(stage, "YadgWords"),
+                            rendered.ActualRenderer == "libreoffice" ? Path.Combine(stage, "YadgPdfs") : null
+                        );
+                    }
+                    else
+                    {
+                        CommitSelectedRenderedDocument(
+                            root,
+                            stage,
+                            declarations[0].Output,
+                            rendered.ActualRenderer == "libreoffice"
+                        );
+                    }
+
+                    Console.WriteLine(
+                        $"document render: finalized {declarations.Count} artifact(s) through {rendered.ActualRenderer}"
+                    );
                 }
-                foreach (var diagnostic in rendered.Diagnostics) Console.Error.WriteLine(diagnostic);
-                if (!rendered.Success) { fail(); return; }
-                if (selectedId is null)
+                catch (Exception ex) when (ex is not OperationCancelledException)
                 {
-                    OperationCancellation.Checkpoint("document-render-commit");
-                    FinalizedOutputCommit.Commit(root, Path.Combine(stage, "YadgWords"), rendered.ActualRenderer == "libreoffice" ? Path.Combine(stage, "YadgPdfs") : null);
+                    Console.Error.WriteLine($"error YADG-RENDER-001: {ex.Message}");
+                    fail();
                 }
-                else
+                finally
                 {
-                    CommitSelectedRenderedDocument(root, stage, declarations[0].Output, rendered.ActualRenderer == "libreoffice");
+                    if (Directory.Exists(stage)) Directory.Delete(stage, true);
                 }
-                Console.WriteLine($"document render: finalized {declarations.Count} artifact(s) through {rendered.ActualRenderer}");
             }
-            catch (Exception ex) when (ex is not OperationCancelledException) { Console.Error.WriteLine($"error YADG-RENDER-001: {ex.Message}"); fail(); }
-            finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
-        });
+        );
+
         return command;
     }
 
-    private static void CommitSelectedRenderedDocument(string root, string stage, string basename, bool hasPdf)
+    private static void CommitSelectedRenderedDocument(
+        string root,
+        string stage,
+        string basename,
+        bool hasPdf
+    )
     {
         var words = Path.Combine(root, "YadgWords");
         var pdfs = Path.Combine(root, "YadgPdfs");
-        Directory.CreateDirectory(words); Directory.CreateDirectory(pdfs);
+
+        Directory.CreateDirectory(words);
+        Directory.CreateDirectory(pdfs);
+
         var sourceDocx = Path.Combine(stage, "YadgWords", basename);
-        if (!File.Exists(sourceDocx)) throw new FileNotFoundException("Renderer did not produce the selected DOCX.", sourceDocx);
+
+        if (!File.Exists(sourceDocx))
+            throw new FileNotFoundException("Renderer did not produce the selected DOCX.", sourceDocx);
+
         var sourcePdf = Path.Combine(stage, "YadgPdfs", Path.ChangeExtension(basename, ".pdf"));
         var targetDocx = Path.Combine(words, basename);
         var targetPdf = Path.Combine(pdfs, Path.ChangeExtension(basename, ".pdf"));
-        var backup = Path.Combine(stage, "selected-backup"); Directory.CreateDirectory(backup);
-        var oldDocx = Path.Combine(backup, basename); var oldPdf = Path.Combine(backup, Path.GetFileName(targetPdf));
-        var movedDocx = false; var movedPdf = false; var installedDocx = false; var installedPdf = false;
+        var backup = Path.Combine(stage, "selected-backup");
+
+        Directory.CreateDirectory(backup);
+
+        var oldDocx = Path.Combine(backup, basename);
+        var oldPdf = Path.Combine(backup, Path.GetFileName(targetPdf));
+        bool movedDocx = false;
+        bool movedPdf = false;
+        bool installedDocx = false;
+        bool installedPdf = false;
+
         try
         {
             OperationCancellation.Checkpoint("document-render-commit");
-            if (File.Exists(targetDocx)) { File.Move(targetDocx, oldDocx); movedDocx = true; }
-            if (File.Exists(targetPdf)) { File.Move(targetPdf, oldPdf); movedPdf = true; }
-            File.Move(sourceDocx, targetDocx, true); installedDocx = true;
-            if (hasPdf && File.Exists(sourcePdf)) { File.Move(sourcePdf, targetPdf, true); installedPdf = true; }
+
+            if (File.Exists(targetDocx))
+            {
+                File.Move(targetDocx, oldDocx);
+                movedDocx = true;
+            }
+
+            if (File.Exists(targetPdf))
+            {
+                File.Move(targetPdf, oldPdf);
+                movedPdf = true;
+            }
+
+            File.Move(sourceDocx, targetDocx, true);
+            installedDocx = true;
+
+            if (hasPdf && File.Exists(sourcePdf))
+            {
+                File.Move(sourcePdf, targetPdf, true);
+                installedPdf = true;
+            }
         }
         catch
         {
-            if (installedDocx && File.Exists(targetDocx)) File.Delete(targetDocx);
-            if (installedPdf && File.Exists(targetPdf)) File.Delete(targetPdf);
-            if (movedDocx && File.Exists(oldDocx)) File.Move(oldDocx, targetDocx, true);
-            if (movedPdf && File.Exists(oldPdf)) File.Move(oldPdf, targetPdf, true);
+            if (installedDocx && File.Exists(targetDocx))
+                File.Delete(targetDocx);
+
+            if (installedPdf && File.Exists(targetPdf))
+                File.Delete(targetPdf);
+
+            if (movedDocx && File.Exists(oldDocx))
+                File.Move(oldDocx, targetDocx, true);
+
+            if (movedPdf && File.Exists(oldPdf))
+                File.Move(oldPdf, targetPdf, true);
+
             throw;
         }
     }
@@ -2997,7 +4277,16 @@ public static class Program
     {
         var workspace = configPath is null
             ? WorkspaceLoader.LoadSelectedPresentation(workspacePath, id, templateOverride, sourcesOverride)
-            : WorkspaceLoader.LoadConfig(configPath, yolo, includeDocuments: false, includePresentations: true, presentationId: id, presentationTemplateOverride: templateOverride, presentationSourcesOverride: sourcesOverride);
+            : WorkspaceLoader.LoadConfig(
+                configPath,
+                yolo,
+                includeDocuments: false,
+                includePresentations: true,
+                presentationId: id,
+                presentationTemplateOverride: templateOverride,
+                presentationSourcesOverride: sourcesOverride
+            );
+
         var diagnostics = workspace.Diagnostics.ToList();
 
         if (diagnostics.Any(diagnostic => diagnostic.IsError) || workspace.Presentations.Count != 1)
@@ -3061,7 +4350,16 @@ public static class Program
     {
         var workspace = configPath is null
             ? WorkspaceLoader.LoadSelectedPresentation(workspacePath, id, templateOverride, sourcesOverride)
-            : WorkspaceLoader.LoadConfig(configPath, yolo, includeDocuments: false, includePresentations: true, presentationId: id, presentationTemplateOverride: templateOverride, presentationSourcesOverride: sourcesOverride);
+            : WorkspaceLoader.LoadConfig(
+                configPath,
+                yolo,
+                includeDocuments: false,
+                includePresentations: true,
+                presentationId: id,
+                presentationTemplateOverride: templateOverride,
+                presentationSourcesOverride: sourcesOverride
+            );
+
         var diagnostics = workspace.Diagnostics.ToList();
 
         if (diagnostics.Any(diagnostic => diagnostic.IsError) || workspace.Presentations.Count != 1)
@@ -3072,15 +4370,28 @@ public static class Program
         }
 
         var deck = workspace.Presentations[0];
+
         if (outputOverride is not null)
         {
-            if (workspace.Values.Presentations.Any(item => item.Id != id && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)))
+            if (workspace.Values.Presentations.Any(
+                item => item.Id != id && item.Output.Equals(outputOverride, StringComparison.OrdinalIgnoreCase)
+            ))
             {
-                Console.Error.WriteLine("error YADG-PPT-CLI-003: configured --output conflicts with another declared presentation basename.");
+                Console.Error.WriteLine(
+                    "error YADG-PPT-CLI-003: configured --output conflicts with another declared presentation basename."
+                );
+
                 fail();
                 return;
             }
-            deck = deck with { Declaration = deck.Declaration with { Output = outputOverride } };
+
+            deck = deck with
+            {
+                Declaration = deck.Declaration with
+                {
+                    Output = outputOverride
+                }
+            };
         }
 
         try
@@ -3495,7 +4806,12 @@ public static class Program
 
             try
             {
-                var analysis = WordAuthoring.Analyze(artifact.TemplatePath, artifact.Document, workspace.Values.Values, yolo);
+                var analysis = WordAuthoring.Analyze(
+                    artifact.TemplatePath,
+                    artifact.Document,
+                    workspace.Values.Values,
+                    yolo
+                );
 
                 diagnostics.AddRange(analysis.Diagnostics);
 
@@ -3623,7 +4939,9 @@ public static class Program
         settings is { ValueKind: JsonValueKind.Object } value
             && value.TryGetProperty(key, out var property)
             && property.ValueKind == JsonValueKind.Array
-            ? property.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!).ToArray()
+            ? property.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(
+                item => item.GetString()!
+            ).ToArray()
             : null;
 
     private static void PrintDiagnostics(IEnumerable<Diagnostic> diagnostics, string? workspaceRoot)
@@ -3686,6 +5004,7 @@ public static class Program
         if (workspace.Sources.Count > 0)
         {
             Console.WriteLine("Sources");
+
             foreach (var item in workspace.Sources.OrderBy(x => Rel(workspace.Root, x), StringComparer.Ordinal))
                 Console.WriteLine($"  {Rel(workspace.Root, item)}");
         }
@@ -3693,6 +5012,7 @@ public static class Program
         if (workspace.Templates.Count > 0)
         {
             Console.WriteLine("Templates");
+
             foreach (var item in workspace.Templates.OrderBy(x => Rel(workspace.Root, x), StringComparer.Ordinal))
                 Console.WriteLine($"  {Rel(workspace.Root, item)}");
         }
@@ -3700,12 +5020,15 @@ public static class Program
         if (workspace.Values.Presentations.Count > 0)
         {
             Console.WriteLine("Presentations");
+
             foreach (var declaration in workspace.Values.Presentations)
             {
                 Console.WriteLine($"  {declaration.Id}");
                 Console.WriteLine($"    template: {declaration.Template}");
+
                 foreach (var source in declaration.Sources)
                     Console.WriteLine($"    source:   {source}");
+
                 Console.WriteLine($"    output:   {declaration.Output}");
             }
         }
@@ -3713,32 +5036,61 @@ public static class Program
         if (workspace.Documents.Count > 0)
         {
             Console.WriteLine("Documents");
+
             foreach (var artifact in workspace.Documents)
             {
                 Console.WriteLine($"  {artifact.Declaration.Id} -> {artifact.Declaration.Output}");
                 Console.WriteLine($"    template: {Rel(workspace.Root, artifact.TemplatePath)}");
-                foreach (var source in artifact.SourcePaths) Console.WriteLine($"    source:   {Rel(workspace.Root, source)}");
-                foreach (var id in artifact.Document.References.Keys.OrderBy(x => x, StringComparer.Ordinal)) Console.WriteLine($"    reference: {id}  section");
-                foreach (var id in artifact.Document.Tables.Keys.OrderBy(x => x, StringComparer.Ordinal)) Console.WriteLine($"    reference: {id}  table");
-                foreach (var id in artifact.Document.Figures.Keys.OrderBy(x => x, StringComparer.Ordinal)) Console.WriteLine($"    reference: {id}  figure");
+
+                foreach (var source in artifact.SourcePaths)
+                    Console.WriteLine($"    source:   {Rel(workspace.Root, source)}");
+
+                foreach (var id in artifact.Document.References.Keys.OrderBy(x => x, StringComparer.Ordinal))
+                    Console.WriteLine($"    reference: {id}  section");
+
+                foreach (var id in artifact.Document.Tables.Keys.OrderBy(x => x, StringComparer.Ordinal))
+                    Console.WriteLine($"    reference: {id}  table");
+
+                foreach (var id in artifact.Document.Figures.Keys.OrderBy(x => x, StringComparer.Ordinal))
+                    Console.WriteLine($"    reference: {id}  figure");
             }
         }
 
-        var hasReferences = workspace.Documents.Any(artifact => artifact.Document.References.Count + artifact.Document.Tables.Count + artifact.Document.Figures.Count > 0);
-        if (!hasReferences) return;
+        var hasReferences = workspace.Documents.Any(
+            artifact => artifact.Document.References.Count + artifact.Document.Tables.Count + artifact.Document.Figures.Count > 0
+        );
+
+        if (!hasReferences)
+            return;
+
         Console.WriteLine("References");
 
-        foreach (var id in workspace.Documents.SelectMany(item => item.Document.References.Keys).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var id in workspace.Documents.SelectMany(item => item.Document.References.Keys).Distinct(
+            StringComparer.Ordinal
+        ).OrderBy(
+            x => x,
+            StringComparer.Ordinal
+        ))
         {
             Console.WriteLine($"  {id}  section");
         }
 
-        foreach (var id in workspace.Documents.SelectMany(item => item.Document.Tables.Keys).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var id in workspace.Documents.SelectMany(item => item.Document.Tables.Keys).Distinct(
+            StringComparer.Ordinal
+        ).OrderBy(
+            x => x,
+            StringComparer.Ordinal
+        ))
         {
             Console.WriteLine($"  {id}  table");
         }
 
-        foreach (var id in workspace.Documents.SelectMany(item => item.Document.Figures.Keys).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var id in workspace.Documents.SelectMany(item => item.Document.Figures.Keys).Distinct(
+            StringComparer.Ordinal
+        ).OrderBy(
+            x => x,
+            StringComparer.Ordinal
+        ))
         {
             Console.WriteLine($"  {id}  figure");
         }
@@ -3755,7 +5107,11 @@ public static class Program
 
         command.Add(workspace);
 
-        Option<FileInfo?> config = new("--config") { Description = "Explicit version 2 JSON initializer settings." };
+        Option<FileInfo?> config = new("--config")
+        {
+            Description = "Explicit version 2 JSON initializer settings."
+        };
+
         command.Add(config);
 
         Option<bool> example = new("--example")
@@ -3777,23 +5133,33 @@ public static class Program
                 var root = Path.GetFullPath(result.GetValue(workspace)?.FullName ?? Directory.GetCurrentDirectory());
                 List<Diagnostic> configDiagnostics = new();
                 var configFile = result.GetValue(config);
+
                 var configValues = configFile is null
                     ? WorkspaceValues.Empty
                     : WorkspaceValuesParser.ParseUtilityConfig(configFile.FullName, "init", configDiagnostics);
+
                 var settings = configValues.UtilityOperation("init");
+
                 if (configDiagnostics.Any(diagnostic => diagnostic.IsError))
                 {
                     PrintDiagnostics(configDiagnostics);
                     fail();
                     return;
                 }
+
                 var useExample = result.GetResult(example)?.Implicit == false
                     ? result.GetValue(example)
                     : OperationBoolean(settings, "example") ?? false;
+
                 var selectedFormat = result.GetResult(format)?.Implicit == false
                     ? result.GetValue(format)
-                    : OperationString(settings, "format") ?? (useExample ? "all" : "document");
-                if (selectedFormat is not "document" and not "presentation" and not "all")
+                    : OperationString(settings, "format") ?? (useExample
+                        ? "all"
+                        : "document");
+
+                if (selectedFormat is not "document"
+                    and not "presentation"
+                    and not "all")
                 {
                     Console.Error.WriteLine("error YADG-CLI-002: --format must be document, presentation, or all.");
                     Usage();
@@ -3806,7 +5172,9 @@ public static class Program
                     return;
                 }
 
-                var owned = new[] { "YADG.md", "content.md", "slides.md", "YadgTemplates" }.Select(name => Path.Combine(root, name)).Where(
+                var owned = new[] { "YADG.md", "content.md", "slides.md", "YadgTemplates" }.Select(
+                    name => Path.Combine(root, name)
+                ).Where(
                     path => File.Exists(path) || Directory.Exists(path)
                 ).ToArray();
 
@@ -3853,12 +5221,18 @@ public static class Program
 
                     if (selectedFormat is "document" or "all")
                     {
-                        File.WriteAllText(Path.Combine(root, "content.md"), "# Introduction {#introduction}\n\nAdd your document content here.\n");
+                        File.WriteAllText(
+                            Path.Combine(root, "content.md"),
+                            "# Introduction {#introduction}\n\nAdd your document content here.\n"
+                        );
                     }
 
                     if (selectedFormat is "presentation" or "all")
                     {
-                        File.WriteAllText(Path.Combine(root, "slides.md"), "# Introduction {#content}\n\nAdd your slide content here.\n");
+                        File.WriteAllText(
+                            Path.Combine(root, "slides.md"),
+                            "# Introduction {#content}\n\nAdd your slide content here.\n"
+                        );
                     }
 
                     Console.WriteLine(

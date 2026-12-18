@@ -404,15 +404,22 @@ public sealed class M0017FocusedTests
         var opening = body.Elements<Paragraph>().Single(
             paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Trim() == "{{yadg:frontmatter}}"
         );
+
         var closing = body.Elements<Paragraph>().Single(
             paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Trim() == "{{/yadg:frontmatter}}"
         );
 
-        foreach (var paragraph in body.Elements<Paragraph>().SkipWhile(paragraph => paragraph != opening).Skip(1).TakeWhile(paragraph => paragraph != closing).ToArray()) paragraph.Remove();
+        foreach (var paragraph in body.Elements<Paragraph>().SkipWhile(paragraph => paragraph != opening).Skip(1).TakeWhile(
+            paragraph => paragraph != closing
+        ).ToArray())
+            paragraph.Remove();
+
         closing.InsertBeforeSelf(
             new Paragraph(
                 new Run(
-                    new Text("{\"version\":2,\"styles\":{\"blockquote\":\"QuotePresentation\",\"codeBlock\":\"CodePresentation\"},\"prototypes\":{\"figureCaption\":\"figure\",\"tableCaption\":\"table\"}}")
+                    new Text(
+                        "{\"version\":2,\"styles\":{\"blockquote\":\"QuotePresentation\",\"codeBlock\":\"CodePresentation\"},\"prototypes\":{\"figureCaption\":\"figure\",\"tableCaption\":\"table\"}}"
+                    )
                 )
             )
         );

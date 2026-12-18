@@ -7,18 +7,53 @@ namespace Yadg.Core;
 public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
 {
     public ReferenceFormatting References { get; init; } = ReferenceFormatting.Default;
-    public string? PublishPath { get; init; }
-    public string? PresentationPublishPath { get; init; }
+
+    public string? PublishPath
+    {
+        get; init;
+    }
+
+    public string? PresentationPublishPath
+    {
+        get; init;
+    }
+
     public string ThematicBreakPolicy { get; init; } = "error";
+
     public string CodeInlinePolicy { get; init; } = "style";
-    public bool DiagramsAutoDetect { get; init; }
-    public string? DiagramForgeThemeJson { get; init; }
-    public GraphicTheme? ResolvedGraphicsTheme { get; init; }
+
+    public bool DiagramsAutoDetect
+    {
+        get; init;
+    }
+
+    public string? DiagramForgeThemeJson
+    {
+        get; init;
+    }
+
+    public GraphicTheme? ResolvedGraphicsTheme
+    {
+        get; init;
+    }
+
     public IReadOnlyList<PresentationDeclaration> Presentations { get; init; } = Array.Empty<PresentationDeclaration>();
+
     public IReadOnlyList<WorkspaceArtifact> Documents { get; init; } = Array.Empty<WorkspaceArtifact>();
-    public bool DefaultYolo { get; init; }
-    public bool DefaultVerbose { get; init; }
-    public IReadOnlyDictionary<string, JsonElement> Operations { get; init; } = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+
+    public bool DefaultYolo
+    {
+        get; init;
+    }
+
+    public bool DefaultVerbose
+    {
+        get; init;
+    }
+
+    public IReadOnlyDictionary<string, JsonElement> Operations { get; init; } = new Dictionary<string, JsonElement>(
+        StringComparer.Ordinal
+    );
 
     public JsonElement? Operation(string domain, string operation) =>
         Operations.TryGetValue($"{domain}.{operation}", out var value) ? value : null;
@@ -50,53 +85,117 @@ public static class WorkspaceValuesParser
         using var json = direct
             ? WorkspaceJsonConfiguration.ReadDirect(path, diagnostics)
             : WorkspaceJsonConfiguration.ReadMarker(path, diagnostics);
-        if (json is null) return (Array.Empty<WorkspaceArtifact>(), Array.Empty<PresentationDeclaration>(), null, null, false, false, new Dictionary<string, JsonElement>());
+
+        if (json is null)
+            return (Array.Empty<WorkspaceArtifact>(), Array.Empty<PresentationDeclaration>(), null, null, false, false, new Dictionary<string, JsonElement>());
+
         var root = json.RootElement;
         var configDirectory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? Directory.GetCurrentDirectory();
-        var defaultsYolo = root.TryGetProperty("defaults", out var defaults) && defaults.ValueKind == JsonValueKind.Object
-            && defaults.TryGetProperty("yolo", out var yolo) && yolo.ValueKind is JsonValueKind.True or JsonValueKind.False && yolo.GetBoolean();
-        var defaultsVerbose = root.TryGetProperty("defaults", out defaults) && defaults.ValueKind == JsonValueKind.Object
-            && defaults.TryGetProperty("verbose", out var verbose) && verbose.ValueKind is JsonValueKind.True or JsonValueKind.False && verbose.GetBoolean();
+
+        var defaultsYolo = root.TryGetProperty("defaults", out var defaults)
+            && defaults.ValueKind == JsonValueKind.Object
+            && defaults.TryGetProperty("yolo", out var yolo)
+            && yolo.ValueKind is JsonValueKind.True or JsonValueKind.False
+            && yolo.GetBoolean();
+
+        var defaultsVerbose = root.TryGetProperty("defaults", out defaults)
+            && defaults.ValueKind == JsonValueKind.Object
+            && defaults.TryGetProperty("verbose", out var verbose)
+            && verbose.ValueKind is JsonValueKind.True or JsonValueKind.False
+            && verbose.GetBoolean();
+
         Dictionary<string, JsonElement> operations = new(StringComparer.Ordinal);
+
         var documents = includeDocuments
-            ? WorkspaceJsonConfiguration.ReadArtifacts(root, "document", path, configDirectory, diagnostics, validateOperations: false)
+            ? WorkspaceJsonConfiguration.ReadArtifacts(
+                root,
+                "document",
+                path,
+                configDirectory,
+                diagnostics,
+                validateOperations: false
+            )
             : Array.Empty<WorkspaceArtifact>();
+
         var presentations = includePresentations
-            ? WorkspaceJsonConfiguration.ReadArtifacts(root, "presentation", path, configDirectory, diagnostics, validateOperations: false)
-                .Select(item => new PresentationDeclaration(item.Id, item.Template, item.Sources, item.Output)).ToArray()
+            ? WorkspaceJsonConfiguration.ReadArtifacts(
+                root,
+                "presentation",
+                path,
+                configDirectory,
+                diagnostics,
+                validateOperations: false
+            )
+                .Select(
+                    item => new PresentationDeclaration(item.Id, item.Template, item.Sources, item.Output)
+                ).ToArray()
             : Array.Empty<PresentationDeclaration>();
+
         void ReadOperations(string domain, bool enabled)
         {
-            if (!enabled || !root.TryGetProperty(domain, out var value) || value.ValueKind != JsonValueKind.Object) return;
-            foreach (var operation in domain == "document" ? new[] { "check", "build", "render", "publish", "inspect" } : new[] { "check", "build", "publish" })
+            if (!enabled
+                || !root.TryGetProperty(domain, out var value)
+                || value.ValueKind != JsonValueKind.Object)
+                return;
+
+            foreach (var operation in domain == "document"
+                ? new[] { "check", "build", "render", "publish", "inspect" }
+                : new[] { "check", "build", "publish" })
                 if (value.TryGetProperty(operation, out var settings))
                 {
                     operations[$"{domain}.{operation}"] = settings.Clone();
-                    if (operation == "publish") WorkspaceJsonConfiguration.ValidateOperation(settings, domain, operation, path, diagnostics);
+
+                    if (operation == "publish")
+                        WorkspaceJsonConfiguration.ValidateOperation(settings, domain, operation, path, diagnostics);
                 }
         }
+
         ReadOperations("document", includeDocuments);
         ReadOperations("presentation", includePresentations);
+
         string? ReadPath(string domain)
         {
-            if (!root.TryGetProperty(domain, out var item)) return null;
-            if (item.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
-            if (!item.TryGetProperty("publish", out var publish)) return null;
+            if (!root.TryGetProperty(domain, out var item))
+                return null;
+
+            if (item.ValueKind != System.Text.Json.JsonValueKind.Object)
+                return null;
+
+            if (!item.TryGetProperty("publish", out var publish))
+                return null;
+
             if (publish.ValueKind != System.Text.Json.JsonValueKind.Object)
             {
                 diagnostics.Add(new("YADG-CONFIG-021", $"{domain}.publish must be an object.", true, path));
                 return null;
             }
-            WorkspaceJsonConfiguration.ValidateProperties(publish, new HashSet<string>(["path"], StringComparer.Ordinal), $"{domain}.publish", path, diagnostics);
-            if (!publish.TryGetProperty("path", out var value)) return null;
+
+            WorkspaceJsonConfiguration.ValidateProperties(
+                publish,
+                new HashSet<string>(["path"], StringComparer.Ordinal),
+                $"{domain}.publish",
+                path,
+                diagnostics
+            );
+
+            if (!publish.TryGetProperty("path", out var value))
+                return null;
+
             if (value.ValueKind != System.Text.Json.JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
             {
-                diagnostics.Add(new("YADG-PUBLISH-009", $"{domain}.publish.path must be a non-empty string.", true, path));
+                diagnostics.Add(
+                    new("YADG-PUBLISH-009", $"{domain}.publish.path must be a non-empty string.", true, path)
+                );
+
                 return null;
             }
+
             return value.GetString();
         }
-        return (documents, presentations, includeDocuments ? ReadPath("document") : null, includePresentations ? ReadPath("presentation") : null, defaultsYolo, defaultsVerbose, operations);
+
+        return (documents, presentations, includeDocuments ? ReadPath("document") : null, includePresentations
+            ? ReadPath("presentation")
+            : null, defaultsYolo, defaultsVerbose, operations);
     }
 
     public static WorkspaceValues ParseDirectConfig(
@@ -108,15 +207,27 @@ public static class WorkspaceValuesParser
     {
         var fullPath = Path.GetFullPath(path);
         using var json = WorkspaceJsonConfiguration.ReadDirect(fullPath, diagnostics);
+
         return json is null
             ? WorkspaceValues.Empty
-            : WorkspaceValuesJsonParser.BindShared(json.RootElement, fullPath, diagnostics, bindDocuments, bindPresentations);
+            : WorkspaceValuesJsonParser.BindShared(
+                json.RootElement,
+                fullPath,
+                diagnostics,
+                bindDocuments,
+                bindPresentations
+            );
     }
 
-    public static WorkspaceValues ParseUtilityConfig(string path, string section, List<Diagnostic> diagnostics)
+    public static WorkspaceValues ParseUtilityConfig(
+        string path,
+        string section,
+        List<Diagnostic> diagnostics
+    )
     {
         var fullPath = Path.GetFullPath(path);
         using var json = WorkspaceJsonConfiguration.ReadDirect(fullPath, diagnostics);
+
         return json is null
             ? WorkspaceValues.Empty
             : WorkspaceValuesJsonParser.BindUtility(json.RootElement, fullPath, section, diagnostics);
@@ -157,9 +268,16 @@ public static class WorkspaceValuesParser
     )
     {
         using var json = WorkspaceJsonConfiguration.ReadMarker(path, diagnostics);
+
         return json is null
             ? WorkspaceValues.Empty
-            : WorkspaceValuesJsonParser.BindShared(json.RootElement, path, diagnostics, bindDocuments, bindPresentations);
+            : WorkspaceValuesJsonParser.BindShared(
+                json.RootElement,
+                path,
+                diagnostics,
+                bindDocuments,
+                bindPresentations
+            );
     }
 
     public static WorkspaceValues Parse(
@@ -191,9 +309,20 @@ public static class WorkspaceValuesParser
             return WorkspaceValues.Empty;
         }
 
-        using var json = WorkspaceJsonConfiguration.Parse(string.Join("\n", lines.Skip(1).Take(close - 1)), location, diagnostics);
+        using var json = WorkspaceJsonConfiguration.Parse(
+            string.Join("\n", lines.Skip(1).Take(close - 1)),
+            location,
+            diagnostics
+        );
+
         return json is null
             ? WorkspaceValues.Empty
-            : WorkspaceValuesJsonParser.BindShared(json.RootElement, location, diagnostics, bindDocuments, bindPresentations);
+            : WorkspaceValuesJsonParser.BindShared(
+                json.RootElement,
+                location,
+                diagnostics,
+                bindDocuments,
+                bindPresentations
+            );
     }
 }

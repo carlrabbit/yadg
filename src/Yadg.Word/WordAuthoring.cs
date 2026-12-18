@@ -4568,6 +4568,7 @@ public static partial class WordAuthoring
         }
 
         lines = metadataLines;
+
         Dictionary<string, string> styles = new(TemplateMetadata.Defaults.Styles, StringComparer.Ordinal);
         Dictionary<string, string> bindings = new(StringComparer.Ordinal);
         var state = "";
@@ -4813,11 +4814,13 @@ public static partial class WordAuthoring
     )
     {
         translated = new();
+
         JsonDocument? json = null;
 
         try
         {
             json = JsonDocument.Parse(string.Join("\n", lines));
+
             var root = json.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object)
@@ -4849,7 +4852,12 @@ public static partial class WordAuthoring
                     throw new InvalidDataException("DOCX metadata 'styles' must be an object.");
                 }
 
-                EnsureObjectProperties(styles, ["headings", "lists", "generatedTable", "caption", "codeInline", "blockquote", "codeBlock"], "styles");
+                EnsureObjectProperties(
+                    styles,
+                    ["headings", "lists", "generatedTable", "caption", "codeInline", "blockquote", "codeBlock"],
+                    "styles"
+                );
+
                 translated.Add("styles:");
 
                 if (styles.TryGetProperty("headings", out var headings))
@@ -4904,7 +4912,12 @@ public static partial class WordAuthoring
                     throw new InvalidDataException("DOCX metadata 'prototypes' must be an object.");
                 }
 
-                EnsureObjectProperties(prototypes, ["figureCaption", "tableCaption", "unorderedListItem", "orderedListItem"], "prototypes");
+                EnsureObjectProperties(
+                    prototypes,
+                    ["figureCaption", "tableCaption", "unorderedListItem", "orderedListItem"],
+                    "prototypes"
+                );
+
                 translated.Add("prototypes:");
 
                 foreach (var item in prototypes.EnumerateObject())
@@ -4915,7 +4928,11 @@ public static partial class WordAuthoring
 
             return true;
         }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException)
+        catch (Exception ex) when (
+            ex is JsonException
+                or InvalidDataException
+                or ArgumentException
+        )
         {
             diagnostics.Add(new("YADG-FM-002", $"Invalid JSON DOCX front matter: {ex.Message}", true, location));
             return false;
@@ -4935,7 +4952,11 @@ public static partial class WordAuthoring
             return System.Text.Json.JsonSerializer.Serialize(element.GetString());
         }
 
-        static void EnsureObjectProperties(JsonElement element, string[] allowed, string path)
+        static void EnsureObjectProperties(
+            JsonElement element,
+            string[] allowed,
+            string path
+        )
         {
             var allowedSet = allowed.ToHashSet(StringComparer.Ordinal);
 

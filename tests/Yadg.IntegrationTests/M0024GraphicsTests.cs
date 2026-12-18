@@ -1371,7 +1371,11 @@ version: 1
             const string themeBytes = "{ \"version\": 1 }";
 
             File.WriteAllText(theme, themeBytes);
-            File.WriteAllText(config, "{\"version\":2,\"graphics\":{\"theme\":\"theme.svg\"},\"graphicsPreview\":{\"source\":\"source.md\",\"id\":\"selected\"}}");
+
+            File.WriteAllText(
+                config,
+                "{\"version\":2,\"graphics\":{\"theme\":\"theme.svg\"},\"graphicsPreview\":{\"source\":\"source.md\",\"id\":\"selected\"}}"
+            );
 
             var result = RunPreviewCli(
                 directory,
