@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -70,14 +71,13 @@ public sealed class M0021CliContractTests
     {
         using TemporaryDirectory workspace = new();
 
-        File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
-
         File.WriteAllText(
             Path.Combine(workspace.Path, "content.md"),
             "# Intro {#intro}\n\n![Missing](images/missing.png){#missing}\n"
         );
 
         CreateDocxTemplate(Path.Combine(workspace.Path, "YadgTemplates", "report.docx"), "{{content:intro}}", null);
+        WriteConfig(workspace.Path, ("report", "YadgTemplates/report.docx", "content.md", "report.docx"));
         Assert.Equal(2, RunCli(workspace.Path, "check", "--workspace", workspace.Path).ExitCode);
 
         var yolo = RunCli(workspace.Path, "check", "--yolo", "--workspace", workspace.Path);
@@ -92,7 +92,12 @@ public sealed class M0021CliContractTests
     {
         using TemporaryDirectory workspace = new();
 
-        File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(
+            Path.Combine(workspace.Path, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n"
+        );
+
+        CreateDocxTemplate(Path.Combine(workspace.Path, "YadgTemplates", "report.docx"), "{{content:intro}}", null);
 
         File.WriteAllText(
             Path.Combine(workspace.Path, "content.md"),
@@ -106,9 +111,9 @@ public sealed class M0021CliContractTests
     }
 
     [Theory]
-    [InlineData("presentation build --id deck --template t.pptx")]
-    [InlineData("presentation check --id deck --config authoring.yaml")]
-    [InlineData("presentation check --workspace . --template t.pptx")]
+    [InlineData("presentation check --id deck --all")]
+    [InlineData("presentation check --workspace . --config authoring.json")]
+    [InlineData("presentation check --template t.pptx --source s.md --output result.pptx")]
     [InlineData("render --renderer word --renderer-path soffice.exe")]
     public void Forbidden_option_combinations_are_invalid_invocations(string arguments)
     {
@@ -126,7 +131,7 @@ public sealed class M0021CliContractTests
         using TemporaryDirectory workspace = new();
 
         File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg: [broken\n---\n");
-        File.WriteAllText(Path.Combine(workspace.Path, "authoring.yaml"), "yadg:\n  version: 1\n");
+        File.WriteAllText(Path.Combine(workspace.Path, "authoring.json"), "{\"version\":2}");
         File.WriteAllText(Path.Combine(workspace.Path, "deck.md"), "# Title {#content}\n\nHello.");
 
         var template = FixturePath("m0018", "impress-origin.pptx");
@@ -140,7 +145,7 @@ public sealed class M0021CliContractTests
             "--source",
             "deck.md",
             "--config",
-            "authoring.yaml"
+            "authoring.json"
         );
 
         Assert.Equal(0, check.ExitCode);
@@ -156,7 +161,7 @@ public sealed class M0021CliContractTests
             "--output",
             "direct.pptx",
             "--config",
-            "authoring.yaml"
+            "authoring.json"
         );
 
         Assert.Equal(0, build.ExitCode);
@@ -164,14 +169,11 @@ public sealed class M0021CliContractTests
     }
 
     [Fact]
-    public void Explicit_publish_destination_overrides_configuration_and_stays_independent_of_malformed_authoring_config()
+    public void Explicit_publish_destination_overrides_configuration_without_reading_authoring_inputs()
     {
         using TemporaryDirectory workspace = new();
 
-        File.WriteAllText(
-            Path.Combine(workspace.Path, "YADG.md"),
-            "---\nyadg: [broken\npublish:\n  path: ./Configured\n---\n"
-        );
+        WriteConfig(workspace.Path, [("final", "missing.docx", "unread.md", "final.docx")], "./Configured");
 
         var words = Path.Combine(workspace.Path, "YadgWords");
 
@@ -196,7 +198,7 @@ public sealed class M0021CliContractTests
     {
         using TemporaryDirectory workspace = new();
 
-        File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteConfig(workspace.Path, ("report", "YadgTemplates/report.docx", "content.md", "report.docx"));
 
         File.WriteAllText(
             Path.Combine(workspace.Path, "content.md"),
@@ -230,7 +232,10 @@ public sealed class M0021CliContractTests
     {
         using TemporaryDirectory workspace = new();
 
-        File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(
+            Path.Combine(workspace.Path, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"a\",\"template\":\"a.docx\",\"sources\":[\"a.md\"],\"output\":\"a.docx\"},{\"id\":\"b\",\"template\":\"b.docx\",\"sources\":[\"b.md\"],\"output\":\"b.docx\"}]}}\n---\n"
+        );
 
         var words = Path.Combine(workspace.Path, "YadgWords");
 
@@ -278,7 +283,7 @@ public sealed class M0021CliContractTests
 
         File.WriteAllText(
             Path.Combine(workspace.Path, "YADG.md"),
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: deck\n    template: YadgTemplates/template.pptx\n    sources:\n      - deck.md\n    output: deck.pptx\n---\n"
+            "---\n{\"version\":2,\"presentation\":{\"artifacts\":[{\"id\":\"deck\",\"template\":\"YadgTemplates/template.pptx\",\"sources\":[\"deck.md\"],\"output\":\"deck.pptx\"}]}}\n---\n"
         );
 
         Assert.Equal(0, RunInProcess(null, "presentation", "build", "--id", "deck", "--workspace", workspace.Path));
@@ -305,10 +310,23 @@ public sealed class M0021CliContractTests
     {
         using TemporaryDirectory workspace = new();
 
-        File.WriteAllText(Path.Combine(workspace.Path, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
         File.WriteAllText(Path.Combine(workspace.Path, "content.md"), "# Architecture {#architecture}\n\nHello.");
         CreateDocxTemplate(Path.Combine(workspace.Path, "YadgTemplates", "a.docx"), "{{content:architecture}}", null);
         CreateDocxTemplate(Path.Combine(workspace.Path, "YadgTemplates", "b.docx"), "{{content:architecture}}", null);
+
+        WriteConfig(
+            workspace.Path,
+            ("a", "YadgTemplates/a.docx", "content.md", "a.docx"),
+            ("b", "YadgTemplates/b.docx", "content.md", "b.docx")
+        );
+
+        File.WriteAllText(Path.Combine(workspace.Path, "a.md"), "# A {#architecture}\n\nHello.");
+        File.WriteAllText(Path.Combine(workspace.Path, "b.md"), "# B {#architecture}\n\nHello.");
+
+        File.WriteAllText(
+            Path.Combine(workspace.Path, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"a\",\"template\":\"YadgTemplates/a.docx\",\"sources\":[\"a.md\"],\"output\":\"a.docx\"},{\"id\":\"b\",\"template\":\"YadgTemplates/b.docx\",\"sources\":[\"b.md\"],\"output\":\"b.docx\"}]}}\n---\n"
+        );
 
         try
         {
@@ -431,8 +449,23 @@ public sealed class M0021CliContractTests
 
         // Both LibreOffice documents, the isolated staging commit and then the real-workspace commit are reached in that order.
         var expected = boundary == "renderer-document"
-            ? new[] { "renderer-document", "renderer-document" }
-            : new[] { "renderer-document", "renderer-document", "result-set-commit", "result-set-commit" };
+            ? new[] {
+                "document-render-input",
+                "document-render-input",
+                "document-render",
+                "renderer-document",
+                "renderer-document"
+            }
+            : new[] {
+                "document-render-input",
+                "document-render-input",
+                "document-render",
+                "renderer-document",
+                "renderer-document",
+                "result-set-commit",
+                "document-render-commit",
+                "result-set-commit"
+            };
 
         Assert.Equal(expected, boundaries);
         // The real-workspace commit (or its checkpoint) is the only boundary that could replace results: previous DOCX and PDF bytes remain.
@@ -467,12 +500,49 @@ public sealed class M0021CliContractTests
     /// <summary>Authors two real DOCX inputs through the CLI, as the product does, so renderers receive authored PreWords.</summary>
     private static void CopyRenderInputs(string workspaceRoot)
     {
-        File.WriteAllText(Path.Combine(workspaceRoot, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(
+            Path.Combine(workspaceRoot, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"a\",\"template\":\"YadgTemplates/a.docx\",\"sources\":[\"content.md\"],\"output\":\"a.docx\"},{\"id\":\"b\",\"template\":\"YadgTemplates/b.docx\",\"sources\":[\"content.md\"],\"output\":\"b.docx\"}]}}\n---\n"
+        );
+
         File.WriteAllText(Path.Combine(workspaceRoot, "content.md"), "# Architecture {#architecture}\n\nHello.");
         CreateDocxTemplate(Path.Combine(workspaceRoot, "YadgTemplates", "a.docx"), "{{content:architecture}}", null);
         CreateDocxTemplate(Path.Combine(workspaceRoot, "YadgTemplates", "b.docx"), "{{content:architecture}}", null);
         Assert.Equal(0, RunInProcess(null, "build", "--workspace", workspaceRoot));
         Assert.Equal(2, Directory.GetFiles(Path.Combine(workspaceRoot, "YadgPreWords"), "*.docx").Length);
+    }
+
+    private static void WriteConfig(string root, params (string Id, string Template, string Source, string Output)[] artifacts) =>
+        WriteConfig(root, artifacts, null);
+
+    private static void WriteConfig(
+        string root,
+        (string Id, string Template, string Source, string Output)[] artifacts,
+        string? publishPath
+    )
+    {
+        Dictionary<string, object?> document = new Dictionary<string, object?>
+        {
+            ["artifacts"] = artifacts.Select(
+                item => new { id = item.Id, template = item.Template, sources = new[] { item.Source }, output = item.Output }
+            ).ToArray()
+        };
+
+        if (publishPath is not null)
+            document["publish"] = new
+            {
+                path = publishPath
+            };
+
+        var json = JsonSerializer.Serialize(
+            new
+            {
+                version = 2,
+                document
+            }
+        );
+
+        File.WriteAllText(Path.Combine(root, "YADG.md"), "---\n" + json + "\n---\n");
     }
 
     /// <summary>

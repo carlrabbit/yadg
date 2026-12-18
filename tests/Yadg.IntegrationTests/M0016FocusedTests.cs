@@ -56,7 +56,7 @@ public sealed class M0016FocusedTests
     public void Workspace_reference_modes_default_to_numbers_and_reject_unknown_or_invalid_options()
     {
         List<Diagnostic> diagnostics = new();
-        var defaults = WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\n---\n", "YADG.md", diagnostics);
+        var defaults = WorkspaceValuesParser.Parse("---\n{\"version\":2}\n---\n", "YADG.md", diagnostics);
 
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
         Assert.Equal(ReferenceFormatting.Default, defaults.References);
@@ -64,7 +64,7 @@ public sealed class M0016FocusedTests
         diagnostics.Clear();
 
         var configured = WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\nreferences:\n  headings: number\n  figures: label-number\n  tables: number\n---\n",
+            "---\n{\"version\":2,\"references\":{\"headings\":\"number\",\"figures\":\"label-number\",\"tables\":\"number\"}}\n---\n",
             "YADG.md",
             diagnostics
         );
@@ -75,7 +75,7 @@ public sealed class M0016FocusedTests
         diagnostics.Clear();
 
         WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\nreferences:\n  headings: label-number\n  figures: page\n  unknown: number\n---\n",
+            "---\n{\"version\":2,\"references\":{\"headings\":\"label-number\",\"figures\":\"page\",\"unknown\":\"number\"}}\n---\n",
             "YADG.md",
             diagnostics
         );
@@ -485,7 +485,7 @@ public sealed class M0016FocusedTests
 
             File.WriteAllText(
                 Path.Combine(root, "YADG.md"),
-                "---\nyadg:\n  version: 1\nreferences:\n  headings: number\n  figures: label-number\n  tables: label-number\n---\n"
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]},\"references\":{\"headings\":\"number\",\"figures\":\"label-number\",\"tables\":\"label-number\"}}\n---\n"
             );
 
             File.WriteAllText(
@@ -595,10 +595,7 @@ public sealed class M0016FocusedTests
             AppendText(
                 body,
                 "{{yadg:frontmatter}}",
-                "version: 1",
-                "prototypes:",
-                "  figureCaption: figure",
-                "  tableCaption: table",
+                "{\"version\":2,\"prototypes\":{\"figureCaption\":\"figure\",\"tableCaption\":\"table\"}}",
                 "{{/yadg:frontmatter}}"
             );
 

@@ -112,6 +112,11 @@ public sealed class M0004IntegrationTests
 
         File.WriteAllText(Path.Combine(workspace.Root, "YadgTemplates", "invalid.docx"), "not a docx");
 
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"references\",\"template\":\"YadgTemplates/invalid.docx\",\"sources\":[\"content.md\"],\"output\":\"references.docx\"}]}}\n---\n"
+        );
+
         var invalid = RunCli(workspace.Root, "check");
 
         Assert.NotEqual(0, invalid.ExitCode);
@@ -152,7 +157,6 @@ public sealed class M0004IntegrationTests
             Directory.CreateDirectory(Path.Combine(root, "YadgTemplates"));
             Directory.CreateDirectory(Path.Combine(root, "YadgPreWords"));
             Directory.CreateDirectory(Path.Combine(root, "images"));
-            File.WriteAllText(Path.Combine(root, "YADG.md"), "Synthetic M0004 workspace.");
 
             File.WriteAllText(
                 Path.Combine(root, "content.md"),
@@ -167,6 +171,12 @@ public sealed class M0004IntegrationTests
             );
 
             CreateTemplate(Path.Combine(root, "YadgTemplates", "references.docx"));
+
+            File.WriteAllText(
+                Path.Combine(root, "YADG.md"),
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"references\",\"template\":\"YadgTemplates/references.docx\",\"sources\":[\"content.md\"],\"output\":\"references.docx\"}]}}\n---\nSynthetic M0004 workspace."
+            );
+
             return new(root);
         }
 
@@ -216,14 +226,9 @@ public sealed class M0004IntegrationTests
 
         body.Append(
             P("{{yadg:frontmatter}}"),
-            P("version: 1"),
-            P("styles:"),
-            P("  headings:"),
-            P("    1: AltHeading"),
-            P("  caption: Caption"),
-            P("prototypes:"),
-            P("  figureCaption: fig-prototype"),
-            P("  tableCaption: table-prototype"),
+            P(
+                "{\"version\":2,\"styles\":{\"headings\":{\"1\":\"AltHeading\"},\"caption\":\"Caption\"},\"prototypes\":{\"figureCaption\":\"fig-prototype\",\"tableCaption\":\"table-prototype\"}}"
+            ),
             P("{{/yadg:frontmatter}}")
         );
 

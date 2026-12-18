@@ -16,7 +16,11 @@ public sealed class M0022NestedReferenceTests
         var workspace = root.Path;
 
         Directory.CreateDirectory(Path.Combine(workspace, "YadgTemplates"));
-        File.WriteAllText(Path.Combine(workspace, "YADG.md"), "Synthetic AC-09 nested reference workspace.");
+
+        File.WriteAllText(
+            Path.Combine(workspace, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\nSynthetic AC-09 nested reference workspace."
+        );
 
         File.WriteAllText(
             Path.Combine(workspace, "content.md"),
@@ -148,7 +152,7 @@ public sealed class M0022NestedReferenceTests
 
         body.Append(
             P("{{yadg:frontmatter}}"),
-            P("version: 1"),
+            P("{\"version\":2}"),
             P("{{/yadg:frontmatter}}"),
             P("{{section:overview}}"),
             new Paragraph(

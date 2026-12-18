@@ -4,8 +4,7 @@ The example workspace is ready to inspect once it has been initialized. Start wi
 
 ```powershell
 yadg check --list
-yadg inspect styles
-yadg inspect template
+yadg document inspect
 yadg build
 ```
 
@@ -14,8 +13,8 @@ Build writes authored DOCX files to YadgPreWords and editable presentations to Y
 ## Finalize and deliver
 
 ```powershell
-yadg render --renderer word
-yadg render --renderer libreoffice
+yadg document render --renderer word --all
+yadg document render --renderer libreoffice --all
 ```
 
 These are alternative DOCX finalization operations, not a required sequence. The default is LibreOffice. Both produce finalized DOCX in YadgWords; LibreOffice also produces PDF in YadgPdfs. A successful renderer run replaces its generated result set. Save comparison copies elsewhere before running another renderer.
@@ -23,10 +22,10 @@ These are alternative DOCX finalization operations, not a required sequence. The
 When the finalized document is satisfactory, publish it only to an intentionally selected destination.
 
 ```powershell
-yadg publish --publish-path ../YADG-Example-Published
+yadg document publish --publish-path ../YADG-Example-Published
 ```
 
-The path is a sibling directory, not one of the source folders or generated result sets. This command can replace matching destination filenames; check the destination before invoking it. Publishing is DOCX-only and does not implicitly build or render.
+The path is a sibling directory, not one of the source folders or generated result sets. This command replaces matching declared DOCX/PDF filenames; check the destination before invoking it. Use `yadg presentation publish` for the declared PPTX. Publishing does not implicitly build or render.
 
 ## Select a deck or direct inputs
 
@@ -37,7 +36,7 @@ yadg presentation check --id overview
 yadg presentation build --id overview
 ```
 
-Direct authoring instead accepts explicit template and ordered source paths, and an optional standalone YAML config. Direct mode does not read ambient YADG.md. For example, from a workspace root the minimal direct syntax is:
+Direct authoring instead accepts explicit template and ordered source paths, and an optional standalone JSON v2 config. Direct mode does not read ambient YADG.md. For example, from a workspace root the minimal direct syntax is:
 
 ```powershell
 yadg document check --template <template> --source <source>

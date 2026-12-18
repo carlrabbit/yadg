@@ -1,5 +1,7 @@
 # Authoring Experience Specification
 
+> **Current YADG 2.0 contract:** Workspace configuration is schema-v2 JSON with explicit domain artifacts. The [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) supersedes earlier YAML and discovery details below.
+
 ## Status
 
 Authoritative for YADG 1.1 authoring ergonomics introduced by M0012.
@@ -262,10 +264,10 @@ When the workspace can be discovered but is invalid, `--list` still lists the su
 The CLI adds:
 
 ```text
-yadg inspect styles [--workspace <path>] [--template <filename.docx>]
+yadg document inspect styles [--workspace <path>] [--config <file>] [--template <filename.docx>]
 ```
 
-`inspect styles` is defined in detail by `docs/specs/TEMPLATE-STYLES.md`.
+`document inspect styles` is defined in detail by `docs/specs/TEMPLATE-STYLES.md`.
 
 The command is intentionally usable when ordinary `check` fails because of style/list configuration. It must not require the complete Markdown workspace to validate successfully before it can inspect a DOCX template.
 
@@ -327,4 +329,8 @@ M0012 did not:
 
 `check`, `build`, and `render` accept invocation-local `--yolo`; strict behavior remains the default. A recovered error is printed as `degradation YADG-YOLO-*`, including the original problem and selected fallback. Successful YOLO commands report a degradation count. YOLO can substitute deterministic compatible presentation, versioned built-ins, visible placeholders, preserved unresolved tokens, or the other supported renderer. It never changes `YADG.md` or weakens malformed required configuration, duplicate-ID, lexical asset-escape, corrupt-package, no-output, both-renderers-failed, or unsafe-publication boundaries. File links alone are not errors. `publish` remains finalized-DOCX-only and independent of the authoring pipeline.
 
-`yadg inspect template [--workspace <path>] [--template <filename.docx>]` explains control/front-matter structures, placements and searchable locations, prototypes, strict role resolution, and YOLO fallback candidates. It does not run producers. See `TEMPLATE-PRESENTATION.md` and `AUTHORING-RESILIENCE.md`; they supersede narrower role/failure rules below where explicitly stated.
+`yadg document inspect template [--workspace <path>] [--config <file>] [--template <filename.docx>]` explains control/front-matter structures, placements and searchable locations, prototypes, strict role resolution, and YOLO fallback candidates. It does not read Markdown sources. See `TEMPLATE-PRESENTATION.md` and `AUTHORING-RESILIENCE.md`; they supersede narrower role/failure rules below where explicitly stated.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

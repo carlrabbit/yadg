@@ -156,7 +156,7 @@ public sealed class M0026RepairCliTests
 
         Assert.Equal(2, result.ExitCode);
         Assert.Empty(result.Stdout);
-        Assert.Contains("Duplicate style selector lines", result.Stderr, StringComparison.Ordinal);
+        Assert.Contains("Duplicate", result.Stderr, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(before, File.ReadAllBytes(input));
         Assert.False(File.Exists(output));
         Assert.Single(Directory.GetFiles(root.Path));
@@ -487,6 +487,11 @@ public sealed class M0026RepairCliTests
         File.WriteAllText(Path.Combine(root.Path, "content.md"), "![Unsafe](assets/unsafe.svg){#local}");
         CreateFigureTemplate(Path.Combine(root.Path, "YadgTemplates", "template.docx"));
 
+        File.WriteAllText(
+            Path.Combine(root.Path, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"figure\",\"template\":\"YadgTemplates/template.docx\",\"sources\":[\"content.md\"],\"output\":\"template.docx\"}]}}\n---\n"
+        );
+
         var outputDirectory = Path.Combine(root.Path, "YadgPreWords");
 
         Directory.CreateDirectory(outputDirectory);
@@ -574,11 +579,13 @@ public sealed class M0026RepairCliTests
         main.Document = new Document(
             new Body(
                 new Paragraph(new Run(new Text("{{yadg:frontmatter}}"))),
-                new Paragraph(new Run(new Text("version: 1"))),
-                new Paragraph(new Run(new Text("styles:"))),
-                new Paragraph(new Run(new Text("  headings:"))),
-                new Paragraph(new Run(new Text("    9: MissingSelector"))),
-                new Paragraph(new Run(new Text("    9: AnotherSelector"))),
+                new Paragraph(
+                    new Run(
+                        new Text(
+                            "{\"version\":2,\"styles\":{\"headings\":{\"9\":\"MissingSelector\",\"9\":\"AnotherSelector\"}}}"
+                        )
+                    )
+                ),
                 new Paragraph(new Run(new Text("{{/yadg:frontmatter}}"))),
                 new SectionProperties(new PageSize { Width = 12240, Height = 15840 })
             )

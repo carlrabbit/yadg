@@ -123,7 +123,7 @@ public sealed class M0017FocusedTests
     [Fact]
     public void Inline_code_defaults_to_template_style_and_unsupported_grid_blocks_are_rejected()
     {
-        var values = WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\n---\n", "YADG.md", new List<Diagnostic>());
+        var values = WorkspaceValuesParser.Parse("---\n{\"version\":2}\n---\n", "YADG.md", new List<Diagnostic>());
 
         Assert.Equal("style", values.CodeInlinePolicy);
 
@@ -401,13 +401,28 @@ public sealed class M0017FocusedTests
 
         var body = main.Document.Body!;
 
+        var opening = body.Elements<Paragraph>().Single(
+            paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Trim() == "{{yadg:frontmatter}}"
+        );
+
         var closing = body.Elements<Paragraph>().Single(
             paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Trim() == "{{/yadg:frontmatter}}"
         );
 
-        closing.InsertBeforeSelf(new Paragraph(new Run(new Text("styles:"))));
-        closing.InsertBeforeSelf(new Paragraph(new Run(new Text("  blockquote: QuotePresentation"))));
-        closing.InsertBeforeSelf(new Paragraph(new Run(new Text("  codeBlock: CodePresentation"))));
+        foreach (var paragraph in body.Elements<Paragraph>().SkipWhile(paragraph => paragraph != opening).Skip(1).TakeWhile(
+            paragraph => paragraph != closing
+        ).ToArray())
+            paragraph.Remove();
+
+        closing.InsertBeforeSelf(
+            new Paragraph(
+                new Run(
+                    new Text(
+                        "{\"version\":2,\"styles\":{\"blockquote\":\"QuotePresentation\",\"codeBlock\":\"CodePresentation\"},\"prototypes\":{\"figureCaption\":\"figure\",\"tableCaption\":\"table\"}}"
+                    )
+                )
+            )
+        );
 
         var placement = body.Elements<Paragraph>().Single(
             paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Trim() == "{{section:intro}}"

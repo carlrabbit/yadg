@@ -1,8 +1,8 @@
 # Markdown authoring
 
-This is the canonical source-authoring guide for YADG.
+This is the canonical source-authoring guide for YADG 2.0.
 
-Markdown owns maintainable semantic content. `YADG.md` owns workspace configuration such as Markdown policy, values, diagram auto-detection, the DiagramForge and native graphics themes, and publication defaults. Prepared DOCX and PPTX templates own presentation and native structure.
+Markdown owns maintainable semantic content. `YADG.md` owns schema-v2 JSON workspace configuration and explicit document/presentation artifact declarations. Prepared DOCX and PPTX templates own presentation and native structure.
 
 For template construction, see [DOCX template authoring](DOCX-TEMPLATE-AUTHORING.md).
 
@@ -22,15 +22,16 @@ MyReport/
     └── report.docx
 ```
 
-YADG discovers Markdown source recursively while pruning dot directories and YADG-owned/generated directories. Linked child directories are not recursively followed.
+List configured artifacts with their explicit source order:
 
 Use:
 
 ```powershell
-yadg check --list
+yadg document check --workspace . --list
+yadg presentation check --workspace . --all
 ```
 
-to inspect discovered sources, templates, and referenceable semantic objects.
+to inspect declared sources, templates, and referenceable semantic objects. Unassigned Markdown is not processed.
 
 ## Supported Markdown profile
 
@@ -134,15 +135,9 @@ The reference emits only its configured Word result when the target has the requ
 
 Configure generated reference display once in the root `YADG.md` front matter:
 
-```yaml
+```markdown
 ---
-yadg:
-  version: 1
-
-references:
-  headings: number
-  figures: label-number
-  tables: label-number
+{"version":2,"references":{"headings":"number","figures":"label-number","tables":"label-number"}}
 ---
 ```
 
@@ -225,19 +220,13 @@ Tables and diagrams can carry captions according to their syntax. Numeric figure
 
 ## Markdown policy
 
-The workspace schema remains version 1.
+The workspace schema is version 2 JSON.
 
 Configure unsupported-construct behavior in `YADG.md`:
 
-<!-- M0015-example: workspace-schema-v1 -->
-```yaml
+```markdown
 ---
-yadg:
-  version: 1
-
-markdown:
-  thematicBreak: ignore
-  codeInline: ignore
+{"version":2,"markdown":{"thematicBreak":"ignore","codeInline":"ignore"}}
 ---
 ```
 
@@ -409,14 +398,9 @@ Auto-detection is disabled by default.
 
 Enable it in root `YADG.md` front matter:
 
-<!-- M0015-example: autodetect-schema-v1 -->
-```yaml
+```markdown
 ---
-yadg:
-  version: 1
-
-diagrams:
-  autoDetect: true
+{"version":2,"diagrams":{"autoDetect":true}}
 ---
 ```
 

@@ -1,5 +1,7 @@
 # Publishing Specification
 
+> **Current YADG 2.0 contract:** Publication supports declared DOCX/PDF and PPTX artifacts in independent document and presentation domains. The [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) supersedes earlier DOCX-only scope.
+
 ## Status
 
 Authoritative for the `publish` command after the M0012 correction.
@@ -177,3 +179,7 @@ No V1/V1.1 PDF publication guarantee is introduced here.
 ## Deferred behavior
 
 This specification does not define PDF publication, manifests/hashes, ZIP/release packaging, DMS integration, remote storage APIs, signing, filtering/renaming, destination synchronization, publication history, or implicit build/render.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

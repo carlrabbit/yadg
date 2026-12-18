@@ -1,5 +1,7 @@
 # Rendering Specification
 
+> **Current YADG 2.0 contract:** Rendering is a document-domain downstream operation over declared DOCX artifacts. Selection and output ownership follow the [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md).
+
 ## Status
 
 Authoritative for the common renderer/finalizer boundary after the M0012 correction.
@@ -208,3 +210,7 @@ Milestone-scoped human artifact review applies only when explicitly required by 
 ## Deferred behavior
 
 The common contract does not define renderer equivalence, generic PDF requirements, remote renderers, publication packages, or automatic renderer installation.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

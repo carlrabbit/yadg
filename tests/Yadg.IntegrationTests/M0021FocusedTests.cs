@@ -172,7 +172,7 @@ public sealed class M0021FocusedTests
 
         var yadg = Path.Combine(directory.Path, "YADG.md");
 
-        File.WriteAllText(yadg, "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: brand.json\n---\n");
+        File.WriteAllText(yadg, "---\n{\"version\":2,\"diagrams\":{\"diagramforgeTheme\":\"brand.json\"}}\n---\n");
 
         List<Diagnostic> ok = new();
         var valid = WorkspaceValuesParser.Parse(yadg, ok);
@@ -190,7 +190,7 @@ public sealed class M0021FocusedTests
         {
             File.WriteAllText(
                 yadg,
-                $"---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: \"{path}\"\n---\nNo diagram uses the theme."
+                $"---\n{{\"version\":2,\"diagrams\":{{\"diagramforgeTheme\":\"{path}\"}}}}\n---\nNo diagram uses the theme."
             );
 
             List<Diagnostic> diagnostics = new();
@@ -213,7 +213,7 @@ public sealed class M0021FocusedTests
 
         foreach (var name in new[] { "pascal.json", "typo.json" })
         {
-            File.WriteAllText(yadg, $"---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: {name}\n---\n");
+            File.WriteAllText(yadg, $"---\n{{\"version\":2,\"diagrams\":{{\"diagramforgeTheme\":\"{name}\"}}}}\n---\n");
 
             List<Diagnostic> diagnostics = new();
             var values = WorkspaceValuesParser.Parse(yadg, diagnostics);
@@ -228,7 +228,7 @@ public sealed class M0021FocusedTests
             );
         }
 
-        File.WriteAllText(yadg, "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: camel.json\n---\n");
+        File.WriteAllText(yadg, "---\n{\"version\":2,\"diagrams\":{\"diagramforgeTheme\":\"camel.json\"}}\n---\n");
 
         List<Diagnostic> valid = new();
 
@@ -237,17 +237,17 @@ public sealed class M0021FocusedTests
     }
 
     [Fact]
-    public void Retired_producers_root_and_mermaid_fences_produce_explicit_migration_errors()
+    public void Legacy_workspace_yaml_and_mermaid_fences_produce_explicit_migration_errors()
     {
         List<Diagnostic> diagnostics = new();
 
         WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: mmdc\n    arguments: []\n---\n",
+            "---\n{\"version\":1,\"producers\":{\"mermaid\":{\"executable\":\"mmdc\",\"arguments\":[]}}}\n---\n",
             "YADG.md",
             diagnostics
         );
 
-        Assert.Contains(diagnostics, d => d.Code == WorkspaceValuesParser.MigrationProducersCode && d.IsError);
+        Assert.Contains(diagnostics, d => d.Code == "YADG-JSON-004" && d.IsError);
 
         var parsed = MarkdownDocumentParser.Parse(
             "# Intro {#intro}\n\n```mermaid {#flow caption=\"Flow\"}\nflowchart LR\nA-->B\n```",
@@ -306,6 +306,11 @@ public sealed class M0021FocusedTests
 
         CreateDocxTemplate(Path.Combine(workspace.Root, "YadgTemplates", "report.docx"));
 
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n"
+        );
+
         var check = Run(workspace.Root, "check", "--workspace", workspace.Root);
 
         Assert.True(check.ExitCode == 0, check.Output);
@@ -339,6 +344,12 @@ public sealed class M0021FocusedTests
 
         File.WriteAllText(content, "# Architecture {#architecture}\n\n```diagramforge {#flow}\n" + Semantic + "\n```\n");
         CreateDocxTemplate(Path.Combine(workspace.Root, "YadgTemplates", "report.docx"));
+
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"content.md\"],\"output\":\"report.docx\"}]}}\n---\n"
+        );
+
         Assert.Equal(0, Run(workspace.Root, "build", "--workspace", workspace.Root).ExitCode);
 
         var output = Path.Combine(workspace.Root, "YadgPreWords", "report.docx");
@@ -476,7 +487,7 @@ public sealed class M0021FocusedTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: theme.json\npresentations:\n  - id: deck\n    template: YadgTemplates/template.pptx\n    sources:\n      - deck.md\n    output: deck.pptx\n---\n"
+            "---\n{\"version\":2,\"diagrams\":{\"diagramforgeTheme\":\"theme.json\"},\"presentation\":{\"artifacts\":[{\"id\":\"deck\",\"template\":\"YadgTemplates/template.pptx\",\"sources\":[\"deck.md\"],\"output\":\"deck.pptx\"}]}}\n---\n"
         );
 
         var selected = Run(workspace.Root, "presentation", "build", "--id", "deck", "--workspace", workspace.Root);
@@ -488,8 +499,8 @@ public sealed class M0021FocusedTests
         Assert.Contains("#123456", ReadSvgParts(selectedOutput), StringComparison.OrdinalIgnoreCase);
 
         File.WriteAllText(
-            Path.Combine(workspace.Root, "authoring.yaml"),
-            "yadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: theme.json\n"
+            Path.Combine(workspace.Root, "authoring.json"),
+            "{\"version\":2,\"diagrams\":{\"diagramforgeTheme\":\"theme.json\"}}"
         );
 
         var direct = Path.Combine(workspace.Root, "direct.pptx");
@@ -505,7 +516,7 @@ public sealed class M0021FocusedTests
             "--output",
             direct,
             "--config",
-            "authoring.yaml"
+            "authoring.json"
         );
 
         Assert.True(directBuild.ExitCode == 0, directBuild.Output);
@@ -516,7 +527,7 @@ public sealed class M0021FocusedTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\ndiagrams:\n  diagramforgeTheme: missing-theme.json\npresentations:\n  - id: deck\n    template: YadgTemplates/template.pptx\n    sources:\n      - deck.md\n    output: deck.pptx\n---\n"
+            "---\n{\"version\":2,\"diagrams\":{\"diagramforgeTheme\":\"missing-theme.json\"},\"presentation\":{\"artifacts\":[{\"id\":\"deck\",\"template\":\"YadgTemplates/template.pptx\",\"sources\":[\"deck.md\"],\"output\":\"deck.pptx\"}]}}\n---\n"
         );
 
         var broken = Run(workspace.Root, "presentation", "build", "--id", "deck", "--workspace", workspace.Root);
@@ -652,7 +663,7 @@ public sealed class M0021FocusedTests
         {
             Root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yadg-m0021-ws-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
-            File.WriteAllText(System.IO.Path.Combine(Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+            File.WriteAllText(System.IO.Path.Combine(Root, "YADG.md"), "---\n{\"version\":2}\n---\n");
         }
 
         public string Root

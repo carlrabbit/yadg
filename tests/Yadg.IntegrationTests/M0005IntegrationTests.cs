@@ -24,6 +24,27 @@ public sealed class M0005IntegrationTests
         }
 
         using var workspace = RenderWorkspace.Create();
+        var sourceInput = Path.Combine(workspace.Root, "YadgPreWords", "review.docx");
+
+        File.Copy(sourceInput, Path.Combine(workspace.Root, "YadgPreWords", "other.docx"));
+
+        File.Copy(
+            Path.Combine(workspace.Root, "YadgTemplates", "review.docx"),
+            Path.Combine(workspace.Root, "YadgTemplates", "other.docx")
+        );
+
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "YADG.md"),
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"review\",\"template\":\"YadgTemplates/review.docx\",\"sources\":[\"content.md\"],\"output\":\"review.docx\"},{\"id\":\"other\",\"template\":\"YadgTemplates/other.docx\",\"sources\":[\"content.md\"],\"output\":\"other.docx\"}]}}\n---\n"
+        );
+
+        Directory.CreateDirectory(Path.Combine(workspace.Root, "YadgWords"));
+        Directory.CreateDirectory(Path.Combine(workspace.Root, "YadgPdfs"));
+        File.WriteAllText(Path.Combine(workspace.Root, "YadgWords", "other.docx"), "preserve selected sibling");
+        File.WriteAllText(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf"), "preserve selected sibling PDF");
+
+        var otherDocxBefore = File.ReadAllBytes(Path.Combine(workspace.Root, "YadgWords", "other.docx"));
+        var otherPdfBefore = File.ReadAllBytes(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf"));
         var evidenceRoot = Environment.GetEnvironmentVariable("YADG_REVIEW_EVIDENCE_ROOT");
 
         if (!string.IsNullOrWhiteSpace(evidenceRoot))
@@ -53,7 +74,7 @@ public sealed class M0005IntegrationTests
             );
         }
 
-        var result = RunCli(workspace.Root, "render", "--renderer-path", lo, "--verbose");
+        var result = RunCli(workspace.Root, "document", "render", "--id", "review", "--renderer-path", lo, "--verbose");
 
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Contains("phase complete: document load", result.Output);
@@ -65,6 +86,8 @@ public sealed class M0005IntegrationTests
 
         Assert.True(new FileInfo(finalized).Length > 0);
         Assert.True(new FileInfo(pdf).Length > 0);
+        Assert.Equal(otherDocxBefore, File.ReadAllBytes(Path.Combine(workspace.Root, "YadgWords", "other.docx")));
+        Assert.Equal(otherPdfBefore, File.ReadAllBytes(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf")));
 
         using var document = WordprocessingDocument.Open(finalized, false);
         var body = document.MainDocumentPart!.Document.Body!;
@@ -83,6 +106,12 @@ public sealed class M0005IntegrationTests
 
         Assert.NotEmpty(document.MainDocumentPart.ImageParts);
         Assert.NotEmpty(body.Descendants<Drawing>());
+
+        var allResult = RunCli(workspace.Root, "document", "render", "--all", "--renderer-path", lo);
+
+        Assert.True(allResult.ExitCode == 0, allResult.Output);
+        Assert.True(new FileInfo(Path.Combine(workspace.Root, "YadgWords", "other.docx")).Length > 0);
+        Assert.True(new FileInfo(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf")).Length > 0);
 
         foreach (var blip in body.Descendants<A.Blip>())
         {
@@ -121,12 +150,12 @@ public sealed class M0005IntegrationTests
         var word = RunCli(workspace.Root, "render", "--renderer", "word");
 
         Assert.NotEqual(0, word.ExitCode);
-        Assert.Contains("YADG-WORD-003", word.Output);
+        Assert.Contains("YADG-DOC-SELECT-002", word.Output);
 
         var missing = RunCli(workspace.Root, "render");
 
         Assert.NotEqual(0, missing.ExitCode);
-        Assert.Contains("YADG-RENDER-003", missing.Output);
+        Assert.Contains("YADG-DOC-SELECT-002", missing.Output);
     }
 
     private static string Run(
@@ -189,7 +218,18 @@ public sealed class M0005IntegrationTests
         {
             var workspace = Empty();
 
-            CreateAuthoredDocx(Path.Combine(workspace.Root, "YadgPreWords", "review.docx"));
+            var input = Path.Combine(workspace.Root, "YadgPreWords", "review.docx");
+
+            CreateAuthoredDocx(input);
+            Directory.CreateDirectory(Path.Combine(workspace.Root, "YadgTemplates"));
+            File.Copy(input, Path.Combine(workspace.Root, "YadgTemplates", "review.docx"));
+            File.WriteAllText(Path.Combine(workspace.Root, "content.md"), "not read by render");
+
+            File.WriteAllText(
+                Path.Combine(workspace.Root, "YADG.md"),
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"review\",\"template\":\"YadgTemplates/review.docx\",\"sources\":[\"content.md\"],\"output\":\"review.docx\"}]}}\n---\nSynthetic renderer workspace."
+            );
+
             return workspace;
         }
 

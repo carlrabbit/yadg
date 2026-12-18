@@ -1,5 +1,7 @@
 # Template-based PowerPoint authoring (M0018)
 
+> **Current YADG 2.0 contract:** Use `presentation.artifacts` in schema-v2 JSON with explicit ordered sources. Earlier `presentations:` YAML and source-exclusion discovery rules below are historical. See the [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md).
+
 **M0019 specialization:** `docs/specs/CROSS-FORMAT-AUTHORING.md` supersedes this M0018 contract solely for the explicitly added shared Markdown policies and value/diagram/YOLO handling, optional explicitly configured direct commands, and selected-deck CLI. The M0019 statement that an explicit `--config` may authorize producer execution is retired by M0021: no external producer runs, and DiagramForge renders in process. All other prototype, layout, typed-region, geometry and result-set rules remain unchanged.
 
 **M0026 specialization:** The opt-in `yadg template repair` command may add native prototype structures and formatting samples under the bounded construction rules in [template presentation](TEMPLATE-PRESENTATION.md). Normal `check` and `build` remain non-repairing, and repair does not automate Office or recover arbitrary package corruption.
@@ -160,3 +162,7 @@ Output is native editable PPTX with text, pictures and tables; do not depend on 
 ## M0024 native graphics target
 
 M0024 admits the explicit `graphic` fence as a generated SVG picture in the existing typed image-region contract. Its inner elements are not editable native Office objects or outer slide content. See [native graphics integration](native-graphics-integration.md) for scope, caption and identity rules.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

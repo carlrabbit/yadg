@@ -25,6 +25,6 @@ if (Test-Path -LiteralPath $m0018Manifest -PathType Leaf) {
     Write-Output 'M0018 review-manifest consistency deferred until origin-specific Tier 3 evidence is generated.'
 }
 $repo = Split-Path -Parent $PSScriptRoot
-$trackedOperational = & git -C $repo ls-files | Where-Object { $_ -match '^(\.execution|\.review|artifacts)/' }
+$trackedOperational = & git -C $repo ls-files | Where-Object { $_ -match '^(\.review|artifacts)/' }
 if ($trackedOperational) { throw "Operational state is tracked: $($trackedOperational -join ', ')" }
-Write-Output 'Repository hygiene verified: execution, review, and artifacts state is untracked.'
+Write-Output 'Repository hygiene verified: review and artifacts state is untracked; execution ledgers may be tracked.'

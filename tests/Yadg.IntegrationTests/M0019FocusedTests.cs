@@ -250,11 +250,11 @@ public sealed class M0019FocusedTests
     public void Direct_config_accepts_only_the_shared_authoring_schema()
     {
         using TemporaryDirectory directory = new();
-        var valid = Path.Combine(directory.Path, "authoring.yaml");
+        var valid = Path.Combine(directory.Path, "authoring.json");
 
         File.WriteAllText(
             valid,
-            "yadg:\n  version: 1\nmarkdown:\n  thematicBreak: ignore\n  codeInline: style\nvalues:\n  greeting: \"hello\"\nreferences:\n  figures: number\n"
+            "{\"version\":2,\"markdown\":{\"thematicBreak\":\"ignore\",\"codeInline\":\"style\"},\"values\":{\"greeting\":\"hello\"},\"references\":{\"figures\":\"number\"}}"
         );
 
         List<Diagnostic> diagnostics = new();
@@ -264,12 +264,12 @@ public sealed class M0019FocusedTests
         Assert.Equal("ignore", parsed.ThematicBreakPolicy);
         Assert.Equal("hello", parsed.Values["greeting"]);
 
-        var forbidden = Path.Combine(directory.Path, "forbidden.yaml");
+        var forbidden = Path.Combine(directory.Path, "forbidden.json");
 
-        File.WriteAllText(forbidden, "yadg:\n  version: 1\npresentations:\n  - id: deck\n");
+        File.WriteAllText(forbidden, "{\"version\":2,\"presentations\":[{\"id\":\"deck\"}]}");
         diagnostics.Clear();
         WorkspaceValuesParser.ParseDirectConfig(forbidden, diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-CONFIG-004" && diagnostic.IsError);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-JSON-005" && diagnostic.IsError);
     }
 
     private static string FindRepositoryRoot()

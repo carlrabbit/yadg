@@ -71,14 +71,19 @@ In DOCX, identified diagrams remain semantic figures with the existing Word temp
 
 ## Opt-in auto-detection
 
-Detection defaults off. Enable it in root `YADG.md`:
+Detection defaults off. Enable it in the JSON version-2 payload in root `YADG.md`:
 
-```yaml
+```json
 ---
-yadg:
-  version: 1
-diagrams:
-  autoDetect: true
+{
+  "version": 2,
+  "diagrams": { "autoDetect": true },
+  "document": {
+    "artifacts": [
+      { "id": "report", "template": "YadgTemplates/report.docx", "sources": ["content.md"], "output": "report.docx" }
+    ]
+  }
+}
 ---
 ```
 

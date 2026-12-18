@@ -1,3 +1,5 @@
+> **YADG 2.0 metadata:** the visible front matter markers remain, but the payload is schema-v2 JSON. The YAML example below is historical; see [Migrating to YADG 2.0](MIGRATING-TO-2.0.md).
+
 # DOCX template authoring
 
 This is the canonical guide for creating and maintaining prepared Word templates for YADG.
@@ -98,7 +100,7 @@ It does not rewrite arbitrary package metadata, field instruction code, relation
 
 ## Template front matter
 
-Template-local YADG configuration is visible YAML between marker paragraphs:
+Template-local YADG configuration is schema-v2 JSON between the existing visible marker paragraphs:
 
 ```text
 {{yadg:frontmatter}}
@@ -112,56 +114,26 @@ and:
 
 Example:
 
-<!-- M0015-example: template-frontmatter-schema -->
-```yaml
-version: 1
-
-styles:
-  headings:
-    1: "Heading 1"
-    2: "Heading 2"
-  lists:
-    unordered: "ListBullet"
-    ordered: "ListNumber"
-  generatedTable: "Normal Table"
-  caption: "Normal"
-  codeInline: "Code Character"
-  blockquote: "Quote"
-  codeBlock: "HTML Preformatted"
-
-prototypes:
-  figureCaption: figure-caption
-  tableCaption: table-caption
-  unorderedListItem: bullet-item
-  orderedListItem: number-item
-```
-
-Use only keys supported by the current template schema.
-
-For Markdown blockquotes and fenced or indented code blocks, the selected template must contain concrete paragraph styles for `blockquote` and `codeBlock`. The defaults are `Quote` and `HTMLPreformatted`; bind these roles to other template paragraph styles when needed. Code blocks use the selected preformatted style for every source line and do not inherit the placement marker's paragraph style. Nested quotes keep the quote style and gain indentation at each nested level.
-
-## Presentation resolution principle
-
-The author-facing model is:
-
-> when YADG needs to create Word content, prefer a concrete template example/resource over reconstructing presentation from hidden metadata.
-
-Presentation may come from:
-
-- the paragraph containing a placement tag;
-- a named prototype;
-- a Word paragraph/character/table style;
-- Word numbering;
-- a prepared table row;
-- the run containing a value/cell placeholder;
-- a compatibility fallback.
-
-Styles are one mechanism inside that model, not the whole model.
-
-## Explicit template repair
-
-Repair is an explicit, non-destructive operation that adds selected missing native template resources. It writes a new file, never overwrites the input or an existing destination, and does not repair arbitrary corrupt Office packages or redesign existing formatting. Inspect a dry run first, then use the repaired copy as the template after reviewing it. DOCX repairs cover supported style roles and independent native ordered/unordered numbering. PPTX repairs cover selected supported layouts, regions and formatting samples; existing valid resources are preserved. A missing layout can be constructed with `--layout` alone or with `--component prototype`. `--columns` (1–8) is for construction of a table-bearing layout. Strict authoring still checks the resources actually needed by the content.
-
+<!-- M0029-example: template-frontmatter-schema -->
+```json
+{
+  "version": 2,
+  "styles": {
+    "headings": { "1": "Heading 1", "2": "Heading 2" },
+    "lists": { "unordered": "ListBullet", "ordered": "ListNumber" },
+    "generatedTable": "Normal Table",
+    "caption": "Normal",
+    "codeInline": "Code Character",
+    "blockquote": "Quote",
+    "codeBlock": "HTML Preformatted"
+  },
+  "prototypes": {
+    "figureCaption": "figure-caption",
+    "tableCaption": "table-caption",
+    "unorderedListItem": "bullet-item",
+    "orderedListItem": "number-item"
+  }
+}
 ```powershell
 yadg template repair report.docx --component unordered --dry-run
 yadg template repair report.docx --component unordered --output report.repaired.docx
@@ -174,8 +146,8 @@ Do not combine `--output` and `--dry-run`. Existing valid no-op copy remains unc
 ### Inspect styles
 
 ```powershell
-yadg inspect styles
-yadg inspect styles --template report.docx
+yadg document inspect
+yadg document inspect template --template report.docx
 ```
 
 This lists concrete serialized Word styles and relevant metadata such as:
@@ -200,8 +172,8 @@ Matching is not fuzzy. Ambiguous names/aliases are errors.
 ### Inspect effective template resolution
 
 ```powershell
-yadg inspect template
-yadg inspect template --template report.docx
+yadg document inspect
+yadg document inspect template --template report.docx
 ```
 
 This answers:
@@ -405,15 +377,15 @@ body > "Operational Risks" > paragraph 27
 near: "Availability of the upstream system"
 ```
 
-Use the `near:` text with Word Find, and use `yadg inspect template` to understand the surrounding YADG resource/placement context.
+Use the `near:` text with Word Find, and use `yadg document inspect` to understand the surrounding YADG resource/placement context.
 
 ## Template author checklist
 
 Before treating a template as production-ready:
 
 - keep visible YADG tags intentional and unique where required;
-- run `yadg inspect styles` when selecting styles by name/ID;
-- run `yadg inspect template` to verify effective resources;
+- run `yadg document inspect` when selecting styles by name/ID;
+- run `yadg document inspect` to verify effective resources;
 - use prototypes for presentation that depends on real numbering/field/layout structure;
 - verify caption prototypes before relying on numeric figure/table references;
 - ensure prepared-table marker/prototype rows are valid;
