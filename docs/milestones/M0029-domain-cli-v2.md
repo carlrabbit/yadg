@@ -1,7 +1,7 @@
 # Milestone — Independent document and presentation domains (YADG 2.0)
 
 **ID:** M0029
-**State:** draft
+**State:** ready
 **Type:** migration
 
 ## Implementation responsibility
@@ -76,7 +76,7 @@ CLI, config, domain orchestration, publication, initialization, affected tests/s
 - **DOC-01:** Update operative specs, direct user docs, examples and migration notes.
 
 ## Execution obligation ledger
-Planner seed is supplied separately as repository-relative .execution/M0029.md; local operational state must remain untracked (eng/validate.ps1 explicitly rejects tracked .execution). Until seed transport is verified, state remains draft.
+**Ledger:** `.execution/M0029.md` — planner-seeded and tracked. Preserve every obligation ID and reconcile progress before completion. Review artifacts remain untracked.
 
 ## Validation
 Use existing tests/Yadg.IntegrationTests and eng/validate.ps1 on authorized Windows x64 .NET 10 worktree. M0021CliContractTests, M0019FocusedTests, M0022FocusedTests, M0026RepairCliTests and prior authoring/renderer tests are relevant; migrate old invocations/fixtures, do not delete behavioral assertions just to obtain green. Run actual CLI process with disposable fixtures and inspect exit/stdout/stderr, generated Open XML content and sentinel bytes. Key discriminators:
