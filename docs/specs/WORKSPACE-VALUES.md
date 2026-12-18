@@ -1,5 +1,7 @@
 # Workspace Front Matter and Values Specification
 
+> **Current YADG 2.0 contract:** Workspace configuration is schema-v2 JSON, and artifact sources are explicit. The earlier schema-v1 YAML and discovery rules below are historical. The [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) is authoritative where they differ.
+
 ## Status
 
 Authoritative for root `YADG.md` front matter and workspace scalar values.
@@ -17,13 +19,29 @@ Document-wide visible-text replacement behavior is specialized by:
 
 - `docs/specs/DOCUMENT-COMPOSITION.md`
 
-**M0019 specialization:** `docs/specs/CROSS-FORMAT-AUTHORING.md` adds source-authored value substitution for both output formats and an explicitly selected, separate `--config` authoring YAML file for direct commands. This does not change `YADG.md` schema version or remove existing template-visible Word story substitution.
+**M0019 historical note:** `docs/specs/CROSS-FORMAT-AUTHORING.md` originally specified YAML direct config. YADG 2.0 uses the schema-v2 JSON grammar from M0029 and preserves template-visible Word story substitution.
 
 ## `YADG.md`
 
-`YADG.md` remains the workspace marker. It may contain optional YAML front matter followed by human-facing notes that are not document source.
+`YADG.md` remains the workspace marker. It may contain optional schema-v2 JSON front matter followed by human-facing notes that are not document source. Explicit `--config` files contain the same JSON object without front-matter delimiters.
 
-A file without front matter remains valid and defines empty values, no DiagramForge theme, default light native graphics theme, diagram auto-detection disabled, no publication default, and no presentations declaration.
+A file without front matter remains valid and defines empty values, no DiagramForge theme, default light native graphics theme, diagram auto-detection disabled, and no declared artifacts or publication destination.
+
+## Current schema-v2 payload
+
+```json
+{
+  "version": 2,
+  "document": {
+    "artifacts": [
+      { "id": "report", "template": "YadgTemplates/report.docx", "sources": ["chapters/intro.md"], "output": "report.docx" }
+    ],
+    "publish": { "path": "Published/Documents" }
+  }
+}
+```
+
+Workspace-owned configuration uses strict JSON. Each configured authoring domain declares an ordered `artifacts` array with explicit, ordered source paths. There is no recursive source or template discovery. See [M0029](M0029-DOMAIN-CLI-V2.md) for the full schema and migration contract.
 
 ## Front-matter syntax
 
@@ -33,9 +51,9 @@ An optional UTF-8 BOM is permitted before the opening delimiter.
 
 An unclosed region is an error.
 
-## Schema version
+## Historical schema-v1 YAML (superseded by M0029)
 
-Schema remains:
+The following YAML description records the pre-2.0 schema only:
 
 ```yaml
 yadg:
@@ -132,3 +150,7 @@ Malformed YAML/configuration remains fatal in every mode. The missing-value fail
 ## Native graphics configuration (M0024)
 
 M0024 adds optional schema-v1 `graphics.theme` to workspace and direct configuration, default `light`. The [native graphics integration specification](native-graphics-integration.md) defines allowed keys, theme path resolution and fallback warnings. Existing workspace schema/version and other mappings remain unchanged.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

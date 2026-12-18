@@ -51,7 +51,7 @@ public sealed class M0012FocusedTests
     public void Workspace_markdown_policy_keys_are_validated_and_inline_code_defaults_to_style()
     {
         List<Diagnostic> diagnostics = new();
-        var defaults = WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\n---\n", "YADG.md", diagnostics);
+        var defaults = WorkspaceValuesParser.Parse("---\n{\"version\":2}\n---\n", "YADG.md", diagnostics);
 
         Assert.Equal("error", defaults.ThematicBreakPolicy);
         Assert.Equal("style", defaults.CodeInlinePolicy);
@@ -59,7 +59,7 @@ public sealed class M0012FocusedTests
         diagnostics.Clear();
 
         var configured = WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\nmarkdown:\n  thematicBreak: ignore\n  codeInline: style\n---\n",
+            "---\n{\"version\":2,\"markdown\":{\"thematicBreak\":\"ignore\",\"codeInline\":\"style\"}}\n---\n",
             "YADG.md",
             diagnostics
         );
@@ -71,14 +71,14 @@ public sealed class M0012FocusedTests
         diagnostics.Clear();
 
         WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\nmarkdown:\n  codeInline: discard\n---\n",
+            "---\n{\"version\":2,\"markdown\":{\"codeInline\":\"discard\"}}\n---\n",
             "YADG.md",
             diagnostics
         );
 
         Assert.Contains(
             diagnostics,
-            d => d.IsError && d.Message.Contains("Unsupported markdown.codeInline mode", StringComparison.Ordinal)
+            d => d.IsError && d.Code == "YADG-CONFIG-021"
         );
     }
 
@@ -104,9 +104,9 @@ public sealed class M0012FocusedTests
             var marker = Path.Combine(root, "YADG.md");
             var starter = File.ReadAllText(marker);
 
-            Assert.Contains("#   diagramforgeTheme: themes/brand.json", starter, StringComparison.Ordinal);
-            Assert.Contains("# presentations:", starter, StringComparison.Ordinal);
-            Assert.Contains("PPTX-only", starter, StringComparison.Ordinal);
+            Assert.Contains("\"version\": 2", starter, StringComparison.Ordinal);
+            Assert.DoesNotContain("presentations:", starter, StringComparison.Ordinal);
+            Assert.DoesNotContain("PPTX-only", starter, StringComparison.Ordinal);
 
             List<Diagnostic> diagnostics = new();
             var values = WorkspaceValuesParser.Parse(marker, diagnostics);
@@ -159,7 +159,7 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(Path.Combine(fixture.Root, "YadgTemplates"));
         File.Copy(fixture.Template, Path.Combine(fixture.Root, "YadgTemplates", "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),
@@ -186,14 +186,14 @@ public sealed class M0012FocusedTests
     }
 
     [Fact]
-    public void Recursive_source_discovery_prunes_dot_and_all_yadg_directories()
+    public void Explicit_source_lists_ignore_unassigned_dot_and_yadg_directories()
     {
         using var fixture = Fixture.Create("{{content:introduction}}");
         var templates = Path.Combine(fixture.Root, "YadgTemplates");
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md", "nested/nested.md"], "report.docx"));
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n");
 
         var expected = Path.Combine(fixture.Root, "nested");
@@ -225,14 +225,14 @@ public sealed class M0012FocusedTests
     }
 
     [Fact]
-    public void Recursive_source_discovery_skips_linked_child_directory_when_supported()
+    public void Explicit_source_lists_never_follow_unassigned_linked_directories()
     {
         using var fixture = Fixture.Create("{{content:introduction}}");
         var templates = Path.Combine(fixture.Root, "YadgTemplates");
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n");
 
         var external = Path.Combine(Path.GetTempPath(), "yadg-m0012-linked-dir-" + Guid.NewGuid().ToString("N"));
@@ -278,7 +278,7 @@ public sealed class M0012FocusedTests
     }
 
     [Fact]
-    public void Publish_cli_destination_bypasses_authoring_and_retired_producers()
+    public void Publish_cli_destination_bypasses_markdown_authoring()
     {
         using var fixture = Fixture.Create("{{content:introduction}}");
         var words = Path.Combine(fixture.Root, "YadgWords");
@@ -286,14 +286,7 @@ public sealed class M0012FocusedTests
         Directory.CreateDirectory(words);
         File.Copy(fixture.Template, Path.Combine(words, "final.docx"));
 
-        var marker = Path.Combine(fixture.Root, "producer-invoked.txt");
-        var commandExe = Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe";
-        var escapedMarker = marker.Replace("%", "%%", StringComparison.Ordinal);
-
-        File.WriteAllText(
-            Path.Combine(fixture.Root, "YADG.md"),
-            $"---\nyadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: {commandExe}\n    arguments:\n      - /c\n      - echo invoked>{escapedMarker}\n---\n"
-        );
+        WriteDocumentConfig(fixture.Root, ("final", "template.docx", ["content.md"], "final.docx"));
 
         string invalidMarkdown = "# Introduction {#introduction}\n\n---\n\n```mermaid {#sentinel}\nflowchart LR\nA-->B\n```";
 
@@ -327,12 +320,8 @@ public sealed class M0012FocusedTests
         }
 
         Assert.True(File.Exists(Path.Combine(destination, "final.docx")), stderr.ToString());
-        Assert.False(File.Exists(marker), "publish executed the configured Mermaid producer");
 
-        File.WriteAllText(
-            Path.Combine(fixture.Root, "YADG.md"),
-            $"---\nyadg:\n  version: 1\nproducers:\n  mermaid:\n    executable: {commandExe}\n    arguments:\n      - /c\n      - echo invoked>{escapedMarker}\npublish:\n  path: ./Configured\n---\n"
-        );
+        WriteDocumentConfig(fixture.Root, "Configured", ("final", "template.docx", ["content.md"], "final.docx"));
 
         var configuredOut = Console.Out;
         var configuredError = Console.Error;
@@ -352,7 +341,6 @@ public sealed class M0012FocusedTests
         }
 
         Assert.True(File.Exists(Path.Combine(fixture.Root, "Configured", "final.docx")), configuredStderr.ToString());
-        Assert.False(File.Exists(marker), "configured publish executed the Mermaid producer");
     }
 
     [Fact]
@@ -366,7 +354,7 @@ public sealed class M0012FocusedTests
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\nmarkdown:\n  unknown: tolerated-for-publication\npublish:\n  path: ./Configured\n---\n"
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"final\",\"template\":\"template.docx\",\"sources\":[\"content.md\"],\"output\":\"final.docx\"}],\"publish\":{\"path\":\"Configured\"}},\"markdown\":true}\n---\n"
         );
 
         var result = WorkspaceValuesParser.ParsePublishPath(
@@ -374,7 +362,7 @@ public sealed class M0012FocusedTests
             new List<Diagnostic>()
         );
 
-        Assert.Equal("./Configured", result);
+        Assert.Equal("Configured", result);
 
         var published = Publisher.Publish(fixture.Root, null, result);
 
@@ -387,9 +375,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  codeInline: Preferred Code Name",
+            "{\"version\":2,\"styles\":{\"codeInline\":\"Preferred Code Name\"}}",
             "{{/yadg:frontmatter}}",
             "{{content:introduction}}"
         );
@@ -418,9 +404,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  codeInline: code-alias",
+            "{\"version\":2,\"styles\":{\"codeInline\":\"code-alias\"}}",
             "{{/yadg:frontmatter}}",
             "{{content:introduction}}"
         );
@@ -463,9 +447,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "prototypes:",
-            "  unorderedListItem: bullet-item",
+            "{\"version\":2,\"prototypes\":{\"unorderedListItem\":\"bullet-item\"}}",
             "{{/yadg:frontmatter}}",
             "{{yadg:prototype:bullet-item}}",
             "{{item}}",
@@ -516,10 +498,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  lists:",
-            "    ordered: Roman List",
+            "{\"version\":2,\"styles\":{\"lists\":{\"ordered\":\"Roman List\"}}}",
             "{{/yadg:frontmatter}}",
             "{{content:introduction}}"
         );
@@ -560,10 +539,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  lists:",
-            "    unordered: Missing Bullet",
+            "{\"version\":2,\"styles\":{\"lists\":{\"unordered\":\"Missing Bullet\"}}}",
             "{{/yadg:frontmatter}}",
             "{{content:introduction}}"
         );
@@ -590,11 +566,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  caption: Missing Caption",
-            "prototypes:",
-            "  tableCaption: table-label",
+            "{\"version\":2,\"styles\":{\"caption\":\"Missing Caption\"},\"prototypes\":{\"tableCaption\":\"table-label\"}}",
             "{{/yadg:frontmatter}}",
             "{{yadg:prototype:table-label}}",
             "{{caption}}",
@@ -642,11 +614,7 @@ public sealed class M0012FocusedTests
     {
         using var fixture = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  caption: Missing Caption",
-            "prototypes:",
-            "  figureCaption: figure-label",
+            "{\"version\":2,\"styles\":{\"caption\":\"Missing Caption\"},\"prototypes\":{\"figureCaption\":\"figure-label\"}}",
             "{{/yadg:frontmatter}}",
             "{{yadg:prototype:figure-label}}",
             "{{caption}}",
@@ -660,7 +628,7 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templateRoot);
         File.Copy(fixture.Template, Path.Combine(templateRoot, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),
@@ -695,9 +663,7 @@ public sealed class M0012FocusedTests
 
         using (var related = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  codeInline: Missing Code",
+            "{\"version\":2,\"styles\":{\"codeInline\":\"Missing Code\"}}",
             "{{/yadg:frontmatter}}",
             "{{content:introduction}}"
         ))
@@ -725,9 +691,7 @@ public sealed class M0012FocusedTests
 
         using (var plain = Fixture.Create(
             "{{yadg:frontmatter}}",
-            "version: 1",
-            "styles:",
-            "  codeInline: Missing Code",
+            "{\"version\":2,\"styles\":{\"codeInline\":\"Missing Code\"}}",
             "{{/yadg:frontmatter}}",
             "{{content:introduction}}"
         ))
@@ -811,22 +775,24 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
 
         var original = Console.Out;
+        var originalError = Console.Error;
         using StringWriter stdout = new();
+        using StringWriter stderr = new();
 
         try
         {
             Console.SetOut(stdout);
-
-            Assert.Equal(
-                0,
-                Program.Main(new[] { "inspect", "template", "--template", "report.docx", "--workspace", fixture.Root })
-            );
+            Console.SetError(stderr);
+            var inspectExit = Program.Main(new[] { "document", "inspect", "template", "--template", Path.Combine(templates, "report.docx"), "--workspace", fixture.Root });
+            Assert.True(inspectExit == 0, stderr.ToString());
         }
         finally
         {
             Console.SetOut(original);
+            Console.SetError(originalError);
         }
 
         Assert.Contains("frontmatter:", stdout.ToString(), StringComparison.Ordinal);
@@ -842,15 +808,15 @@ public sealed class M0012FocusedTests
 
         List<Diagnostic> valuesDiagnostics = new();
 
-        WorkspaceValuesParser.Parse("---\nyadg:\n  version: 9\n---\n", "YADG.md", valuesDiagnostics);
-        Assert.Contains(valuesDiagnostics, d => d.IsError);
+        WorkspaceValuesParser.Parse("---\n{\"version\":9}\n---\n", "YADG.md", valuesDiagnostics);
+        Assert.Contains(valuesDiagnostics, d => d.Code == "YADG-JSON-004" && d.IsError);
 
         using var fixture = Fixture.Create("{{content:introduction}}");
         var templates = Path.Combine(fixture.Root, "YadgTemplates");
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# First {#same}\n\n# Second {#same}");
 
         var originalOut = Console.Out;
@@ -873,7 +839,7 @@ public sealed class M0012FocusedTests
         Assert.Contains("YADG-REF-002", stderr.ToString(), StringComparison.Ordinal);
 
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n\nValid content.");
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n  version: 1\n---\n");
+        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\n{\"version\":2,\"version\":2}\n---\n");
         stdout.GetStringBuilder().Clear();
         stderr.GetStringBuilder().Clear();
 
@@ -889,7 +855,7 @@ public sealed class M0012FocusedTests
             Console.SetError(originalError);
         }
 
-        Assert.Contains("YADG-VALUES-006", stderr.ToString(), StringComparison.Ordinal);
+        Assert.Contains("YADG-JSON-003", stderr.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -900,7 +866,7 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),
@@ -1044,7 +1010,7 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),
@@ -1170,7 +1136,7 @@ public sealed class M0012FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "report.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(fixture.Root, ("report", "YadgTemplates/report.docx", ["content.md"], "report.docx"));
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),
@@ -1239,7 +1205,11 @@ public sealed class M0012FocusedTests
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "a.docx"));
         File.Copy(fixture.Template, Path.Combine(templates, "b.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        WriteDocumentConfig(
+            fixture.Root,
+            ("a", "YadgTemplates/a.docx", ["content.md"], "a.docx"),
+            ("b", "YadgTemplates/b.docx", ["content.md"], "b.docx")
+        );
         File.WriteAllText(Path.Combine(fixture.Root, "content.md"), "# Introduction {#introduction}\n\nReady.");
         Assert.Equal(0, Program.Main(new[] { "build", "--workspace", fixture.Root }));
 
@@ -1279,6 +1249,29 @@ public sealed class M0012FocusedTests
         }
 
         Assert.Equal(prior, File.ReadAllBytes(Path.Combine(output, "a.docx")));
+    }
+
+    private static void WriteDocumentConfig(string root, params (string Id, string Template, string[] Sources, string Output)[] artifacts) =>
+        WriteDocumentConfigCore(root, null, artifacts);
+
+    private static void WriteDocumentConfig(string root, string publishPath, params (string Id, string Template, string[] Sources, string Output)[] artifacts) =>
+        WriteDocumentConfigCore(root, publishPath, artifacts);
+
+    private static void WriteDocumentConfigCore(string root, string? publishPath, (string Id, string Template, string[] Sources, string Output)[] artifacts)
+    {
+        var artifactPayload = artifacts.Select(artifact => new
+        {
+            id = artifact.Id,
+            template = artifact.Template,
+            sources = artifact.Sources,
+            output = artifact.Output
+        }).ToArray();
+        Dictionary<string, object> document = new(StringComparer.Ordinal) { ["artifacts"] = artifactPayload };
+        if (publishPath is not null) document["publish"] = new { path = publishPath };
+        var payload = System.Text.Json.JsonSerializer.Serialize(
+            new Dictionary<string, object>(StringComparer.Ordinal) { ["version"] = 2, ["document"] = document }
+        );
+        File.WriteAllText(Path.Combine(root, "YADG.md"), $"---\n{payload}\n---\n");
     }
 
     private static string Text(Paragraph paragraph) => string.Concat(paragraph.Descendants<Text>().Select(t => t.Text));

@@ -273,18 +273,18 @@ public sealed class M0018FocusedTests
 
         var configuration = File.ReadAllText(Path.Combine(docs, "docs", "user", "CONFIGURATION.md"));
 
-        var yaml = System.Text.RegularExpressions.Regex.Match(
+        var configExample = System.Text.RegularExpressions.Regex.Match(
             configuration,
-            "(?ms)^```yaml\\r?\\n(?<body>.*?)\\r?\\n```"
+            "(?ms)^```markdown\\r?\\n(?<body>.*?)\\r?\\n```"
         );
 
-        Assert.True(yaml.Success, "Configuration guide must contain an executable complete workspace example.");
+        Assert.True(configExample.Success, "Configuration guide must contain an executable complete workspace example.");
 
         List<Diagnostic> diagnostics = new();
-        var values = WorkspaceValuesParser.Parse(yaml.Groups["body"].Value, "CONFIGURATION.md", diagnostics);
+        var values = WorkspaceValuesParser.Parse(configExample.Groups["body"].Value, "CONFIGURATION.md", diagnostics);
 
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.IsError);
-        Assert.Equal("overview", Assert.Single(values.Presentations).Id);
+        Assert.Equal("briefing", Assert.Single(values.Presentations).Id);
         Assert.False(values.DiagramsAutoDetect);
     }
 
@@ -410,7 +410,7 @@ public sealed class M0018FocusedTests
     [Fact]
     public void Workspace_presentations_are_an_ordered_sequence_and_allow_cross_deck_sharing()
     {
-        string source = "---\nyadg:\n  version: 1\npresentations:\n  - id: overview\n    template: YadgTemplates/main.pptx\n    sources:\n      - slides/a.md\n      - slides/b.md\n    output: overview.pptx\n  - id: details\n    template: YadgTemplates/main.pptx\n    sources:\n      - slides/a.md\n    output: details.pptx\n---\n";
+        string source = "---\n{\"version\":2,\"presentation\":{\"artifacts\":[{\"id\":\"overview\",\"template\":\"YadgTemplates/main.pptx\",\"sources\":[\"slides/a.md\",\"slides/b.md\"],\"output\":\"overview.pptx\"},{\"id\":\"details\",\"template\":\"YadgTemplates/main.pptx\",\"sources\":[\"slides/a.md\"],\"output\":\"details.pptx\"}]}}\n---\n";
         List<Diagnostic> diagnostics = new();
 
         var values = WorkspaceValuesParser.Parse(source, "YADG.md", diagnostics);
@@ -426,28 +426,28 @@ public sealed class M0018FocusedTests
     {
         List<Diagnostic> diagnostics = new();
 
-        WorkspaceValuesParser.Parse("---\nyadg:\n  version: 1\npresentation:\n  id: old\n---\n", "YADG.md", diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-PRESENTATION-CONFIG-001");
+        WorkspaceValuesParser.Parse("---\n{\"version\":2,\"presentation\":{\"id\":\"old\"}}\n---\n", "YADG.md", diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-CONFIG-017");
 
         diagnostics.Clear();
 
         WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: deck\n    template: t.pptx\n    sources:\n      - a.md\n    output: same.pptx\n  - id: other\n    template: t.pptx\n    sources:\n      - b.md\n    output: SAME.pptx\n---\n",
+            "---\n{\"version\":2,\"presentation\":{\"artifacts\":[{\"id\":\"deck\",\"template\":\"t.pptx\",\"sources\":[\"a.md\"],\"output\":\"same.pptx\"},{\"id\":\"other\",\"template\":\"t.pptx\",\"sources\":[\"b.md\"],\"output\":\"SAME.pptx\"}]}}\n---\n",
             "YADG.md",
             diagnostics
         );
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-PRESENTATION-CONFIG-008");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-CONFIG-016");
 
         diagnostics.Clear();
 
         WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: deck\n    template: t.pptx\n    sources:\n      - a.md\n    output: CON.pptx\n---\n",
+            "---\n{\"version\":2,\"presentation\":{\"artifacts\":[{\"id\":\"deck\",\"template\":\"t.pptx\",\"sources\":[\"a.md\"],\"output\":\"CON.pptx\"}]}}\n---\n",
             "YADG.md",
             diagnostics
         );
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-PRESENTATION-CONFIG-007");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "YADG-CONFIG-015");
     }
 
     [Fact]
@@ -464,7 +464,7 @@ public sealed class M0018FocusedTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: first\n    template: YadgTemplates/deck.pptx\n    sources:\n      - slides/shared.md\n    output: first.pptx\n  - id: second\n    template: YadgTemplates/deck.pptx\n    sources:\n      - slides/shared.md\n    output: second.pptx\n---\n"
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"docx.md\"],\"output\":\"report.docx\"}]},\"presentation\":{\"artifacts\":[{\"id\":\"first\",\"template\":\"YadgTemplates/deck.pptx\",\"sources\":[\"slides/shared.md\"],\"output\":\"first.pptx\"},{\"id\":\"second\",\"template\":\"YadgTemplates/deck.pptx\",\"sources\":[\"slides/shared.md\"],\"output\":\"second.pptx\"}]}}\n---\n"
         );
 
         var workspaceData = WorkspaceLoader.Load(workspace.Root);
@@ -1408,9 +1408,9 @@ public sealed class M0018FocusedTests
 
         File.WriteAllText(source, "# Document {#document}\n\nHello {{value:name}}.");
 
-        var config = Path.Combine(workspace.Root, "authoring.yaml");
+        var config = Path.Combine(workspace.Root, "authoring.json");
 
-        File.WriteAllText(config, "yadg:\n  version: 1\nvalues:\n  name: \"Ada\"\n");
+        File.WriteAllText(config, "{\"version\":2,\"values\":{\"name\":\"Ada\"}}");
 
         var output = Path.Combine(workspace.Root, "out", "report.docx");
 
@@ -1494,7 +1494,7 @@ public sealed class M0018FocusedTests
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: selected\n    template: YadgTemplates/main.pptx\n    sources:\n      - slides.md\n    output: selected.pptx\n  - id: unrelated\n    template: YadgTemplates/missing.pptx\n    sources:\n      - missing.md\n    output: unrelated.pptx\n---\n"
+            "---\n{\"version\":2,\"presentation\":{\"artifacts\":[{\"id\":\"selected\",\"template\":\"YadgTemplates/main.pptx\",\"sources\":[\"slides.md\"],\"output\":\"selected.pptx\"},{\"id\":\"unrelated\",\"template\":\"YadgTemplates/missing.pptx\",\"sources\":[\"missing.md\"],\"output\":\"unrelated.pptx\"}]}}\n---\n"
         );
 
         var outputDirectory = Path.Combine(fixture.Root, "YadgPresentations");
@@ -1596,9 +1596,9 @@ public sealed class M0018FocusedTests
             "# Diagram {#text-image}\n\n## Notes {#text}\n\nDiagram follows.\n\n## Picture {#image}\n\n```diagramforge {#architecture caption=\"Architecture\"}\nflowchart LR\n  A --> B\n```"
         );
 
-        var config = Path.Combine(fixture.Root, "authoring.yaml");
+        var config = Path.Combine(fixture.Root, "authoring.json");
 
-        File.WriteAllText(config, "yadg:\n  version: 1\n");
+        File.WriteAllText(config, "{\"version\":2}");
 
         var output = Path.Combine(fixture.Root, "out", "diagramforge.pptx");
 
@@ -1665,7 +1665,7 @@ public sealed class M0018FocusedTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: valid-id\n    template: YadgTemplates/bad.pptx\n    sources:\n      - slides/deck.md\n    output: new.pptx\n---\n"
+            "---\n{\"version\":2,\"presentation\":{\"artifacts\":[{\"id\":\"valid-id\",\"template\":\"YadgTemplates/bad.pptx\",\"sources\":[\"slides/deck.md\"],\"output\":\"new.pptx\"}]}}\n---\n"
         );
 
         var outputDirectory = Path.Combine(workspace.Root, "YadgPresentations");
@@ -1718,7 +1718,7 @@ public sealed class M0018FocusedTests
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "YADG.md"),
-            $"---\nyadg:\n  version: 1\npresentations:\n  - id: overview\n    template: {templateRelative}\n    sources:\n      - slides.md\n    output: overview.pptx\n  - id: details\n    template: {templateRelative}\n    sources:\n      - slides.md\n    output: details.pptx\n---\n"
+            $"---\n{{\"version\":2,\"presentation\":{{\"artifacts\":[{{\"id\":\"overview\",\"template\":\"{templateRelative}\",\"sources\":[\"slides.md\"],\"output\":\"overview.pptx\"}},{{\"id\":\"details\",\"template\":\"{templateRelative}\",\"sources\":[\"slides.md\"],\"output\":\"details.pptx\"}}]}}}}\n---\n"
         );
 
         var outputDirectory = Path.Combine(fixture.Root, "YadgPresentations");
@@ -1763,7 +1763,7 @@ public sealed class M0018FocusedTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\npresentations:\n  - id: overview\n    template: YadgTemplates/broken.pptx\n    sources:\n      - slides.md\n    output: overview.pptx\n---\n"
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"report\",\"template\":\"YadgTemplates/report.docx\",\"sources\":[\"document.md\"],\"output\":\"report.docx\"}]},\"presentation\":{\"artifacts\":[{\"id\":\"overview\",\"template\":\"YadgTemplates/broken.pptx\",\"sources\":[\"slides.md\"],\"output\":\"overview.pptx\"}]}}\n---\n"
         );
 
         var docxOutput = Path.Combine(workspace.Root, "YadgPreWords", "report.docx");

@@ -1,5 +1,7 @@
 # Template Styles and List Presentation Specification
 
+> **Current YADG 2.0 contract:** DOCX metadata is JSON version 2, and style inspection is `yadg document inspect styles`. See the [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md).
+
 ## Status
 
 Authoritative for YADG 1.1 template style discovery, style selector resolution, inline-code style binding, and list presentation.
@@ -30,7 +32,7 @@ YADG therefore treats style IDs as an implementation identifier and user-visible
 YADG 1.1 adds:
 
 ```text
-yadg inspect styles [--workspace <path>] [--template <filename.docx>]
+yadg document inspect styles [--workspace <path>] [--config <file>] [--template <filename.docx>]
 ```
 
 Without `--template`, inspect all top-level `YadgTemplates/*.docx`.
@@ -80,7 +82,7 @@ An exact internal ID match wins before UI-name/alias matching to preserve 1.0 te
 
 Aliases are read from the Word style definition using WordprocessingML alias semantics; YADG does not parse UI display strings heuristically.
 
-Diagnostics for failed/ambiguous selectors tell the user to run `yadg inspect styles`.
+Diagnostics for failed/ambiguous selectors tell the user to run `yadg document inspect styles`.
 
 Style selectors do not use substring/fuzzy matching.
 
@@ -109,33 +111,14 @@ Nested lists use the existing ordered/unordered paragraph role and the correspon
 
 ## Front-matter compatibility
 
-Template front matter remains schema version 1.
+DOCX template metadata uses JSON schema version 2 under M0029.
 
 The existing style/prototype syntax is additively extended.
 
 Conceptual example:
 
-```yaml
-version: 1
-
-styles:
-  headings:
-    1: "Heading 1"
-    2: "Heading 2"
-  lists:
-    unordered: "List Bullet 2"
-    ordered: "List Number"
-  generatedTable: "Table Grid"
-  caption: "Caption"
-  codeInline: "Code"
-  blockquote: "Quote"
-  codeBlock: "HTML Preformatted"
-
-prototypes:
-  figureCaption: figure-caption
-  tableCaption: table-caption
-  unorderedListItem: bullet-item
-  orderedListItem: number-item
+```json
+{"version":2,"styles":{"headings":{"1":"Heading 1","2":"Heading 2"},"lists":{"unordered":"List Bullet 2","ordered":"List Number"},"generatedTable":"Table Grid","caption":"Caption","codeInline":"Code","blockquote":"Quote","codeBlock":"HTML Preformatted"},"prototypes":{"figureCaption":"figure-caption","tableCaption":"table-caption","unorderedListItem":"bullet-item","orderedListItem":"number-item"}}
 ```
 
 Existing raw IDs such as `Heading1`, `ListBullet`, and `TableGrid` remain valid when those IDs exist.
@@ -256,7 +239,7 @@ List style '<x>' does not resolve to a valid numbering definition.
 It must explain:
 
 - style ID vs UI name vs aliases;
-- how to run `yadg inspect styles`;
+- how to run `yadg document inspect styles`;
 - why renaming a style in Word may not change its internal ID;
 - why Word may show a gallery/list choice that is not a concrete usable paragraph style;
 - how to configure the actual display name/alias;
@@ -285,4 +268,8 @@ M0012 did not:
 
 Styles are one mechanism under the common template-example model. `docs/specs/TEMPLATE-PRESENTATION.md` governs strict/YOLO role resolution and deterministic related-resource selection. `docs/specs/AUTHORING-RESILIENCE.md` governs explicit recoveries, visible degradation diagnostics, renderer substitution, and fatal boundaries. Prior strict style/list requirements in this document continue to define strict mode; they do not prohibit the specifically authorized YOLO built-in examples.
 
-Use `yadg inspect template` to see role resolution and safe fallback previews. `inspect styles` remains the concrete style inventory.
+Use `yadg document inspect template` to see role resolution and safe fallback previews. `document inspect styles` remains the concrete style inventory.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

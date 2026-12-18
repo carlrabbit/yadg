@@ -1,5 +1,7 @@
 # Template Presentation Specification
 
+> **Current YADG 2.0 contract:** DOCX metadata is JSON version 2. Its accepted marker, style and prototype semantics are detailed in the [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md).
+
 ## Status
 
 Authoritative for YADG 1.1 template-presentation resolution after M0012 corrections.
@@ -312,7 +314,7 @@ unordered-list
     builtin: builtin:unordered-list-v1
 ```
 
-Raw style inventory remains the job of `yadg inspect styles`.
+Raw style inventory remains the job of `yadg document inspect styles`.
 
 ## Human location context
 
@@ -358,3 +360,7 @@ These corrections remove contradictory duplicate resolution logic; they do not m
 ## Non-goals
 
 This specification does not create a GUI template editor or make fallback examples a substitute for production template design.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

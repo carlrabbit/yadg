@@ -1,5 +1,7 @@
 # Authoring Resilience and YOLO Mode Specification
 
+> **Current YADG 2.0 contract:** Artifact selection and source ownership are explicit and domain-local. Earlier implicit-discovery behavior is superseded by the [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md).
+
 ## Status
 
 Authoritative for YADG 1.1 resilience after M0012 corrections.
@@ -257,3 +259,7 @@ An unresolved or non-rendered Markdown fragment target under YOLO keeps the exac
 ## M0024 native graphics target
 
 M0024 native graphics presentation recovery is warning-only and available in normal mode. Structural/identity/data syntax errors, unsafe SVG and fatal graphics failures remain fatal even in YOLO; no silent omission or substitution of the entire figure. See [native graphics grammar and corrections](NATIVE-GRAPHICS.md). This does not change ordinary Markdown, DiagramForge or other YOLO behavior.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

@@ -1,33 +1,28 @@
+YADG 2.0 declares named decks under `presentation.artifacts` in schema-v2 JSON. Presentation commands operate independently from document authoring. See [Migrating to YADG 2.0](MIGRATING-TO-2.0.md).
+
 # PowerPoint presentations
 
 YADG can create editable PowerPoint decks from Markdown and a prepared `.pptx` template. The template owns slide geometry, styling, static artwork and formatting examples. Markdown owns slide order, titles and content.
 
 ## Configure named decks
 
-For a new presentation-only workspace, follow [the starter walkthrough](GETTING-STARTED.md#presentation-only-and-mixed-workspaces). `init` creates a DOCX-oriented starter `content.md`; remove it if unused, or replace its contents with slides and declare it as a deck source. Unassigned Markdown is discovered for DOCX.
+For a new presentation-only workspace, use `yadg init --format presentation` or follow [the starter walkthrough](GETTING-STARTED.md#presentation-only-and-mixed-workspaces). Only explicitly declared sources are read in either domain.
 
-Add a `presentations` sequence to `YADG.md`. Each entry has a unique `id`, a PPTX `template` under `YadgTemplates/`, an ordered non-empty list of Markdown `sources`, and a unique `.pptx` output basename.
+Add a `presentation.artifacts` array to the JSON front matter in `YADG.md`. Each entry has a unique `id`, a PPTX `template`, an ordered non-empty list of Markdown `sources`, and a unique `.pptx` output basename.
 
-```yaml
+```json
 ---
-yadg:
-  version: 1
-presentations:
-  - id: overview
-    template: YadgTemplates/corporate.pptx
-    sources:
-      - slides/overview.md
-      - slides/results.md
-    output: overview.pptx
-  - id: technical
-    template: YadgTemplates/corporate.pptx
-    sources:
-      - slides/technical.md
-    output: technical.pptx
+{
+  "version": 2,
+  "presentation": { "artifacts": [
+    { "id": "overview", "template": "YadgTemplates/corporate.pptx", "sources": ["slides/overview.md", "slides/results.md"], "output": "overview.pptx" },
+    { "id": "technical", "template": "YadgTemplates/corporate.pptx", "sources": ["slides/technical.md"], "output": "technical.pptx" }
+  ] }
+}
 ---
 ```
 
-Sources and templates may be shared between named decks. Presentation sources are excluded from DOCX source discovery. `yadg check --list` includes the declared deck IDs, templates, ordered source paths and outputs. `yadg check` validates every configured deck; `yadg build` builds every deck and replaces the complete `YadgPresentations/*.pptx` result set after all decks succeed. DOCX, PDF and presentation outputs use separate result sets. `render` and `publish` remain DOCX-only.
+Sources and templates may be shared between named decks. `yadg presentation check --all` validates every configured deck; `yadg presentation build --all` builds every deck and replaces the complete `YadgPresentations/*.pptx` result set after all decks succeed. `yadg presentation publish` publishes declared PPTX artifacts. Root `check`, `build`, and `publish` run document operations first and presentation operations second.
 
 ## Author slides
 
@@ -94,7 +89,7 @@ yadg presentation build --template ./templates/corporate.pptx --source ./slides/
 
 Pass one template and one or more ordered sources. `check` does not accept `--output`; `build` requires one. Direct build writes only the named file and preserves an existing output if validation or generation fails.
 
-An optional explicit `--config authoring.yaml` enables schema-v1 authoring settings, values, diagram auto-detection, the DiagramForge theme and native graphics theme. Direct commands do not read an ambient `YADG.md`. See [Configuration](CONFIGURATION.md) for the allowed roots and path behavior. `--yolo` enables only the documented invocation-local recoveries.
+An optional explicit `--config authoring.json` supplies version 2 JSON settings, values, diagram auto-detection, the DiagramForge theme and native graphics theme. Direct commands do not read an ambient `YADG.md`. See [Configuration](CONFIGURATION.md) for the allowed roots and path behavior. `--yolo` enables only the documented invocation-local recoveries.
 
 For a configured workspace, select one declared deck without checking unrelated deck inputs:
 

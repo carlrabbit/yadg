@@ -1128,10 +1128,10 @@ public sealed class M0026UserSvgTests
         main.Document = new Document(
             new Body(
                 new Paragraph(new Run(new Text("{{yadg:frontmatter}}"))),
-                new Paragraph(new Run(new Text("version: 1"))),
-                new Paragraph(new Run(new Text("styles:"))),
-                new Paragraph(new Run(new Text("  headings:"))),
-                new Paragraph(new Run(new Text("    9: MissingSelector"))),
+                new Paragraph(new Run(new Text("{\"version\":2,"))),
+                new Paragraph(new Run(new Text("\"styles\":{\"headings\":{"))),
+                new Paragraph(new Run(new Text("\"9\":\"MissingSelector\"}"))),
+                new Paragraph(new Run(new Text("}}"))),
                 new Paragraph(new Run(new Text("{{/yadg:frontmatter}}"))),
                 new Paragraph(new Run(new Text("{{section:deep}}"))),
                 new SectionProperties(new PageSize { Width = 12240, Height = 15840 })

@@ -174,7 +174,7 @@ public sealed class M0007IntegrationTests
 
             Directory.CreateDirectory(Path.Combine(root, "YadgTemplates"));
             Directory.CreateDirectory(Path.Combine(root, "YadgPreWords"));
-            File.WriteAllText(Path.Combine(root, "YADG.md"), "Notes");
+            File.WriteAllText(Path.Combine(root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"prepared\",\"template\":\"YadgTemplates/prepared.docx\",\"sources\":[\"content.md\"],\"output\":\"prepared.docx\"}]}}\n---\n");
             File.WriteAllText(Path.Combine(root, "content.md"), markdown);
 
             CreateTemplate(

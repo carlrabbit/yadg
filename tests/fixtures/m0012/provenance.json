@@ -6,9 +6,9 @@
       "application": "Microsoft Word",
       "version": "16.0.20326.20158",
       "platform": "Microsoft Windows NT 10.0.26200.0",
-      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word",
+      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word; M0029 migrated only the marked front matter payload from YAML v1 to strict JSON v2.",
       "date": "2026-09-29T06:33:54.2245958+02:00",
-      "sha256": "9C4B36E7AED2412352A05CCC90936C68A298C47F99A25745A7FCEB9925902241",
+      "sha256": "BEA1755C6F3F21010ACC09FB9D6C20B111EEC3873C03BC78A13596C4FBA8ACE8",
       "synthetic": true,
       "nonConfidential": true
     },
@@ -18,9 +18,9 @@
       "application": "Microsoft Word",
       "version": "16.0.20326.20158",
       "platform": "Microsoft Windows NT 10.0.26200.0",
-      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word",
+      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word; M0029 migrated only the marked front matter payload from YAML v1 to strict JSON v2.",
       "date": "2026-09-29T06:33:54.9441384+02:00",
-      "sha256": "0C9AEF0DD889103063DA6EA27C83793B40135886C6AE1388727CDE2F6AC3E94A",
+      "sha256": "915CE96693882D6BEFB97BDECFC55223148D41892E9D1479423DA5021A95BD79",
       "synthetic": true,
       "nonConfidential": true
     },
@@ -30,9 +30,9 @@
       "application": "Microsoft Word",
       "version": "16.0.20326.20158",
       "platform": "Microsoft Windows NT 10.0.26200.0",
-      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word",
+      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word; M0029 migrated only the marked front matter payload from YAML v1 to strict JSON v2.",
       "date": "2026-09-29T06:33:55.5777419+02:00",
-      "sha256": "BF06BE35055102A48CB70ECFC2762E0A1E5D1731B7B585839030EFEE9C12DFE9",
+      "sha256": "DBEFCB89FD6BCCF39DF4F4653C7A3DF266ED19BBE8710B9394EA0337D217BF0A",
       "synthetic": true,
       "nonConfidential": true
     },
@@ -42,9 +42,9 @@
       "application": "Microsoft Word",
       "version": "16.0.20326.20158",
       "platform": "Microsoft Windows NT 10.0.26200.0",
-      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word",
+      "method": "Created as a new blank document and authored through the Microsoft Word COM document model, then saved as DOCX by Word; M0029 migrated only the marked front matter payload from YAML v1 to strict JSON v2.",
       "date": "2026-09-29T06:33:56.2265094+02:00",
-      "sha256": "B91A10972A062A64D4E3D1AA0B421C9C7CED74C90F51E497C873EEBA4103A12A",
+      "sha256": "50522CAA3457FF90A123B85ABE1B987BDA2016853E43D16543569728A64A4638",
       "synthetic": true,
       "nonConfidential": true
     }

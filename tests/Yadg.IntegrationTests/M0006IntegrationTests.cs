@@ -15,7 +15,7 @@ public sealed class M0006IntegrationTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\nvalues:\n  architecture: \"workspace fact\"\n  Owner: \"upper\"\n  owner: \"lower\"\n---\nThis note is not document source."
+            "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"values\",\"template\":\"YadgTemplates/values.docx\",\"sources\":[\"content.md\"],\"output\":\"values.docx\"}]},\"values\":{\"architecture\":\"workspace fact\",\"Owner\":\"upper\",\"owner\":\"lower\"}}\n---\nThis note is not document source."
         );
 
         File.WriteAllText(
@@ -52,13 +52,13 @@ public sealed class M0006IntegrationTests
     public void Front_matter_rejects_the_declared_invalid_forms()
     {
         string[] invalid = [
-            "---\nyadg:\n  version: 1\nvalues:\n  owner: value",
-            "---\nyadg:\n  version: 2\n---",
-            "---\nyadg:\n  version: 1\n  extra: x\n---",
-            "---\nyadg:\n  version: 1\nvalues:\n  owner: x\n  owner: y\n---",
-            "---\nyadg:\n  version: 1\nvalues:\n  1owner: x\n---",
-            "---\nyadg:\n  version: 1\nvalues:\n  owner: 42\n---",
-            "---\nyadg:\n  version: 1\nvalues:\n  owner: |\n    multiline\n---",
+            "---\n{\"version\":2,\"values\":{\"owner\":\"value\"}}",
+            "---\n{\"version\":1}\n---",
+            "---\n{\"version\":2,\"extra\":\"x\"}\n---",
+            "---\n{\"version\":2,\"values\":{\"owner\":\"x\",\"owner\":\"y\"}}\n---",
+            "---\n{\"version\":2,\"values\":{\"1owner\":\"x\"}}\n---",
+            "---\n{\"version\":2,\"values\":{\"owner\":42}}\n---",
+            "---\n{\"version\":2,\"values\":{\"owner\":\"multi\\nline\"}}\n---",
             "---\nyadg: &root\n  version: 1\n---"
         ];
 
@@ -137,13 +137,13 @@ public sealed class M0006IntegrationTests
 
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
-            "---\nyadg:\n  version: 1\nvalues:\n  owner: 42\n---\nNotes"
+            "---\n{\"version\":2,\"values\":{\"owner\":42}}\n---\nNotes"
         );
 
         var invalid = RunCli(workspace.Root, "check");
 
         Assert.NotEqual(0, invalid.ExitCode);
-        Assert.Contains("YADG-VALUES-011", invalid.Output);
+        Assert.Contains("YADG-CONFIG-021", invalid.Output);
         Assert.Equal("sentinel", File.ReadAllText(output));
     }
 
@@ -186,7 +186,7 @@ public sealed class M0006IntegrationTests
 
             File.WriteAllText(
                 Path.Combine(root, "YADG.md"),
-                "---\nyadg:\n  version: 1\nvalues:\n  document-version: \"2.3\"\n  reporting-date: \"2026-09-30\"\n  owner: \"Liquidity Risk\"\n  literal: \"{{value:owner}}\"\n  empty: \"\"\n---\n# Human notes\nThis is not source content."
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"values\",\"template\":\"YadgTemplates/values.docx\",\"sources\":[\"content.md\"],\"output\":\"values.docx\"}]},\"values\":{\"document-version\":\"2.3\",\"reporting-date\":\"2026-09-30\",\"owner\":\"Liquidity Risk\",\"literal\":\"{{value:owner}}\",\"empty\":\"\"}}\n---\n# Human notes\nThis is not source content."
             );
 
             File.WriteAllText(Path.Combine(root, "content.md"), "A source paragraph.");

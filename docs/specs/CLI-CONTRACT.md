@@ -1,5 +1,7 @@
 # CLI contract
 
+> **Current YADG 2.0 command contract:** The [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) supersedes this document's earlier root inspection, schema-v1, and implicit-discovery rules. Use `document inspect styles/template`; no root inspection alias remains.
+
 ## Status and scope
 
 Authoritative cross-cutting command/process contract introduced by M0021 Amendment A1. Applies to the distributed `yadg` .NET tool and development invocations of the same CLI. Command-specific semantics remain in AUTHORING-EXPERIENCE, CROSS-FORMAT-AUTHORING, PRESENTATION-AUTHORING, RENDERING and PUBLISHING and their applicable specializations; the M0021 DiagramForge migration takes precedence over retired Mermaid references. This specification resolves the CLI-tool profile gaps recorded in YADG PR 23; it is not a request for a new command architecture or a structured-output API.
@@ -83,3 +85,7 @@ M0024 adds standalone native graphics preview under the existing CLI conventions
 ## Graphics preview specialization (M0024)
 
 The command-specific source selection, configuration isolation, output path/commit boundary, diagnostics and cooperative cancellation rules for `graphics preview` are specified in [native graphics integration](native-graphics-integration.md). The common invocation and stream/exit rules remain in force.
+
+## YADG 2.0 domain migration
+
+M0029 introduces the breaking independent-domain, explicit-artifact and schema-v2 JSON contract. This contract supersedes earlier version-1 YAML, implicit source-discovery, root inspection, and downstream DOCX-only statements in this document. See [M0029 domain and CLI contract](M0029-DOMAIN-CLI-V2.md) and [the manual migration guide](../user/MIGRATING-TO-2.0.md).

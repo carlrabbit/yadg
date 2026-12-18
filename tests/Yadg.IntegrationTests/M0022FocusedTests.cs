@@ -19,7 +19,7 @@ public sealed class M0022FocusedTests
         var init = RunCli(root.Path, "init", "--example", "--workspace", target);
 
         Assert.Equal(0, init.ExitCode);
-        Assert.Contains("Initialized example workspace", init.Output, StringComparison.Ordinal);
+        Assert.Contains("Initialized all example workspace", init.Output, StringComparison.Ordinal);
         Assert.Contains("yadg check --list", init.Output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(target, "YADG.md")));
         Assert.True(File.Exists(Path.Combine(target, "YadgTemplates", "report.docx")));
@@ -28,8 +28,8 @@ public sealed class M0022FocusedTests
 
         var config = File.ReadAllText(Path.Combine(target, "YADG.md"));
 
-        Assert.Contains("graphics:", config, StringComparison.Ordinal);
-        Assert.Contains("theme: light", config, StringComparison.Ordinal);
+        Assert.Contains("\"graphics\"", config, StringComparison.Ordinal);
+        Assert.Contains("\"theme\": \"light\"", config, StringComparison.Ordinal);
 
         var atlas = File.ReadAllText(Path.Combine(target, "chapters", "10-diagram-atlas.md"));
 
@@ -239,7 +239,7 @@ public sealed class M0022FocusedTests
         var result = RunCli(root.Path, "init", "--workspace", target);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.Contains("Initialized workspace", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Initialized document workspace", result.Output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(target, "YADG.md")));
         Assert.True(File.Exists(Path.Combine(target, "content.md")));
         Assert.True(Directory.Exists(Path.Combine(target, "YadgTemplates")));

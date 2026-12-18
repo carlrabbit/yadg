@@ -2,13 +2,14 @@
 
 ## Start with `check`
 
-Run:
+Run the domain check relevant to your artifact:
 
 ```powershell
-yadg check --list
+yadg document check --workspace . --list
+yadg presentation check --workspace . --all
 ```
 
-This validates the workspace and shows what YADG discovered.
+These commands validate only the explicitly declared artifacts in the selected domain. Unassigned Markdown is ignored.
 
 Strict errors fail the command. Warnings do not.
 
@@ -27,7 +28,7 @@ yadg template repair overview.pptx --layout image-text --output overview.repaire
 
 Do not combine `--output` and `--dry-run`. An existing valid no-op copy remains unchanged. Repair can fail on ambiguity or insufficient geometry rather than overwrite existing material.
 
-## Find a Markdown/YAML error
+## Find a Markdown/JSON error
 
 Source diagnostics use workspace-relative paths and one-based line/column when a concrete location is available.
 
@@ -54,7 +55,7 @@ Use the `near:` text in Word Find.
 For deeper inspection:
 
 ```powershell
-yadg inspect template
+yadg document inspect
 ```
 
 ## Diagnose a render stall
@@ -74,7 +75,7 @@ The trace is only printed for that invocation; YADG does not create a persistent
 Run:
 
 ```powershell
-yadg inspect styles
+yadg document inspect
 ```
 
 Word distinguishes:
@@ -103,8 +104,8 @@ A paragraph style name does not necessarily imply real list numbering.
 Use:
 
 ```powershell
-yadg inspect styles
-yadg inspect template
+yadg document inspect
+yadg document inspect
 ```
 
 Then either:
@@ -323,7 +324,7 @@ YADG treats the explicitly selected local workspace as trusted.
 
 An ordinary file is not rejected just because it is a symlink/reparse point.
 
-Recursive Markdown discovery does not follow linked child directories, which avoids loops/duplicate traversal.
+Configured templates and Markdown source paths are resolved explicitly and must remain inside the workspace. YADG does not recursively discover files or follow unassigned directories.
 
 A Windows account not permitted to create symlinks is not missing a YADG runtime prerequisite.
 
@@ -367,9 +368,8 @@ Check:
 
 Without `--publish-path`, verify:
 
-```yaml
-publish:
-  path: ./Published
+```json
+{"version":2,"document":{"publish":{"path":"./Published/Documents"}},"presentation":{"publish":{"path":"./Published/Presentations"}}}
 ```
 
 in `YADG.md`.

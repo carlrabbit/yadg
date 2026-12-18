@@ -121,12 +121,12 @@ public sealed class M0005IntegrationTests
         var word = RunCli(workspace.Root, "render", "--renderer", "word");
 
         Assert.NotEqual(0, word.ExitCode);
-        Assert.Contains("YADG-WORD-003", word.Output);
+        Assert.Contains("YADG-DOC-SELECT-002", word.Output);
 
         var missing = RunCli(workspace.Root, "render");
 
         Assert.NotEqual(0, missing.ExitCode);
-        Assert.Contains("YADG-RENDER-003", missing.Output);
+        Assert.Contains("YADG-DOC-SELECT-002", missing.Output);
     }
 
     private static string Run(
@@ -189,7 +189,15 @@ public sealed class M0005IntegrationTests
         {
             var workspace = Empty();
 
-            CreateAuthoredDocx(Path.Combine(workspace.Root, "YadgPreWords", "review.docx"));
+            var input = Path.Combine(workspace.Root, "YadgPreWords", "review.docx");
+            CreateAuthoredDocx(input);
+            Directory.CreateDirectory(Path.Combine(workspace.Root, "YadgTemplates"));
+            File.Copy(input, Path.Combine(workspace.Root, "YadgTemplates", "review.docx"));
+            File.WriteAllText(Path.Combine(workspace.Root, "content.md"), "not read by render");
+            File.WriteAllText(
+                Path.Combine(workspace.Root, "YADG.md"),
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"review\",\"template\":\"YadgTemplates/review.docx\",\"sources\":[\"content.md\"],\"output\":\"review.docx\"}]}}\n---\nSynthetic renderer workspace."
+            );
             return workspace;
         }
 

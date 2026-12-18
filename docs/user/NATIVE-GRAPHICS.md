@@ -39,10 +39,10 @@ In an initialized workspace, place the fence in an ordinary document source or a
 
 ```powershell
 yadg graphics preview --source capacity.md --workspace . --output capacity.svg
-yadg graphics preview --source capacity.md --config authoring.yaml --output capacity.svg
+yadg graphics preview --source capacity.md --config authoring.json --output capacity.svg
 ```
 
-These are alternatives, not successive mandatory operations. `--workspace` selects an existing workspace's `YADG.md` only; it does not discover sources or require valid templates. `--config` selects plain direct YAML. Do not combine them. Without either, preview never reads ambient YADG.md. Explicit source, config, workspace and output paths resolve from the caller's working directory; the theme path resolves relative to the selected configuration file. Omit `--id` only when exactly one graphic fence exists in the source file. IDs are case-sensitive; the selected fence's body is rendered, while recognized fence metadata and ID uniqueness in that file are still checked. See [CLI behavior](COMMAND-LINE.md#preview-a-native-graphic).
+These are alternatives, not successive mandatory operations. `--workspace` reads the named workspace's `YADG.md`; it does not discover sources or require valid templates. `--config` selects a plain schema-v2 JSON file. Do not combine them. Without either, preview never reads ambient YADG.md. Explicit source, config, workspace and output paths resolve from the caller's working directory; the theme path resolves relative to the selected configuration file. Omit `--id` only when exactly one graphic fence exists in the source file. IDs are case-sensitive; the selected fence's body is rendered, while recognized fence metadata and ID uniqueness in that file are still checked. See [CLI behavior](COMMAND-LINE.md#preview-a-native-graphic).
 
 ## 2. Source grammar
 
@@ -585,13 +585,10 @@ connect records.status -> decision.left {via="entry exit"}
 
 ## 6. Themes and styles
 
-The independent native graphics theme is selected once per configuration. Set the following in a workspace's YAML front matter, or in a plain direct YAML file named authoring.yaml:
+The independent native graphics theme is selected once per configuration. Set this in workspace JSON front matter or a plain direct JSON file:
 
-```yaml
-yadg:
-  version: 1
-graphics:
-  theme: dark
+```json
+{"version":2,"graphics":{"theme":"dark"}}
 ```
 
 Use `light` (default), `dark`, or a relative local JSON path such as `themes/technical.json`. No per-fence theme selector or automatic dark-mode detection. The light and dark presets change colors, not layout geometry. The canvas is a solid graphic background by default. A custom theme may alter typography and therefore sizes.
@@ -629,16 +626,13 @@ For a custom theme, create `themes/technical.json` relative to the direct config
 }
 ```
 
-Save this as `authoring.yaml` in that directory:
+Save this as `authoring.json` in that directory:
 
-```yaml
-yadg:
-  version: 1
-graphics:
-  theme: themes/technical.json
+```json
+{"version":2,"graphics":{"theme":"themes/technical.json"}}
 ```
 
-Then preview the quickstart with `yadg graphics preview --source capacity.md --config authoring.yaml --output capacity-custom.svg`. JSON uses case-sensitive camelCase fields; required version 1, optional base, palette, canvasFill, typography, defaults, routing and styles. Valid patches merge by named entry/property; arrays replace as a whole. No theme imports, chaining, remote resources, null-removal or CSS. Invalid presentation entries fall back with warnings. Missing/invalid themes and unsafe paths recover to the applicable built-in theme without accessing an escaping path. General malformed YAML/configuration is still an error. DiagramForge uses its own separate theme and different error policy.
+Then preview the quickstart with `yadg graphics preview --source capacity.md --config authoring.json --output capacity-custom.svg`. Theme JSON uses case-sensitive camelCase fields; required version 1, optional base, palette, canvasFill, typography, defaults, routing and styles. Valid patches merge by named entry/property; arrays replace as a whole. No theme imports, chaining, remote resources, null-removal or CSS. Invalid presentation entries fall back with warnings. Missing/invalid themes and unsafe paths recover to the applicable built-in theme without accessing an escaping path. Malformed workspace/direct configuration JSON is an error. DiagramForge uses its own separate theme and different error policy.
 
 ## 7. Word and PowerPoint placement
 

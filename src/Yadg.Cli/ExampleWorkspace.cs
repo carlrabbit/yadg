@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Yadg.Cli;
 
 // `yadg init --example` (M0022 AC-01): extracts the finite, versioned example workspace embedded in this package. Resource
@@ -50,9 +52,22 @@ internal static class ExampleWorkspace
         get; set;
     }
 
-    public static void Initialize(string root, Action fail)
+    public static void Initialize(string root, Action fail) => Initialize(root, "all", fail);
+
+    public static void Initialize(string root, string format, Action fail)
     {
-        var conflicts = OwnedRoots.Where(name => EntryExists(Path.Combine(root, name))).ToArray();
+        var files = format switch
+        {
+            "document" => Files.Where(path => path == "YADG.md" || path.StartsWith("YadgTemplates/report", StringComparison.Ordinal)
+                || path.StartsWith("chapters/", StringComparison.Ordinal) || path.StartsWith("images/", StringComparison.Ordinal)
+                || path.StartsWith("themes/", StringComparison.Ordinal)).ToArray(),
+            "presentation" => Files.Where(path => path == "YADG.md" || path.StartsWith("YadgTemplates/overview", StringComparison.Ordinal)
+                || path.StartsWith("slides/", StringComparison.Ordinal) || path.StartsWith("images/", StringComparison.Ordinal)
+                || path.StartsWith("themes/", StringComparison.Ordinal)).ToArray(),
+            _ => Files
+        };
+        var roots = files.Select(path => path.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var conflicts = roots.Where(name => EntryExists(Path.Combine(root, name))).ToArray();
 
         if (conflicts.Length > 0)
         {
@@ -75,7 +90,7 @@ internal static class ExampleWorkspace
 
             var assembly = typeof(ExampleWorkspace).Assembly;
 
-            foreach (var relative in Files)
+            foreach (var relative in files)
             {
                 var target = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
 
@@ -92,6 +107,17 @@ internal static class ExampleWorkspace
                 created.Add(target);
                 resource.CopyTo(output);
             }
+
+            if (format is "document" or "presentation")
+            {
+                var markerPath = Path.Combine(root, "YADG.md");
+                var marker = File.ReadAllText(markerPath);
+                var lines = marker.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+                var closing = Array.FindIndex(lines, 1, line => line == "---");
+                var json = JsonNode.Parse(string.Join("\n", lines.Skip(1).Take(closing - 1)))!;
+                json.AsObject().Remove(format == "document" ? "presentation" : "document");
+                File.WriteAllText(markerPath, "---\n" + json.ToJsonString(new() { WriteIndented = true }) + "\n---\n" + string.Join("\n", lines.Skip(closing + 1)));
+            }
         }
         catch (Exception ex)
         {
@@ -106,7 +132,7 @@ internal static class ExampleWorkspace
         }
 
         Console.WriteLine(
-            $"Initialized example workspace at {root} ({Files.Length} files).\n" +
+            $"Initialized {format} example workspace at {root} ({files.Length} files).\n" +
             "Next steps: run yadg check --list to review the discovered documents, then yadg check for strict validation and yadg build for the authored DOCX and presentation.\n" +
             "For Word finalization run yadg render --renderer word; for LibreOffice run yadg render --renderer libreoffice. Rendering and presentation builds write only the owned output folders.\n" +
             "Edit YADG.md, chapters, slides, images and themes; keep YadgTemplates in sync with your content."

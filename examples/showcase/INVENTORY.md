@@ -49,8 +49,8 @@ Status key:
 
 | Capability | Authority | Where it is demonstrated | Status |
 |---|---|---|---|
-| Named deck configuration (`presentations:`) | PRESENTATION-AUTHORING | `YADG.md` (`overview`) | Demonstrated |
-| Deck sources excluded from DOCX discovery | CROSS-FORMAT-AUTHORING | `slides/overview.md` is declared as a deck source; `yadg check --list` shows it only under Presentations | Demonstrated |
+| Named deck configuration (`presentation.artifacts`) | PRESENTATION-AUTHORING | `YADG.md` (`overview`) | Demonstrated |
+| Explicit domain source assignment | CROSS-FORMAT-AUTHORING | `slides/overview.md` is declared as a presentation source; domain `check --list` reports declared inputs only | Demonstrated |
 | Sixteen standard layouts | PRESENTATION-AUTHORING (layout catalog) | `slides/overview.md` (table below); all sixteen selectors are used across 20 slides; the template carries one `{{slide:<layout>}}` prototype for each | Demonstrated |
 | Typed text regions with nested bullet lists (AC-10) | PRESENTATION-AUTHORING | Two-level bullet list on the `content` slide (`Run yadg check --list.` and `Run yadg build.`, each with a nested item); the template bullet prototype is matched by level | Demonstrated |
 | Native editable tables | PRESENTATION-AUTHORING | Two tables on the `table` and `table-text` slides | Demonstrated |
@@ -94,7 +94,7 @@ All sixteen selectors in the catalog are used across seventeen slides; the reusa
 | `yadg build` | COMMAND-LINE | Authored DOCX in `YadgPreWords` and PPTX in `YadgPresentations` | Demonstrated |
 | `yadg render --renderer word` | RENDERING | Word finalization of the authored DOCX | Demonstrated |
 | `yadg render --renderer libreoffice`, with explicit `soffice.exe` and `--verbose` | RENDERING, TROUBLESHOOTING | Finalized DOCX and PDF; selected executable reported as the sibling `soffice.com` (issue 33) | Demonstrated |
-| `yadg inspect styles`, `yadg inspect template` | COMMAND-LINE | Named in `YADG.md`; see the verification record for the run | Described |
+| `yadg document inspect styles`, `yadg document inspect template` | COMMAND-LINE | Named in `YADG.md`; see the verification record for the run | Described |
 | `yadg publish` | COMMAND-LINE | Named in `YADG.md`; no destination configured | Described |
 | `--yolo` | COMMAND-LINE | Described as explicit recovery only | Described |
 

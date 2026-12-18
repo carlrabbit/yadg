@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -270,7 +271,7 @@ public static partial class WordAuthoring
 
         List<string> lines = [
             $"Template: {Path.GetFileName(templatePath)}",
-            $"frontmatter: {(metadata.Version == 1 ? "present (version 1)" : "absent; compatibility defaults")}"
+            $"frontmatter: {(metadata.Version == 2 ? "present (version 2)" : "absent; compatibility defaults")}"
         ];
 
         Dictionary<Paragraph, int> ordinals = new();
@@ -4513,7 +4514,7 @@ public static partial class WordAuthoring
         );
     }
 
-    private static TemplateMetadata ReadMetadata(
+    internal static TemplateMetadata ReadMetadata(
         Body body,
         string location,
         List<Diagnostic> diagnostics
@@ -4558,6 +4559,15 @@ public static partial class WordAuthoring
             };
         }
 
+        if (!TryTranslateMetadataJson(lines, location, diagnostics, out var metadataLines))
+        {
+            return TemplateMetadata.Defaults with
+            {
+                ControlParagraphs = controls
+            };
+        }
+
+        lines = metadataLines;
         Dictionary<string, string> styles = new(TemplateMetadata.Defaults.Styles, StringComparer.Ordinal);
         Dictionary<string, string> bindings = new(StringComparer.Ordinal);
         var state = "";
@@ -4586,9 +4596,9 @@ public static partial class WordAuthoring
 
             if (key == "version")
             {
-                if (!versionSeen && value != "1")
+                if (!versionSeen && value != "2")
                 {
-                    diagnostics.Add(new("YADG-FM-003", "Front matter version must be 1.", true, location));
+                    diagnostics.Add(new("YADG-FM-003", "Front matter version must be 2.", true, location));
                 }
                 else if (versionSeen)
                 {
@@ -4658,7 +4668,7 @@ public static partial class WordAuthoring
 
         if (!versionSeen)
         {
-            diagnostics.Add(new("YADG-FM-003", "Front matter must declare version: 1.", true, location));
+            diagnostics.Add(new("YADG-FM-003", "Front matter must declare version: 2.", true, location));
         }
 
         Dictionary<string, CaptionPrototype> prototypeMap = new(StringComparer.Ordinal);
@@ -4792,7 +4802,151 @@ public static partial class WordAuthoring
             }
         }
 
-        return new TemplateMetadata(1, styles, bindings, prototypeMap, controls) { ListItemPrototypes = listPrototypes };
+        return new TemplateMetadata(2, styles, bindings, prototypeMap, controls) { ListItemPrototypes = listPrototypes };
+    }
+
+    private static bool TryTranslateMetadataJson(
+        IReadOnlyList<string> lines,
+        string location,
+        List<Diagnostic> diagnostics,
+        out List<string> translated
+    )
+    {
+        translated = new();
+        JsonDocument? json = null;
+
+        try
+        {
+            json = JsonDocument.Parse(string.Join("\n", lines));
+            var root = json.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("DOCX front matter JSON root must be an object.");
+            }
+
+            if (WorkspaceJsonConfiguration.HasDuplicateProperties(root, out var duplicate))
+            {
+                throw new InvalidDataException($"Duplicate DOCX metadata property '{duplicate}'.");
+            }
+
+            EnsureObjectProperties(root, ["version", "styles", "prototypes"], "front matter");
+
+            if (!root.TryGetProperty("version", out var version)
+                || version.ValueKind != JsonValueKind.Number
+                || !version.TryGetInt32(out var number)
+                || number != 2)
+            {
+                throw new InvalidDataException("DOCX front matter must declare integer version 2.");
+            }
+
+            translated.Add("version: 2");
+
+            if (root.TryGetProperty("styles", out var styles))
+            {
+                if (styles.ValueKind != JsonValueKind.Object)
+                {
+                    throw new InvalidDataException("DOCX metadata 'styles' must be an object.");
+                }
+
+                EnsureObjectProperties(styles, ["headings", "lists", "generatedTable", "caption", "codeInline", "blockquote", "codeBlock"], "styles");
+                translated.Add("styles:");
+
+                if (styles.TryGetProperty("headings", out var headings))
+                {
+                    if (headings.ValueKind != JsonValueKind.Object)
+                    {
+                        throw new InvalidDataException("DOCX styles.headings must be an object.");
+                    }
+
+                    translated.Add("headings:");
+
+                    foreach (var item in headings.EnumerateObject())
+                    {
+                        if (!Regex.IsMatch(item.Name, "^[1-9]$"))
+                        {
+                            throw new InvalidDataException($"Unknown DOCX heading style level '{item.Name}'.");
+                        }
+
+                        translated.Add($"  {item.Name}: {Selector(item.Value, $"styles.headings.{item.Name}")}");
+                    }
+                }
+
+                if (styles.TryGetProperty("lists", out var lists))
+                {
+                    if (lists.ValueKind != JsonValueKind.Object)
+                    {
+                        throw new InvalidDataException("DOCX styles.lists must be an object.");
+                    }
+
+                    EnsureObjectProperties(lists, ["unordered", "ordered"], "styles.lists");
+                    translated.Add("lists:");
+
+                    foreach (var item in lists.EnumerateObject())
+                    {
+                        translated.Add($"  {item.Name}: {Selector(item.Value, $"styles.lists.{item.Name}")}");
+                    }
+                }
+
+                foreach (var name in new[] { "generatedTable", "caption", "codeInline", "blockquote", "codeBlock" })
+                {
+                    if (styles.TryGetProperty(name, out var selector))
+                    {
+                        translated.Add($"{name}: {Selector(selector, $"styles.{name}")}");
+                    }
+                }
+            }
+
+            if (root.TryGetProperty("prototypes", out var prototypes))
+            {
+                if (prototypes.ValueKind != JsonValueKind.Object)
+                {
+                    throw new InvalidDataException("DOCX metadata 'prototypes' must be an object.");
+                }
+
+                EnsureObjectProperties(prototypes, ["figureCaption", "tableCaption", "unorderedListItem", "orderedListItem"], "prototypes");
+                translated.Add("prototypes:");
+
+                foreach (var item in prototypes.EnumerateObject())
+                {
+                    translated.Add($"{item.Name}: {Selector(item.Value, $"prototypes.{item.Name}")}");
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException)
+        {
+            diagnostics.Add(new("YADG-FM-002", $"Invalid JSON DOCX front matter: {ex.Message}", true, location));
+            return false;
+        }
+        finally
+        {
+            json?.Dispose();
+        }
+
+        static string Selector(JsonElement element, string path)
+        {
+            if (element.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(element.GetString()))
+            {
+                throw new InvalidDataException($"DOCX metadata '{path}' must be a non-empty string.");
+            }
+
+            return System.Text.Json.JsonSerializer.Serialize(element.GetString());
+        }
+
+        static void EnsureObjectProperties(JsonElement element, string[] allowed, string path)
+        {
+            var allowedSet = allowed.ToHashSet(StringComparer.Ordinal);
+
+            foreach (var property in element.EnumerateObject())
+            {
+                if (!allowedSet.Contains(property.Name))
+                {
+                    throw new InvalidDataException($"Unknown DOCX metadata property '{path}.{property.Name}'.");
+                }
+            }
+        }
     }
 
     private static string LogicalText(OpenXmlElement element) =>

@@ -1371,7 +1371,7 @@ version: 1
             const string themeBytes = "{ \"version\": 1 }";
 
             File.WriteAllText(theme, themeBytes);
-            File.WriteAllText(config, "yadg:\n  version: 1\ngraphics:\n  theme: theme.svg\n");
+            File.WriteAllText(config, "{\"version\":2,\"graphics\":{\"theme\":\"theme.svg\"},\"graphicsPreview\":{\"source\":\"source.md\",\"id\":\"selected\"}}");
 
             var result = RunPreviewCli(
                 directory,

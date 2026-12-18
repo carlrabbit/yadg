@@ -178,7 +178,7 @@ public sealed class M0014FocusedTests
     public void Autodetection_is_opt_in_scoped_and_conservative()
     {
         var config = WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\ndiagrams:\n  autoDetect: true\n---\n",
+            "---\n{\"version\":2,\"diagrams\":{\"autoDetect\":true}}\n---\n",
             "YADG.md",
             new List<Diagnostic>()
         );
@@ -186,8 +186,8 @@ public sealed class M0014FocusedTests
         Assert.True(config.DiagramsAutoDetect);
 
         foreach (var invalidConfig in new[] {
-            "---\nyadg:\n  version: 1\ndiagrams:\n  autoDetect: maybe\n---",
-            "---\nyadg:\n  version: 1\ndiagrams:\n  other: true\n---"
+            "---\n{\"version\":2,\"diagrams\":{\"autoDetect\":\"maybe\"}}\n---",
+            "---\n{\"version\":2,\"diagrams\":{\"other\":true}}\n---"
         })
         {
             List<Diagnostic> diagnostics = new();
@@ -308,7 +308,7 @@ public sealed class M0014FocusedTests
 
         Directory.CreateDirectory(templates);
         File.Copy(fixture.Template, Path.Combine(templates, "template.docx"));
-        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\nyadg:\n  version: 1\n---\n");
+        File.WriteAllText(Path.Combine(fixture.Root, "YADG.md"), "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"diagram\",\"template\":\"YadgTemplates/template.docx\",\"sources\":[\"content.md\"],\"output\":\"template.docx\"}]}}\n---\n");
 
         File.WriteAllText(
             Path.Combine(fixture.Root, "content.md"),

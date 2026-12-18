@@ -38,13 +38,10 @@ Examples:
 ```powershell
 yadg graphics preview --source contracts.md --output contract.svg
 yadg graphics preview --workspace . --source docs/portfolio.md --id rates-correction --output .review/rates.svg
-yadg graphics preview --source docs/portfolio.md --id rates-correction --config preview.yml --output .review/rates-dark.svg
+yadg graphics preview --source docs/portfolio.md --id rates-correction --config preview.json --output .review/rates-dark.svg
 ```
-```yaml
-yadg:
-  version: 1
-graphics:
-  theme: dark
+```json
+{"version":2,"graphics":{"theme":"dark"}}
 ```
 
 No --template, --renderer, --renderer-path, --yolo, --watch, --open, interactive prompt, stdout SVG, PNG/PDF conversion, multiple outputs, cache, all-workspace export or browser automation. Ordinary recoverable presentation warnings already succeed in preview. Scope preview to new graphic fences; general DiagramForge/character-grid standalone preview can be considered later, without altering these semantics.

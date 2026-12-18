@@ -52,7 +52,7 @@ public sealed class M0009IntegrationTests
         List<Diagnostic> diagnostics = new();
 
         var values = WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\npublish:\n  path: ./Published\n---",
+            "---\n{\"version\":2,\"document\":{\"publish\":{\"path\":\"./Published\"}}}\n---",
             "YADG.md",
             diagnostics
         );
@@ -62,12 +62,12 @@ public sealed class M0009IntegrationTests
         diagnostics.Clear();
 
         WorkspaceValuesParser.Parse(
-            "---\nyadg:\n  version: 1\npublish:\n  other: ./Published\n---",
+            "---\n{\"version\":2,\"document\":{\"publish\":{\"other\":\"./Published\"}}}\n---",
             "YADG.md",
             diagnostics
         );
 
-        Assert.Contains(diagnostics, d => d.Code == "YADG-VALUES-007");
+        Assert.Contains(diagnostics, d => d.Code == "YADG-CONFIG-017");
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class M0009IntegrationTests
         var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
 
         Assert.Equal(0, process.ExitCode);
-        Assert.Contains("copied 1 finalized DOCX", output);
+        Assert.Contains("copied 1 declared finalized artifact", output);
         Assert.True(File.Exists(Path.Combine(fixture.Override, "final.docx")));
         Assert.False(Directory.Exists(Path.Combine(fixture.Root, "Configured")));
     }
@@ -485,7 +485,7 @@ public sealed class M0009IntegrationTests
 
             File.WriteAllText(
                 Path.Combine(Root, "YADG.md"),
-                "---\nyadg:\n  version: 1\npublish:\n  path: ./Configured\n---\n"
+                "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"final\",\"template\":\"YadgTemplates/template.docx\",\"sources\":[\"content.md\"],\"output\":\"final.docx\"}],\"publish\":{\"path\":\"./Configured\"}}}\n---\n"
             );
 
             File.WriteAllText(Path.Combine(Root, "content.md"), "# Content {#content}\n");

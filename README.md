@@ -2,7 +2,7 @@
 
 YADG is a template-first document authoring tool. Maintain semantic content in Markdown, configure workspace values and diagram themes in `YADG.md`, and keep layout and native structure in prepared DOCX and PPTX templates.
 
-YADG authors DOCX without Office, can finalize documents through Microsoft Word or LibreOffice, and explicitly publishes finalized DOCX files to a filesystem destination.
+YADG 2.0 authors independent named DOCX and PPTX artifacts from explicit Markdown source lists. Documents can be finalized through Microsoft Word or LibreOffice; publication copies only declared finalized artifacts.
 
 YADG also creates editable PowerPoint presentations from Markdown and prepared slide prototypes. See [PowerPoint presentations](https://github.com/carlrabbit/yadg/blob/main/docs/user/PRESENTATIONS.md) for named deck configuration, the sixteen layouts, template markers, and standalone commands.
 
@@ -29,18 +29,20 @@ yadg init
 
 `init` creates a documented `YADG.md`, starter `content.md` and an empty `YadgTemplates/`. For DOCX, add a prepared Word template at `YadgTemplates/report.docx` with the visible tag `{{content:introduction}}`, then author Markdown in `content.md`. For PPTX-only or mixed workspaces, follow [the presentation startup walkthrough](https://github.com/carlrabbit/yadg/blob/main/docs/user/GETTING-STARTED.md#presentation-only-and-mixed-workspaces). YADG uses visible text tags rather than Word content controls.
 
-For a complete worked example instead, run `yadg init --example --workspace <path>`. It extracts an offline example publication and briefing (DOCX and PPTX templates, 11 chapters, 20 slides, 22 DiagramForge atlas kinds, a native graphics atlas illustration and companion slide, and themes) that passes `yadg check` and builds with `yadg build`. Finalizing it still needs Word or LibreOffice. See [the example assets](https://github.com/carlrabbit/yadg/blob/main/examples/showcase/README.md) for provenance and maintenance.
+Choose `yadg init --format document|presentation|all` for a starter, or run `yadg init --example --format all --workspace <path>` for the complete worked example. `--example --format document` and `--example --format presentation` extract independently usable subsets. It extracts an offline example publication and briefing (DOCX and PPTX templates, 11 chapters, 20 slides, 22 DiagramForge atlas kinds, a native graphics atlas illustration and companion slide, and themes) that passes `yadg check` and builds with `yadg build`. Finalizing it still needs Word or LibreOffice. See [the example assets](https://github.com/carlrabbit/yadg/blob/main/examples/showcase/README.md) for provenance and maintenance.
 
 ```powershell
-yadg check --list
-yadg build
-yadg render --renderer word
-yadg publish --publish-path ./Published
+yadg document check --workspace .
+yadg document build --workspace . --all
+yadg document render --renderer word --workspace .
+yadg document publish --workspace . --publish-path ./Published
+yadg presentation check --all --workspace .
+yadg presentation build --all --workspace .
 ```
 
-LibreOffice is the default renderer and can be selected explicitly with `yadg render --renderer libreoffice`. LibreOffice also produces PDF output. Publishing copies finalized DOCX only; it does not build, render, parse Markdown, or render diagrams.
+LibreOffice is the default document renderer and can be selected explicitly with `yadg document render --renderer libreoffice`. LibreOffice also produces PDF output. Domain publication copies already finalized declared artifacts; it does not build, render, parse Markdown, or render diagrams.
 
-Successful build and render replace their YADG-owned generated result sets (`YadgPreWords`, `YadgPresentations`, `YadgWords`, and `YadgPdfs` as applicable). DOCX and PPTX commits are independent; `render` and `publish` are DOCX-only. Keep unrelated files elsewhere.
+Build, render and publish act on declared artifacts. Selected operations preserve siblings; all operations replace their domain-owned result set after success. Document and presentation outputs commit independently. Keep unrelated files elsewhere.
 
 ## Choose a diagramming path
 
@@ -80,7 +82,8 @@ YOLO reports each recovery as a visible degradation and still fails when it cann
 - [Native graphics](https://github.com/carlrabbit/yadg/blob/main/docs/user/NATIVE-GRAPHICS.md) — directive and attribute reference, tables, icons, shapes, bars, connections, custom themes and preview.
 - [Box diagrams](https://github.com/carlrabbit/yadg/blob/main/docs/user/BOX-DIAGRAMS.md) — Unicode and ASCII examples, validation rules, and DOCX/PPTX placement.
 - [PowerPoint presentations](https://github.com/carlrabbit/yadg/blob/main/docs/user/PRESENTATIONS.md) — named decks, slide source, templates and direct commands.
-- [Configuration](https://github.com/carlrabbit/yadg/blob/main/docs/user/CONFIGURATION.md) — annotated `YADG.md` schema-v1 and direct `--config` reference.
+- [Configuration](https://github.com/carlrabbit/yadg/blob/main/docs/user/CONFIGURATION.md) — schema-v2 JSON workspace/direct configuration and manual migration guide.
+- [Migrating to YADG 2.0](https://github.com/carlrabbit/yadg/blob/main/docs/user/MIGRATING-TO-2.0.md) — breaking CLI, workspace and DOCX metadata changes.
 - [Command-line behavior](https://github.com/carlrabbit/yadg/blob/main/docs/user/COMMAND-LINE.md) — help and version, stdout and stderr, exit codes, configuration selection, and Ctrl+C cancellation.
 - [DOCX template authoring](https://github.com/carlrabbit/yadg/blob/main/docs/user/DOCX-TEMPLATE-AUTHORING.md) — visible tags, front matter, styles, prototypes, and template presentation.
 - [Troubleshooting](https://github.com/carlrabbit/yadg/blob/main/docs/user/TROUBLESHOOTING.md) — diagnostics, diagram and graphics failures, renderers, and YOLO behavior.

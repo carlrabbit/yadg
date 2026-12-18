@@ -1,3 +1,5 @@
+> **YADG 2.0 current command surface:** use `document` and `presentation` domain commands, `--id`/`--all`, JSON v2 `--config`, and `document inspect`. Root `inspect` and v1 workspace discovery are retired. See [Migrating to YADG 2.0](MIGRATING-TO-2.0.md).
+
 # Command-line behavior
 
 This guide describes what automation and scripts can rely on when running `yadg`. The authority is [CLI-CONTRACT.md](../specs/CLI-CONTRACT.md). Human-readable diagnostic wording may change; the stream, exit-code, configuration and cancellation rules below are the stable parts.
@@ -5,15 +7,15 @@ This guide describes what automation and scripts can rely on when running `yadg`
 ## Help and version
 
 - `yadg --help`, `yadg <command> --help` and `yadg --version` (or `-v`) succeed with exit code `0` on stdout. They do not load a workspace or require Word, PowerPoint or LibreOffice.
-- Version output is the single product version line, for example `1.2.0`.
+- Version output is the single product version line from the executing package.
 
 ## Workspace initialization
 
 ```text
-yadg init [--workspace <path>] [--example]
+yadg init [--workspace <path>] [--config <file.json>] [--format document|presentation|all] [--example]
 ```
 
-Without `--example`, `init` creates the minimal starter (`YADG.md`, `content.md`, `YadgTemplates/`). With `--example`, it extracts the complete embedded example workspace. Either form refuses any existing owned path before writing (exit code `2`) and needs neither Office nor LibreOffice.
+Without `--example`, `init` creates a minimal starter for `--format` (default `document`). With `--example`, it extracts the complete embedded example or the selected domain subset. Either form refuses any existing owned path before writing (exit code `2`) and needs neither Office nor LibreOffice. An explicit config may set `init.example` and `init.format`.
 
 ## Explicit template repair
 
@@ -35,10 +37,10 @@ Do not combine `--output` and `--dry-run`. Existing valid no-op copy remains unc
 ## Preview a native graphic
 
 ```text
-yadg graphics preview --source <file.md> --output <file.svg> [--id <figure-id>] [--config <file.yaml> | --workspace <path>]
+yadg graphics preview [--source <file.md>] [--output <file.svg>] [--id <figure-id>] [--config <file.json> | --workspace <path>]
 ```
 
-Source and output are explicit local paths relative to the caller. Select one top-level `graphic` fence by its case-sensitive ID; omit ID only for a file with exactly one candidate. Preview renders only the selected graphic body, not its caption or any Office output. Without explicit configuration it uses the built-in light theme and ignores ambient YADG.md. `--workspace` loads only the named workspace configuration; `--config` loads plain direct YAML. These options are mutually exclusive. No `--yolo` is needed or accepted.
+Source and output are explicit local paths relative to the caller, or may come from the `graphicsPreview` JSON section. Select one top-level `graphic` fence by its case-sensitive ID; omit ID only for a file with exactly one candidate. Preview renders only the selected graphic body, not its caption or any Office output. Without explicit configuration it uses the built-in light theme and ignores ambient YADG.md. `--workspace` reads the named workspace configuration; `--config` reads a direct JSON file. These options are mutually exclusive. No `--yolo` is needed or accepted.
 
 Successful output is a passive SVG file; the success summary goes to stdout and warnings to stderr. Invalid invocation, failed operation and cooperative cancellation follow the exit-code contract below. The destination is replaced only after successful validation/render and the safe commit boundary; an invalid source or selection leaves the previous output intact. Preview cannot overwrite protected source/config/theme inputs. See [native graphics](NATIVE-GRAPHICS.md).
 
@@ -66,10 +68,10 @@ A failed operation never reports success. A warning or a successful YOLO degrada
 
 Each command reads only the configuration it documents:
 
-- Workspace commands (`check`, `build`, `render`, `publish`, `presentation check|build --id`) use the selected workspace's `YADG.md`. Select the workspace with `--workspace`, or use the current directory.
-- Direct commands (`document check|build`, `presentation check|build` without `--id`) use only the explicit `--config` file, if any. They never read an ambient `YADG.md`, so a malformed workspace marker in the current directory does not affect them.
-- `--config` and a workspace `YADG.md` are different sources. `--id` cannot be combined with direct `--template`, `--source`, `--output` or `--config`.
-- Explicit command options take precedence over configuration where both apply. An explicit `--publish-path` overrides `publish.path`, and it does not read authoring configuration. A relative `--publish-path` is relative to the workspace.
+- Workspace commands use the selected workspace's `YADG.md`, which contains schema-v2 JSON front matter. `--workspace` selects its root; otherwise the current directory is used.
+- Direct authoring commands use explicit CLI inputs or an explicit JSON `--config`. They never read an ambient `YADG.md`, so a malformed workspace marker in the current directory does not affect them.
+- Workspace and config locators are mutually exclusive. A supplied invalid config is an error. Configured `--id` selections may use invocation-local output overrides; standalone inputs use caller-relative paths.
+- Explicit command options take precedence over operation settings and shared defaults. `--publish-path` overrides the configured publication destination. A relative configured publish path is workspace-relative (or config-relative for a direct config).
 - `--yolo` and `--verbose` apply to one invocation and are never written back to configuration.
 - There is no implicit user-global configuration, parent-directory overlay or general environment-variable override.
 

@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using System.Text.Json;
 using Yadg.Core;
 
 namespace Yadg.Word;
@@ -165,7 +166,7 @@ public static partial class WordAuthoring
         }
 
         var expectedVersion = originalMetadata.Version == 0 && repairedStyleIds.Count > 0
-            ? 1
+            ? 2
             : originalMetadata.Version;
 
         if (finalMetadata.Version != expectedVersion
@@ -439,179 +440,122 @@ public static partial class WordAuthoring
         string styleId
     )
     {
-        var roleLines = metadata.ControlParagraphs.Skip(1).SkipLast(1).ToArray();
-        var state = string.Empty;
-        List<(Paragraph Paragraph, string Text)> matches = new();
-
-        foreach (var paragraph in roleLines)
+        Dictionary<string, string> styles = new(metadata.Styles, StringComparer.Ordinal)
         {
-            var text = ParagraphText(paragraph);
-            var trimmed = text.Trim();
-            var colon = trimmed.IndexOf(':');
+            [role] = styleId
+        };
 
-            if (colon < 0)
-            {
-                continue;
-            }
-
-            var indent = text.Length - text.TrimStart().Length;
-            var key = trimmed[..colon];
-
-            if (key is "headings"
-                or "lists"
-                or "styles"
-                or "prototypes")
-            {
-                state = key;
-                continue;
-            }
-
-            var relevant = role.StartsWith("heading", StringComparison.Ordinal)
-                ? state == "headings" && key == role[^1].ToString()
-                : role is "unordered" or "ordered"
-                    ? state == "lists" && key == role
-                    : key == role && indent <= 2;
-
-            if (relevant)
-            {
-                matches.Add((paragraph, text));
-            }
+        var updated = metadata with { Version = 2, Styles = styles };
+        WriteMetadataJson(body, updated);
+        List<Diagnostic> parsedDiagnostics = new();
+        var reparsed = ReadMetadata(body, "<template>", parsedDiagnostics);
+        if (parsedDiagnostics.Any(diagnostic => diagnostic.IsError))
+        {
+            throw new InvalidDataException(string.Join(Environment.NewLine, parsedDiagnostics));
         }
 
-        if (matches.Count > 1)
+        return reparsed;
+    }
+    private static int CountRepairStyleKeys(TemplateMetadata metadata, string role)
+    {
+        var start = metadata.ControlParagraphs.FirstOrDefault(paragraph => ParagraphText(paragraph).Trim() == "{{yadg:frontmatter}}");
+        var end = metadata.ControlParagraphs.FirstOrDefault(paragraph => ParagraphText(paragraph).Trim() == "{{/yadg:frontmatter}}");
+
+        if (start?.Parent is not { } body || end is null)
         {
-            throw new InvalidDataException($"Duplicate style selector lines for role '{role}' prevent safe repair.");
+            return 0;
         }
 
-        if (matches.Count == 1)
+        var paragraphs = body.Elements<Paragraph>().ToArray();
+        var startIndex = Array.IndexOf(paragraphs, start);
+        var endIndex = Array.IndexOf(paragraphs, end);
+        if (startIndex < 0 || endIndex <= startIndex)
         {
-            var (paragraph, text) = matches[0];
+            return 0;
+        }
 
-            var colon = text.IndexOf(':');
+        var payload = string.Concat(paragraphs.Skip(startIndex + 1).Take(endIndex - startIndex - 1).Select(ParagraphText));
+        using var json = JsonDocument.Parse(payload);
+        var root = json.RootElement;
+        if (!root.TryGetProperty("styles", out var styleObject) || styleObject.ValueKind != JsonValueKind.Object)
+        {
+            return 0;
+        }
 
-            SetControlParagraphText(paragraph, text[..(colon + 1)] + " " + styleId);
+        JsonElement container;
+        string key;
+        if (role.StartsWith("heading", StringComparison.Ordinal))
+        {
+            if (!styleObject.TryGetProperty("headings", out container)) return 0;
+            key = role[^1].ToString();
+        }
+        else if (role is "unordered" or "ordered")
+        {
+            if (!styleObject.TryGetProperty("lists", out container)) return 0;
+            key = role;
         }
         else
         {
-            var controls = metadata.ControlParagraphs;
-            var close = controls.LastOrDefault();
-
-            if (metadata.Version != 1 || controls.Count == 0)
-            {
-                Paragraph[] existing =
-                [
-                    new Paragraph(new Run(new Text("{{yadg:frontmatter}}"))),
-                    new Paragraph(new Run(new Text("version: 1"))),
-                    new Paragraph(new Run(new Text("styles:")))
-                ];
-
-                var additions = NewStyleControlLines(role, styleId);
-
-                existing = existing.Concat(additions).Append(new Paragraph(new Run(new Text("{{/yadg:frontmatter}}")))).ToArray();
-
-                var firstContent = body.Elements<Paragraph>().FirstOrDefault(
-                    paragraph => !string.IsNullOrWhiteSpace(ParagraphText(paragraph))
-                );
-
-                OpenXmlElement? cursor = null;
-                var sectionProperties = body.Elements<SectionProperties>().FirstOrDefault();
-
-                foreach (var paragraph in existing)
-                {
-                    if (cursor is not null)
-                    {
-                        body.InsertAfter(paragraph, cursor);
-                    }
-                    else if (firstContent is not null)
-                    {
-                        body.InsertBefore(paragraph, firstContent);
-                    }
-                    else if (sectionProperties is not null)
-                    {
-                        body.InsertBefore(paragraph, sectionProperties);
-                    }
-                    else
-                    {
-                        body.AppendChild(paragraph);
-                    }
-
-                    cursor = paragraph;
-                }
-            }
-            else
-            {
-                if (close is null)
-                {
-                    throw new InvalidDataException("DOCX front matter has no closing marker.");
-                }
-
-                var section = role.StartsWith("heading", StringComparison.Ordinal)
-                    ? "headings"
-                    : role is "unordered" or "ordered"
-                        ? "lists"
-                        : null;
-
-                if (section is null || !TryInsertIntoExistingSection(body, metadata, section, role, styleId, close))
-                {
-                    var target = metadata.ControlParagraphs.Skip(1).SkipLast(1)
-                        .FirstOrDefault(
-                            paragraph => ParagraphText(paragraph).Trim() == "prototypes:"
-                        ) ?? close;
-
-                    foreach (var paragraph in NewStyleControlLines(role, styleId))
-                    {
-                        body.InsertBefore(paragraph, target);
-                    }
-                }
-            }
+            container = styleObject;
+            key = role;
         }
 
-        List<Diagnostic> updatedDiagnostics = new();
-
-        return ReadMetadata(body, "<template>", updatedDiagnostics);
+        return container.ValueKind == JsonValueKind.Object
+            ? container.EnumerateObject().Count(property => property.NameEquals(key))
+            : 0;
     }
-
-    private static int CountRepairStyleKeys(TemplateMetadata metadata, string role)
+    private static void WriteMetadataJson(Body body, TemplateMetadata metadata)
     {
-        var state = string.Empty;
-        int count = 0;
-
-        foreach (var paragraph in metadata.ControlParagraphs.Skip(1).SkipLast(1))
+        Dictionary<string, string> headings = new(StringComparer.Ordinal);
+        Dictionary<string, string> lists = new(StringComparer.Ordinal);
+        for (var level = 1; level <= 9; level++)
         {
-            var text = ParagraphText(paragraph);
-            var trimmed = text.Trim();
-            var colon = trimmed.IndexOf(':');
-
-            if (colon < 0)
-            {
-                continue;
-            }
-
-            var indent = text.Length - text.TrimStart().Length;
-            var key = trimmed[..colon];
-
-            if (key is "headings"
-                or "lists"
-                or "styles"
-                or "prototypes")
-            {
-                state = key;
-                continue;
-            }
-
-            var relevant = role.StartsWith("heading", StringComparison.Ordinal)
-                ? state == "headings" && key == role[^1].ToString()
-                : role is "unordered" or "ordered"
-                    ? state == "lists" && key == role
-                    : key == role && indent <= 2;
-
-            if (relevant)
-            {
-                count++;
-            }
+            var key = $"heading{level}";
+            if (metadata.Styles.TryGetValue(key, out var selector)) headings[level.ToString()] = selector;
         }
 
-        return count;
+        foreach (var key in new[] { "unordered", "ordered" })
+        {
+            if (metadata.Styles.TryGetValue(key, out var selector)) lists[key] = selector;
+        }
+
+        Dictionary<string, object> stylePayload = new(StringComparer.Ordinal)
+        {
+            ["headings"] = headings,
+            ["lists"] = lists
+        };
+        foreach (var key in new[] { "generatedTable", "caption", "codeInline", "blockquote", "codeBlock" })
+        {
+            if (metadata.Styles.TryGetValue(key, out var selector)) stylePayload[key] = selector;
+        }
+
+        var payload = JsonSerializer.Serialize(new { version = 2, styles = stylePayload, prototypes = metadata.PrototypeBindings });
+        var paragraphs = body.Elements<Paragraph>().ToArray();
+        var start = Array.FindIndex(paragraphs, paragraph => ParagraphText(paragraph).Trim() == "{{yadg:frontmatter}}");
+        var end = start < 0 ? -1 : Array.FindIndex(paragraphs, start + 1, paragraph => ParagraphText(paragraph).Trim() == "{{/yadg:frontmatter}}");
+        if (start >= 0 && end > start)
+        {
+            var endParagraph = paragraphs[end];
+            for (var index = end - 1; index > start; index--) paragraphs[index].Remove();
+            body.InsertBefore(new Paragraph(new Run(new Text(payload) { Space = SpaceProcessingModeValues.Preserve })), endParagraph);
+            return;
+        }
+
+        Paragraph[] controls =
+        [
+            new(new Run(new Text("{{yadg:frontmatter}}"))),
+            new(new Run(new Text(payload) { Space = SpaceProcessingModeValues.Preserve })),
+            new(new Run(new Text("{{/yadg:frontmatter}}")))
+        ];
+        var firstContent = body.Elements<Paragraph>().FirstOrDefault(paragraph => !string.IsNullOrWhiteSpace(ParagraphText(paragraph)));
+        OpenXmlElement? cursor = null;
+        foreach (var paragraph in controls)
+        {
+            if (cursor is not null) body.InsertAfter(paragraph, cursor);
+            else if (firstContent is not null) body.InsertBefore(paragraph, firstContent);
+            else body.AppendChild(paragraph);
+            cursor = paragraph;
+        }
     }
 
     private static bool DictionaryEquals(IReadOnlyDictionary<string, string> left, IReadOnlyDictionary<string, string> right) =>
@@ -621,94 +565,4 @@ public static partial class WordAuthoring
                     && string.Equals(pair.Value, value, StringComparison.Ordinal)
             );
 
-    private static bool TryInsertIntoExistingSection(
-        Body body,
-        TemplateMetadata metadata,
-        string section,
-        string role,
-        string selector,
-        Paragraph close
-    )
-    {
-        var controls = metadata.ControlParagraphs;
-        var controlKey = role.StartsWith("heading", StringComparison.Ordinal) ? role[^1].ToString() : role;
-        var active = string.Empty;
-        bool inSection = false;
-
-        foreach (var paragraph in controls.Skip(1).SkipLast(1))
-        {
-            var text = ParagraphText(paragraph).Trim();
-            var colon = text.IndexOf(':');
-
-            if (colon < 0)
-            {
-                continue;
-            }
-
-            var key = text[..colon];
-
-            if (key is "headings"
-                or "lists"
-                or "styles"
-                or "prototypes")
-            {
-                if (inSection && key != section)
-                {
-                    body.InsertBefore(new Paragraph(new Run(new Text($"    {controlKey}: {selector}"))), paragraph);
-                    return true;
-                }
-
-                active = key;
-                inSection = active == section;
-            }
-        }
-
-        if (!inSection)
-        {
-            return false;
-        }
-
-        body.InsertBefore(new Paragraph(new Run(new Text($"    {controlKey}: {selector}"))), close);
-        return true;
-    }
-
-    private static Paragraph[] NewStyleControlLines(string role, string selector)
-    {
-        if (role.StartsWith("heading", StringComparison.Ordinal))
-        {
-            return [
-                new Paragraph(new Run(new Text("  headings:"))),
-                new Paragraph(new Run(new Text($"    {role[^1]}: {selector}")))
-            ];
-        }
-
-        if (role is "unordered" or "ordered")
-        {
-            return [
-                new Paragraph(new Run(new Text("  lists:"))),
-                new Paragraph(new Run(new Text($"    {role}: {selector}")))
-            ];
-        }
-
-        return [new Paragraph(new Run(new Text($"  {role}: {selector}")))];
-    }
-
-    private static void SetControlParagraphText(Paragraph paragraph, string text)
-    {
-        var texts = paragraph.Descendants<Text>().ToArray();
-
-        if (texts.Length == 0)
-        {
-            paragraph.AppendChild(new Run(new Text(text)));
-            return;
-        }
-
-        texts[0].Text = text;
-        texts[0].Space = SpaceProcessingModeValues.Preserve;
-
-        foreach (var extra in texts.Skip(1))
-        {
-            extra.Remove();
-        }
-    }
 }
