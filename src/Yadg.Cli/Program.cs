@@ -2488,7 +2488,8 @@ public static class Program
                     }
                     finally
                     {
-                        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+                        if (Directory.Exists(stage))
+                            Directory.Delete(stage, true);
                     }
 
                     return;
@@ -3303,7 +3304,8 @@ public static class Program
                     }
                     finally
                     {
-                        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+                        if (Directory.Exists(stage))
+                            Directory.Delete(stage, true);
                     }
 
                     return;
@@ -3851,9 +3853,13 @@ public static class Program
 
                         rendered = alternate == "word"
                             ? new WordRendererEngine().Render(stage)
-                            : new LibreOfficeRenderer().Render(stage, null, useVerbose
-                                ? Console.Error.WriteLine
-                                : null);
+                            : new LibreOfficeRenderer().Render(
+                                stage,
+                                null,
+                                useVerbose
+                                    ? Console.Error.WriteLine
+                                    : null
+                            );
                     }
 
                     foreach (var diagnostic in rendered.Diagnostics)
@@ -3896,7 +3902,8 @@ public static class Program
                 }
                 finally
                 {
-                    if (Directory.Exists(stage)) Directory.Delete(stage, true);
+                    if (Directory.Exists(stage))
+                        Directory.Delete(stage, true);
                 }
             }
         );

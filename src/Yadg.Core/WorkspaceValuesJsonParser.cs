@@ -383,7 +383,8 @@ public static class WorkspaceValuesJsonParser
             graphicsTheme = GraphicTheme.Resolve(selector, directory, diagnostics, location);
         }
 
-        return new WorkspaceValues(new Dictionary<string, string>(StringComparer.Ordinal)) {
+        return new WorkspaceValues(new Dictionary<string, string>(StringComparer.Ordinal))
+        {
             Operations = operations,
             ResolvedGraphicsTheme = graphicsTheme
         };

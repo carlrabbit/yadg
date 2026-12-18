@@ -51,7 +51,10 @@ public sealed record WorkspaceValues(IReadOnlyDictionary<string, string> Values)
         get; init;
     }
 
-    public IReadOnlyDictionary<string, JsonElement> Operations { get; init; } = new Dictionary<string, JsonElement>(
+    public IReadOnlyDictionary<string, JsonElement> Operations
+    {
+        get; init;
+    } = new Dictionary<string, JsonElement>(
         StringComparer.Ordinal
     );
 

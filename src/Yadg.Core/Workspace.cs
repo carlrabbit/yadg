@@ -319,7 +319,10 @@ public static class WorkspaceLoader
                                         "Markdown thematic break omitted; fallback: no thematic-break output.",
                                         false,
                                         sourcePath
-                                    ) { IsDegradation = true }
+                                    )
+                                    {
+                                        IsDegradation = true
+                                    }
                                 );
                             }
 
@@ -334,7 +337,10 @@ public static class WorkspaceLoader
                                         "Inline code styling is unsupported by the configured Markdown policy; fallback: preserve code text as plain text.",
                                         false,
                                         sourcePath
-                                    ) { IsDegradation = true }
+                                    )
+                                    {
+                                        IsDegradation = true
+                                    }
                                 );
                             }
                         }

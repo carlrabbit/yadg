@@ -323,7 +323,8 @@ public static class Publisher
                 }
                 finally
                 {
-                    if (File.Exists(temp)) File.Delete(temp);
+                    if (File.Exists(temp))
+                        File.Delete(temp);
                 }
             }
 

@@ -25,19 +25,24 @@ public sealed class M0005IntegrationTests
 
         using var workspace = RenderWorkspace.Create();
         var sourceInput = Path.Combine(workspace.Root, "YadgPreWords", "review.docx");
+
         File.Copy(sourceInput, Path.Combine(workspace.Root, "YadgPreWords", "other.docx"));
+
         File.Copy(
             Path.Combine(workspace.Root, "YadgTemplates", "review.docx"),
             Path.Combine(workspace.Root, "YadgTemplates", "other.docx")
         );
+
         File.WriteAllText(
             Path.Combine(workspace.Root, "YADG.md"),
             "---\n{\"version\":2,\"document\":{\"artifacts\":[{\"id\":\"review\",\"template\":\"YadgTemplates/review.docx\",\"sources\":[\"content.md\"],\"output\":\"review.docx\"},{\"id\":\"other\",\"template\":\"YadgTemplates/other.docx\",\"sources\":[\"content.md\"],\"output\":\"other.docx\"}]}}\n---\n"
         );
+
         Directory.CreateDirectory(Path.Combine(workspace.Root, "YadgWords"));
         Directory.CreateDirectory(Path.Combine(workspace.Root, "YadgPdfs"));
         File.WriteAllText(Path.Combine(workspace.Root, "YadgWords", "other.docx"), "preserve selected sibling");
         File.WriteAllText(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf"), "preserve selected sibling PDF");
+
         var otherDocxBefore = File.ReadAllBytes(Path.Combine(workspace.Root, "YadgWords", "other.docx"));
         var otherPdfBefore = File.ReadAllBytes(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf"));
         var evidenceRoot = Environment.GetEnvironmentVariable("YADG_REVIEW_EVIDENCE_ROOT");
@@ -103,6 +108,7 @@ public sealed class M0005IntegrationTests
         Assert.NotEmpty(body.Descendants<Drawing>());
 
         var allResult = RunCli(workspace.Root, "document", "render", "--all", "--renderer-path", lo);
+
         Assert.True(allResult.ExitCode == 0, allResult.Output);
         Assert.True(new FileInfo(Path.Combine(workspace.Root, "YadgWords", "other.docx")).Length > 0);
         Assert.True(new FileInfo(Path.Combine(workspace.Root, "YadgPdfs", "other.pdf")).Length > 0);
